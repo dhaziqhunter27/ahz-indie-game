@@ -1,77 +1,329 @@
-<!-- ... existing code ... -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AHZ INDIE GAME - Clothing Boutique Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: #e8e2d9;
+    }
+    #game-canvas {
+      display: block; width: 100%; height: 100%;
+      touch-action: none;
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.7);
+      box-shadow: 0 10px 30px rgba(45, 35, 28, 0.12);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #2d6a4f, #40916c);
+      box-shadow: 0 6px 20px rgba(45, 106, 79, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(45, 106, 79, 0.45); }
+    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    @keyframes floatUp {
+      0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+      20% { transform: translate(-50%, -80%) scale(1.15); opacity: 1; }
+      100% { transform: translate(-50%, -180%) scale(0.95); opacity: 0; }
+    }
+    .floating-text {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 800;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.18);
+      animation: floatUp 1.2s ease-out forwards;
+      z-index: 30;
+    }
+    #progress-ring {
+      transition: opacity 0.15s ease;
+    }
+    .modal-backdrop {
+      background: rgba(28, 25, 23, 0.42);
+      backdrop-filter: blur(4px);
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Canvas Container -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Floating 2D Popups Container -->
+  <div id="floating-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-20"></div>
+
+  <!-- Radial Interaction Progress Ring -->
+  <div id="progress-ring" class="fixed pointer-events-none opacity-0 z-20" style="transform: translate(-50%, -50%);">
+    <svg width="64" height="64" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="24" fill="rgba(255,255,255,0.85)" stroke="#e5e7eb" stroke-width="6" />
+      <circle id="progress-circle" cx="32" cy="32" r="24" fill="none" stroke="#2d6a4f" stroke-width="6"
+        stroke-linecap="round" stroke-dasharray="150.796" stroke-dashoffset="150.796"
+        transform="rotate(-90 32 32)" />
+    </svg>
+    <div id="progress-label" class="text-[10px] font-bold text-emerald-900 bg-white/90 px-2 py-0.5 rounded-full shadow text-center mt-1 whitespace-nowrap">
+      Working...
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <div id="hud" class="fixed top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 z-10 pointer-events-none hidden">
+    <!-- Left Stats -->
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-4 pointer-events-auto">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-500">Cash</div>
+        <div id="hud-cash" class="text-xl font-extrabold text-emerald-700 leading-none">$180</div>
+      </div>
+      <div class="w-px h-8 bg-stone-300/70"></div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-500">Served</div>
+        <div id="hud-served" class="text-lg font-bold text-stone-800 leading-none">0</div>
+      </div>
+      <div class="w-px h-8 bg-stone-300/70 hidden sm:block"></div>
+      <div class="hidden sm:block">
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-500">Day</div>
+        <div id="hud-day" class="text-lg font-bold text-stone-800 leading-none">1</div>
+      </div>
+      <div class="w-px h-8 bg-stone-300/70 hidden md:block"></div>
+      <div class="hidden md:block">
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-500">Rating</div>
+        <div id="hud-stars" class="text-sm font-bold text-amber-500 leading-none tracking-tight">★★★☆☆</div>
+      </div>
+    </div>
+
+    <!-- Center Held Item Indicator + Drop [E] Button -->
+    <div id="held-badge" class="glass-panel rounded-full px-4 py-2 flex items-center gap-2 pointer-events-auto">
+      <span id="held-dot" class="w-3 h-3 rounded-full bg-stone-300 inline-block"></span>
+      <span id="held-text" class="text-xs font-bold text-stone-700">Hands Free</span>
+      <button id="btn-drop-item" type="button" title="Drop held item (E)" class="hidden ml-1 bg-red-100 hover:bg-red-200 text-red-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full transition">
+        Drop [E]
+      </button>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center gap-2 pointer-events-auto">
+      <div id="cloud-status" class="glass-panel rounded-xl px-3 py-2 text-[11px] font-bold text-stone-600 hidden sm:flex items-center gap-1.5">
+        <span id="cloud-dot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+        <span id="cloud-text">Guest</span>
+      </div>
+      <button id="btn-logout" title="Sign Out" class="glass-panel rounded-xl px-3 py-2.5 text-stone-700 hover:bg-white font-semibold text-xs transition hidden">
+        Sign Out
+      </button>
+      <button id="btn-profile" title="Player Profile" class="glass-panel rounded-xl px-3 py-2.5 text-stone-700 hover:bg-white font-semibold text-sm transition">
+        👤
+      </button>
       <button id="btn-sound" title="Toggle Sound" class="glass-panel rounded-xl px-3 py-2.5 text-stone-700 hover:bg-white font-semibold text-sm transition">
         🔊
       </button>
-      <button id="btn-profile" title="Player Profile" class="glass-panel rounded-xl px-3 py-2.5 text-stone-700 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
-        <span id="hud-profile-icon">🧑</span>
-        <span id="hud-profile-name" class="hidden sm:inline">Owner</span>
-      </button>
+      <div class="glass-panel rounded-xl flex items-center overflow-hidden">
+        <button id="btn-zoom-in" type="button" title="Zoom In" class="px-2.5 py-2.5 text-stone-700 hover:bg-white font-extrabold text-sm transition">+</button>
+        <div class="w-px h-5 bg-stone-300/70"></div>
+        <button id="btn-zoom-out" type="button" title="Zoom Out" class="px-2.5 py-2.5 text-stone-700 hover:bg-white font-extrabold text-sm transition">−</button>
+      </div>
       <button id="btn-manage" class="btn-primary text-white rounded-xl px-4 py-2.5 font-bold text-sm flex items-center gap-2">
         <span>✨</span> <span>Manage / Upgrade</span>
       </button>
     </div>
   </div>
-<!-- ... existing code ... -->
-      <div id="upgrade-list" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <!-- Populated dynamically -->
+
+  <!-- Bottom Subtle Controls Hint -->
+  <div id="controls-hint" class="fixed bottom-3 left-1/2 -translate-x-1/2 glass-panel rounded-full px-4 py-1.5 text-[11px] font-medium text-stone-600 z-10 hidden sm:flex items-center gap-3 pointer-events-none">
+    <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">WASD</kbd> Move</span>
+    <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">Click</kbd> Walk To</span>
+    <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">Q / Drag</kbd> Rotate</span>
+    <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">Scroll / ±</kbd> Zoom</span>
+    <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">E</kbd> Drop Box</span>
+  </div>
+
+  <!-- Start Screen Overlay -->
+  <div id="start-screen" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-7 text-center">
+      <div class="inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-bold mb-3">
+        <span>🛍️</span> 3D Boutique Simulator
+      </div>
+      <h1 class="text-4xl font-extrabold text-stone-900 tracking-tight mb-1">AHZ INDIE GAME</h1>
+      <div class="text-xs font-bold uppercase tracking-widest text-emerald-700 mb-4">Chibi Boutique Edition</div>
+
+      <!-- Auth Card -->
+      <div id="auth-box" class="bg-white/75 rounded-2xl p-4 border border-stone-200/80 mb-4 text-left">
+        <div class="flex gap-1 bg-stone-200/70 p-1 rounded-xl mb-3">
+          <button id="tab-login" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-stone-900 shadow-sm transition">Log In</button>
+          <button id="tab-register" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition">Register</button>
+        </div>
+        <input id="auth-email" type="email" placeholder="Email address" class="w-full mb-2 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <input id="auth-password" type="password" placeholder="Password (min 6 chars)" class="w-full mb-2.5 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <div id="auth-error" class="text-[11px] font-semibold text-red-600 mb-2 hidden"></div>
+        <button id="btn-auth-submit" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">
+          Log In & Play
+        </button>
+      </div>
+
+      <button id="btn-play" class="w-full py-2.5 rounded-xl font-bold text-xs text-stone-700 bg-white/80 hover:bg-white border border-stone-300 transition">
+        Play as Guest (No Cloud Save)
+      </button>
+      <div class="mt-3 text-[11px] text-stone-500">
+        Move with <b>WASD / Arrows</b> or <b>Click floor</b> • Drag or <b>Q</b> to rotate • <b>E</b> to drop box
       </div>
     </div>
   </div>
 
   <!-- Player Profile Modal -->
   <div id="profile-modal" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4 hidden">
-    <div class="glass-panel rounded-3xl max-w-md w-full overflow-hidden">
-      <div class="flex items-center justify-between px-6 py-4 border-b border-stone-200/80">
+    <div class="glass-panel rounded-3xl max-w-md w-full max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex items-center justify-between mb-4">
         <div>
-          <h2 class="text-xl font-extrabold text-stone-900">Player Profile</h2>
-          <p class="text-xs text-stone-500">Your boutique stats & owner settings.</p>
+          <h2 class="text-xl font-extrabold text-stone-900">Player Profile & Style</h2>
+          <p class="text-xs text-stone-500">Stats & live 3D character customization</p>
         </div>
         <button id="btn-close-profile" class="w-9 h-9 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold transition">✕</button>
       </div>
-      <div class="p-6 space-y-4">
-        <!-- Stats Grid -->
-        <div class="grid grid-cols-3 gap-2.5 text-center">
-          <div class="bg-white/85 rounded-2xl p-3 border border-stone-200/80">
-            <div class="text-[10px] uppercase tracking-wider font-bold text-stone-500">Level</div>
-            <div id="prof-level" class="text-2xl font-extrabold text-indigo-700 mt-0.5">1</div>
-          </div>
-          <div class="bg-white/85 rounded-2xl p-3 border border-stone-200/80">
-            <div class="text-[10px] uppercase tracking-wider font-bold text-stone-500">Money</div>
-            <div id="prof-money" class="text-2xl font-extrabold text-emerald-700 mt-0.5">$180</div>
-          </div>
-          <div class="bg-white/85 rounded-2xl p-3 border border-stone-200/80">
-            <div class="text-[10px] uppercase tracking-wider font-bold text-stone-500">Locations</div>
-            <div id="prof-locations" class="text-2xl font-extrabold text-amber-600 mt-0.5">1/10</div>
-          </div>
-        </div>
 
-        <!-- Name Change -->
-        <div>
-          <label for="prof-name-input" class="block text-xs font-bold text-stone-700 mb-1.5">Owner Name</label>
-          <input id="prof-name-input" type="text" maxlength="20" placeholder="Enter your name" class="w-full px-3.5 py-2.5 rounded-xl border border-stone-300 text-sm font-semibold text-stone-900 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+        <div class="bg-white/85 rounded-2xl p-3 border border-stone-200/80">
+          <div class="text-[10px] uppercase font-bold text-stone-500">Level</div>
+          <div id="profile-level" class="text-xl font-extrabold text-emerald-700">1</div>
         </div>
-
-        <!-- Gender Selection -->
-        <div>
-          <div class="text-xs font-bold text-stone-700 mb-1.5">Gender</div>
-          <div class="grid grid-cols-2 gap-2">
-            <button id="prof-gender-male" type="button" class="py-2.5 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition">
-              <span>👦</span> Male
-            </button>
-            <button id="prof-gender-female" type="button" class="py-2.5 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition">
-              <span>👧</span> Female
-            </button>
-          </div>
+        <div class="bg-white/85 rounded-2xl p-3 border border-stone-200/80">
+          <div class="text-[10px] uppercase font-bold text-stone-500">Money</div>
+          <div id="profile-money" class="text-xl font-extrabold text-emerald-700">$180</div>
         </div>
-
-        <button id="btn-save-profile" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">
-          Save Profile
-        </button>
+        <div class="bg-white/85 rounded-2xl p-3 border border-stone-200/80">
+          <div class="text-[10px] uppercase font-bold text-stone-500">Shops</div>
+          <div id="profile-shops" class="text-xl font-extrabold text-stone-800">1/10</div>
+        </div>
       </div>
+
+      <div class="mb-3">
+        <label class="block text-xs font-bold text-stone-600 mb-1">Owner Name</label>
+        <input id="profile-name-input" type="text" maxlength="20" placeholder="Enter your name" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+
+      <div class="mb-3">
+        <label class="block text-xs font-bold text-stone-600 mb-1">Gender</label>
+        <div class="flex gap-2">
+          <button id="gender-male" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold border transition">Male</button>
+          <button id="gender-female" type="button" class="flex-1 py-2 rounded-xl text-xs font-bold border transition">Female</button>
+        </div>
+      </div>
+
+      <!-- Clothes Design -->
+      <div class="mb-3 bg-white/60 rounded-2xl p-3 border border-stone-200/70">
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-xs font-bold text-stone-700">Clothes Design</label>
+          <label class="flex items-center gap-1.5 text-[11px] font-semibold text-stone-600">
+            Color
+            <input id="color-clothes" type="color" value="#f5f0e6" class="w-7 h-6 rounded border border-stone-300 cursor-pointer bg-white" />
+          </label>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-clothes="tshirt" type="button" class="clothes-opt py-2 rounded-xl text-xs font-bold border transition">👕 T-Shirt</button>
+          <button data-clothes="hoodie" type="button" class="clothes-opt py-2 rounded-xl text-xs font-bold border transition">🧥 Hoodie</button>
+          <button data-clothes="suit" type="button" class="clothes-opt py-2 rounded-xl text-xs font-bold border transition">🤵 Suit</button>
+        </div>
+      </div>
+
+      <!-- Pants Design -->
+      <div class="mb-5 bg-white/60 rounded-2xl p-3 border border-stone-200/70">
+        <div class="flex items-center justify-between mb-1.5">
+          <label class="text-xs font-bold text-stone-700">Pants Design</label>
+          <label class="flex items-center gap-1.5 text-[11px] font-semibold text-stone-600">
+            Color
+            <input id="color-pants" type="color" value="#6b4c35" class="w-7 h-6 rounded border border-stone-300 cursor-pointer bg-white" />
+          </label>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button data-pants="jeans" type="button" class="pants-opt py-2 rounded-xl text-xs font-bold border transition">👖 Jeans</button>
+          <button data-pants="shorts" type="button" class="pants-opt py-2 rounded-xl text-xs font-bold border transition">🩳 Shorts</button>
+          <button data-pants="slacks" type="button" class="pants-opt py-2 rounded-xl text-xs font-bold border transition">👔 Slacks</button>
+        </div>
+      </div>
+
+      <button id="btn-save-profile" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">
+        Save Profile & Look
+      </button>
     </div>
   </div>
-<!-- ... existing code ... -->
-    // --- Global Game State ---
+
+  <!-- Manage / Upgrade Modal -->
+  <div id="manage-modal" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4 hidden">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-stone-200/80">
+        <div>
+          <h2 class="text-xl font-extrabold text-stone-900">Manage & Upgrade Shop</h2>
+          <p class="text-xs text-stone-500">Expand your boutique, hire staff, and boost profits.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="modal-cash" class="text-base font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">$180</span>
+          <button id="btn-close-modal" class="w-9 h-9 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold transition">✕</button>
+        </div>
+      </div>
+      <div id="upgrade-list" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // AHZ INDIE GAME - Clothing Boutique Simulator
+    // =========================================================================
+
+    class SoundFX {
+      constructor() { this.ctx = null; this.enabled = true; }
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        } catch (e) {}
+      }
+      playTone(freq, duration = 0.12, type = 'sine', vol = 0.12, slide = 0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+      pickup() { this.playTone(340, 0.09, 'triangle', 0.12, 160); }
+      restock() { this.playTone(520, 0.1, 'sine', 0.1, 140); }
+      cash() {
+        this.playTone(784, 0.1, 'sine', 0.12);
+        setTimeout(() => this.playTone(1046, 0.22, 'sine', 0.14), 70);
+      }
+      upgrade() {
+        this.playTone(523, 0.1, 'triangle', 0.12);
+        setTimeout(() => this.playTone(659, 0.1, 'triangle', 0.12), 80);
+        setTimeout(() => this.playTone(784, 0.18, 'triangle', 0.14), 160);
+      }
+      door() { this.playTone(660, 0.14, 'sine', 0.06, -40); }
+    }
+    const sfx = new SoundFX();
+
+    const CATEGORIES = {
+      tshirt:  { id: 'tshirt',  name: 'T-Shirts', short: 'T-Shirt', icon: '👕', color: 0x3b82f6, boxColor: 0x93c5fd, basePrice: 22, unlocked: true,  maxStock: 6 },
+      cap:     { id: 'cap',     name: 'Caps',     short: 'Cap',     icon: '🧢', color: 0xf59e0b, boxColor: 0xfcd34d, basePrice: 18, unlocked: true,  maxStock: 6 },
+      hoodie:  { id: 'hoodie',  name: 'Hoodies',  short: 'Hoodie',  icon: '🧥', color: 0x8b5cf6, boxColor: 0xc4b5fd, basePrice: 42, unlocked: false, maxStock: 6 },
+      jacket:  { id: 'jacket',  name: 'Jackets',  short: 'Jacket',  icon: '🥼', color: 0xef4444, boxColor: 0xfca5a5, basePrice: 65, unlocked: false, maxStock: 6 },
+      sneaker: { id: 'sneaker', name: 'Sneakers', short: 'Sneaker', icon: '👟', color: 0x10b981, boxColor: 0x6ee7b7, basePrice: 80, unlocked: false, maxStock: 6 }
+    };
+
     const state = {
       started: false,
       cash: 180,
@@ -85,91 +337,1234 @@
       hasRestocker: false,
       heldItem: null,
       rating: 3.5,
-      playerName: 'Owner',
-      playerGender: 'male',
-      locationsUnlocked: 1,
-      maxLocations: 10,
+      profileName: 'Owner',
+      profileGender: 'male',
+      clothesType: 'tshirt',
+      clothesColor: '#f5f0e6',
+      pantsType: 'jeans',
+      pantsColor: '#6b4c35',
+      unlockedLocations: 1,
       cameraAngle: Math.PI * 0.25,
       targetCameraAngle: Math.PI * 0.25,
+      zoomLevel: 1.0,
+      targetZoomLevel: 1.0,
       spawnTimer: 2.0,
       playerTarget: null,
       interactTarget: null,
-      interactProgress: 0,
-      interactLabel: ''
+      interactProgress: 0
     };
-<!-- ... existing code ... -->
+
+    let scene, camera, renderer, raycaster, mouse;
+    let floorMesh;
+    let player, playerHeldBox, ownerJacketHanger;
+    let racks = [];
+    let stockBoxes = [];
+    let customers = [];
+    let particles = [];
+    let cashierNPC = null;
+    let restockerNPC = null;
+    let pedestrians = [];
+    let checkoutZone = new THREE.Vector3(-4.8, 0, 2.5);
+    let checkoutFrontQueue = new THREE.Vector3(-4.8, 0, 4.7);
+    let clock = new THREE.Clock();
+
+    const SHOP_W = 18;
+    const SHOP_D = 16;
+    const HALF_W = SHOP_W / 2;
+    const HALF_D = SHOP_D / 2;
+
+    const keys = {};
+    let isDragging = false;
+    let lastMouseX = 0;
+    let dragDistance = 0;
+
+    function createWoodTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#c8a27c';
+      ctx.fillRect(0, 0, 512, 512);
+      const plankH = 32;
+      for (let y = 0; y < 512; y += plankH) {
+        const shade = (Math.random() - 0.5) * 18;
+        ctx.fillStyle = `rgb(${200 + shade}, ${160 + shade}, ${120 + shade})`;
+        ctx.fillRect(0, y, 512, plankH - 1);
+        ctx.strokeStyle = 'rgba(110, 75, 45, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+        const splitX = ((y * 13) % 420) + 40;
+        ctx.beginPath(); ctx.moveTo(splitX, y); ctx.lineTo(splitX, y + plankH); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    function createTileTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d6d3d1';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#e7e5e4';
+      ctx.fillRect(2, 2, 124, 124);
+      ctx.fillRect(130, 130, 124, 124);
+      ctx.fillStyle = '#dedbd8';
+      ctx.fillRect(130, 2, 124, 124);
+      ctx.fillRect(2, 130, 124, 124);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 2);
+      return tex;
+    }
+
+    function createSignTexture(text, bg = '#2d6a4f', fg = '#ffffff') {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(8, 8, 496, 112);
+      ctx.fillStyle = fg;
+      ctx.font = 'bold 50px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 66);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createLabelSprite(text, bgColor = '#1f2937') {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 240, 48, 24);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 33);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.0, 0.5, 1);
+      return sprite;
+    }
+
+    function createBadgeTexture(text = 'OWNER') {
+      const c = document.createElement('canvas');
+      c.width = 128; c.height = 48;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(0, 0, 128, 48);
+      ctx.strokeStyle = '#854d0e';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, 122, 42);
+      ctx.fillStyle = '#422006';
+      ctx.font = 'bold 24px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 64, 25);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function createChibiFace(group, eyeColor = 0x4b2e1f, blushColor = 0xff9eb5) {
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde2cf, roughness: 0.45 });
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 20), skinMat);
+      head.scale.set(1.06, 0.94, 0.98);
+      head.position.set(0, 1.38, 0);
+      head.castShadow = true;
+      group.add(head);
+
+      const earGeo = new THREE.SphereGeometry(0.085, 12, 12);
+      const earL = new THREE.Mesh(earGeo, skinMat); earL.position.set(-0.43, 1.36, -0.02);
+      const earR = new THREE.Mesh(earGeo, skinMat); earR.position.set(0.43, 1.36, -0.02);
+      group.add(earL, earR);
+
+      const eyeMat = new THREE.MeshStandardMaterial({ color: eyeColor, roughness: 0.1, metalness: 0.12 });
+      const catchMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      [-0.165, 0.165].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), eyeMat);
+        eye.scale.set(0.85, 1.15, 0.5);
+        eye.position.set(ex, 1.36, 0.36);
+        const catchBig = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), catchMat);
+        catchBig.position.set(ex + 0.025, 1.41, 0.405);
+        const catchSmall = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), catchMat);
+        catchSmall.position.set(ex - 0.022, 1.32, 0.405);
+        group.add(eye, catchBig, catchSmall);
+      });
+
+      const browMat = new THREE.MeshStandardMaterial({ color: 0x3b2618, roughness: 0.6 });
+      [-0.17, 0.17].forEach((bx, idx) => {
+        const brow = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.038, 0.04), browMat);
+        brow.position.set(bx, 1.52, 0.36);
+        brow.rotation.z = idx === 0 ? 0.14 : -0.14;
+        group.add(brow);
+      });
+
+      const blushMat = new THREE.MeshBasicMaterial({ color: blushColor, transparent: true, opacity: 0.52 });
+      [-0.25, 0.25].forEach(bx => {
+        const blush = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), blushMat);
+        blush.scale.set(1.2, 0.65, 0.35);
+        blush.position.set(bx, 1.25, 0.35);
+        group.add(blush);
+      });
+
+      const smile = new THREE.Mesh(
+        new THREE.TorusGeometry(0.065, 0.016, 8, 12, Math.PI),
+        new THREE.MeshBasicMaterial({ color: 0x9f5d47 })
+      );
+      smile.position.set(0, 1.23, 0.38);
+      smile.rotation.z = Math.PI;
+      group.add(smile);
+    }
+
+    function createShoppingBagMesh(bagColor = 0xfbcfe8, ribbonColor = 0xf472b6) {
+      const g = new THREE.Group();
+      const bag = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.14), new THREE.MeshStandardMaterial({ color: bagColor, roughness: 0.6 }));
+      bag.castShadow = true;
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 8, 12, Math.PI), new THREE.MeshStandardMaterial({ color: ribbonColor, roughness: 0.5 }));
+      handle.position.y = 0.17;
+      g.add(bag, handle);
+      return g;
+    }
+
+    function createMiniJacketHanger() {
+      const g = new THREE.Group();
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 6, 10, Math.PI * 1.4), new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7 }));
+      hook.position.y = 0.22;
+      const hangerBar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.04, 0.04), new THREE.MeshStandardMaterial({ color: 0xc89d66 }));
+      hangerBar.position.y = 0.14;
+      const jacketMat = new THREE.MeshStandardMaterial({ color: 0xc2632d, roughness: 0.7 });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.32, 0.12), jacketMat);
+      body.position.y = -0.02;
+      body.castShadow = true;
+      const collar = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.15), new THREE.MeshStandardMaterial({ color: 0xf5e6cc, roughness: 0.85 }));
+      collar.position.y = 0.12;
+      const sleeveL = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.26, 0.1), jacketMat);
+      sleeveL.position.set(-0.22, -0.02, 0); sleeveL.rotation.z = 0.22;
+      const sleeveR = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.26, 0.1), jacketMat);
+      sleeveR.position.set(0.22, -0.02, 0); sleeveR.rotation.z = -0.22;
+      g.add(hook, hangerBar, body, collar, sleeveL, sleeveR);
+      return g;
+    }
+
+    function createCharacter(shirtColor = 0xf5f0e6, hairColor = 0x3b2618, pantsColor = 0x6b4c35, skinColor = 0xfde2cf, variant = 'owner') {
+      const group = new THREE.Group();
+      const bodyPivot = new THREE.Group();
+      group.add(bodyPivot);
+
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.75 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.7 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.55 });
+      const shoeMat = new THREE.MeshStandardMaterial({ color: 0x4a3323, roughness: 0.65 });
+
+      const legGeo = new THREE.BoxGeometry(0.18, 0.34, 0.18);
+      const leftLeg = new THREE.Mesh(legGeo, pantsMat); leftLeg.position.set(-0.13, 0.21, 0); leftLeg.castShadow = true;
+      const rightLeg = new THREE.Mesh(legGeo, pantsMat); rightLeg.position.set(0.13, 0.21, 0); rightLeg.castShadow = true;
+      const shoeGeo = new THREE.BoxGeometry(0.2, 0.1, 0.26);
+      const shoeL = new THREE.Mesh(shoeGeo, shoeMat); shoeL.position.set(0, -0.15, 0.04); leftLeg.add(shoeL);
+      const shoeR = new THREE.Mesh(shoeGeo, shoeMat); shoeR.position.set(0, -0.15, 0.04); rightLeg.add(shoeR);
+
+      if (variant === 'owner') {
+        const cuffGeo = new THREE.BoxGeometry(0.21, 0.07, 0.21);
+        const cuffMat = new THREE.MeshStandardMaterial({ color: 0x8d6748, roughness: 0.75 });
+        const cuffL = new THREE.Mesh(cuffGeo, cuffMat); cuffL.position.y = -0.09; leftLeg.add(cuffL);
+        const cuffR = new THREE.Mesh(cuffGeo, cuffMat); cuffR.position.y = -0.09; rightLeg.add(cuffR);
+      }
+      bodyPivot.add(leftLeg, rightLeg);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.32), shirtMat);
+      torso.position.set(0, 0.64, 0); torso.castShadow = true;
+      bodyPivot.add(torso);
+
+      const armGeo = new THREE.BoxGeometry(0.15, 0.42, 0.15);
+      const leftArm = new THREE.Mesh(armGeo, shirtMat); leftArm.position.set(-0.33, 0.64, 0); leftArm.castShadow = true;
+      const rightArm = new THREE.Mesh(armGeo, shirtMat); rightArm.position.set(0.33, 0.64, 0); rightArm.castShadow = true;
+      bodyPivot.add(leftArm, rightArm);
+
+      if (variant === 'owner') {
+        const apronMat = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.72 });
+        const apron = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.5, 0.34), apronMat);
+        apron.position.set(0, 0.58, 0.015);
+        bodyPivot.add(apron);
+
+        // Straps
+        [-0.14, 0.14].forEach(sx => {
+          const strap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.36), apronMat);
+          strap.position.set(sx, 0.85, 0.01);
+          bodyPivot.add(strap);
+        });
+
+        // Front Pocket + Tools
+        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.06), new THREE.MeshStandardMaterial({ color: 0x24553f }));
+        pocket.position.set(0, 0.52, 0.19);
+        const tapeRoll = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.018, 8, 12), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.6 }));
+        tapeRoll.position.set(-0.08, 0.62, 0.2);
+        const tapeMeasure = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.14, 0.03), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
+        tapeMeasure.position.set(0.04, 0.58, 0.22);
+        const pencil = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.14, 6), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
+        pencil.position.set(0.11, 0.63, 0.2); pencil.rotation.z = -0.2;
+        const badge = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.02), new THREE.MeshBasicMaterial({ map: createBadgeTexture('OWNER') }));
+        badge.position.set(0.11, 0.77, 0.195);
+        bodyPivot.add(pocket, tapeRoll, tapeMeasure, pencil, badge);
+
+        // Mini Jacket Hanger in Right Hand
+        ownerJacketHanger = createMiniJacketHanger();
+        ownerJacketHanger.position.set(0.42, 0.56, 0.26);
+        ownerJacketHanger.rotation.y = -0.25;
+        bodyPivot.add(ownerJacketHanger);
+      }
+
+      createChibiFace(bodyPivot);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+      hair.scale.set(1.08, 0.98, 1.02);
+      hair.position.set(0, 1.44, -0.04);
+      hair.castShadow = true;
+      bodyPivot.add(hair);
+
+      if (variant === 'owner') {
+        const tuftGeo = new THREE.ConeGeometry(0.14, 0.34, 6);
+        const spikes = [
+          { x: -0.18, y: 1.82, z: 0.1, rx: -0.25, rz: 0.45 },
+          { x: 0.04,  y: 1.88, z: 0.04, rx: -0.15, rz: -0.18 },
+          { x: 0.24,  y: 1.78, z: 0.08, rx: -0.2, rz: -0.55 },
+          { x: -0.34, y: 1.56, z: 0.12, rx: 0.2, rz: 0.9 },
+          { x: 0.34,  y: 1.56, z: 0.12, rx: 0.2, rz: -0.9 }
+        ];
+        spikes.forEach(s => {
+          const sp = new THREE.Mesh(tuftGeo, hairMat);
+          sp.position.set(s.x, s.y, s.z);
+          sp.rotation.set(s.rx, 0, s.rz);
+          bodyPivot.add(sp);
+        });
+      } else if (variant === 'female') {
+        const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.12, 16), new THREE.MeshStandardMaterial({ color: 0xf4ece1, roughness: 0.7 }));
+        beret.position.set(0.06, 1.78, -0.04); beret.rotation.z = -0.18;
+        const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.56, 0.26), hairMat);
+        backHair.position.set(0, 1.18, -0.28);
+        bodyPivot.add(beret, backHair);
+      } else if (variant === 'streetwear') {
+        const shades = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.14, 0.14), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2, metalness: 0.4 }));
+        shades.position.set(0, 1.62, 0.34);
+        bodyPivot.add(shades);
+      }
+
+      group.userData = { leftLeg, rightLeg, leftArm, rightArm, body: bodyPivot, walkPhase: 0, idlePhase: Math.random() * Math.PI * 2, vel: new THREE.Vector3(), speed: 0 };
+      return group;
+    }
+
+    function addEdgeLines(mesh, color = 0x3a2e28, opacity = 0.4) {
+      const edges = new THREE.EdgesGeometry(mesh.geometry, 28);
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+      mesh.add(line);
+      return line;
+    }
+
+    function createAwningTexture(colorA = '#2d6a4f', colorB = '#faf3e8') {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      const stripeW = 32;
+      for (let x = 0; x < 256; x += stripeW) {
+        ctx.fillStyle = (Math.floor(x / stripeW) % 2 === 0) ? colorA : colorB;
+        ctx.fillRect(x, 0, stripeW, 128);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 1);
+      return tex;
+    }
+
+    function createStreetBuilding(x, z, w, h, d, bodyColor, trimColor, awningA, awningB, rotY = 0) {
+      const g = new THREE.Group();
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.85 }));
+      body.position.y = h / 2; body.castShadow = true; body.receiveShadow = true;
+      addEdgeLines(body, 0x3a2e28, 0.35); g.add(body);
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, 0.36, d + 0.36), new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.72 }));
+      cornice.position.y = h + 0.12; cornice.castShadow = true; g.add(cornice);
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(w * 0.88, 0.18, 1.35), new THREE.MeshStandardMaterial({ map: createAwningTexture(awningA, awningB), roughness: 0.78 }));
+      awning.position.set(0, 2.75, d / 2 + 0.55); awning.rotation.x = 0.28; awning.castShadow = true; g.add(awning);
+      g.position.set(x, 0, z); g.rotation.y = rotY;
+      scene.add(g);
+    }
+
+    function buildEnvironment() {
+      const extGround = new THREE.Mesh(new THREE.PlaneGeometry(120, 120), new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.96 }));
+      extGround.rotation.x = -Math.PI / 2; extGround.position.y = -0.08; extGround.receiveShadow = true; scene.add(extGround);
+
+      const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(58, 0.12, 5.2), new THREE.MeshStandardMaterial({ color: 0xd9d2c7, roughness: 0.9 }));
+      sidewalk.position.set(0, -0.05, HALF_D + 2.6); sidewalk.receiveShadow = true; scene.add(sidewalk);
+
+      const road = new THREE.Mesh(new THREE.BoxGeometry(70, 0.08, 7.2), new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.92 }));
+      road.position.set(0, -0.08, HALF_D + 8.9); road.receiveShadow = true; scene.add(road);
+
+      const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+      for (let dx = -28; dx <= 28; dx += 4.2) {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.22), dashMat);
+        dash.rotation.x = -Math.PI / 2; dash.position.set(dx, -0.03, HALF_D + 8.9); scene.add(dash);
+      }
+
+      createStreetBuilding(-14.2, -0.5, 9.2, 7.4, 15.6, 0xd47a5e, 0xf3e5d0, '#9a3412', '#fef3c7');
+      createStreetBuilding(14.2, -0.5, 9.2, 6.8, 15.6, 0xe9d8a6, 0x5c4738, '#b45309', '#faf3e8');
+
+      floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(SHOP_W, SHOP_D), new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.68 }));
+      floorMesh.rotation.x = -Math.PI / 2; floorMesh.receiveShadow = true; scene.add(floorMesh);
+
+      const stockFloor = new THREE.Mesh(new THREE.PlaneGeometry(SHOP_W, 4), new THREE.MeshStandardMaterial({ map: createTileTexture(), roughness: 0.85 }));
+      stockFloor.rotation.x = -Math.PI / 2; stockFloor.position.set(0, 0.01, -HALF_D + 2); stockFloor.receiveShadow = true; scene.add(stockFloor);
+
+      const rug = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.03, 5.2), new THREE.MeshStandardMaterial({ color: 0xf4ece1, roughness: 0.95 }));
+      rug.position.set(1.8, 0.015, 0.9); rug.receiveShadow = true; scene.add(rug);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf0e4cd, roughness: 0.88 });
+      const sageMat = new THREE.MeshStandardMaterial({ color: 0xb2c8ad, roughness: 0.86 });
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W + 0.4, 4.2, 0.4), wallMat);
+      backWall.position.set(0, 2.1, -HALF_D - 0.2); backWall.receiveShadow = true; scene.add(backWall);
+
+      const partLeft = new THREE.Mesh(new THREE.BoxGeometry(6.5, 3.0, 0.25), sageMat);
+      partLeft.position.set(-5.75, 1.5, -4); partLeft.castShadow = true; partLeft.receiveShadow = true; scene.add(partLeft);
+
+      const partRight = new THREE.Mesh(new THREE.BoxGeometry(6.5, 3.0, 0.25), sageMat);
+      partRight.position.set(5.75, 1.5, -4); partRight.castShadow = true; partRight.receiveShadow = true; scene.add(partRight);
+
+      const archHeader = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.6, 0.28), sageMat);
+      archHeader.position.set(0, 2.7, -4); scene.add(archHeader);
+
+      const stockSign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.65), new THREE.MeshBasicMaterial({ map: createSignTexture('STOCKROOM', '#475569') }));
+      stockSign.position.set(0, 2.7, -3.84); scene.add(stockSign);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, SHOP_D + 0.4), sageMat);
+      leftWall.position.set(-HALF_W - 0.2, 2.1, 0); leftWall.receiveShadow = true; scene.add(leftWall);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.6, SHOP_D + 0.4), wallMat);
+      rightWall.position.set(HALF_W + 0.2, 0.8, 0); rightWall.receiveShadow = true; scene.add(rightWall);
+
+      const mainAwning = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W - 0.8, 0.2, 1.85), new THREE.MeshStandardMaterial({ map: createAwningTexture('#2d6a4f', '#faf3e8'), roughness: 0.75 }));
+      mainAwning.position.set(0, 2.85, HALF_D + 0.9); mainAwning.rotation.x = 0.26; mainAwning.castShadow = true; scene.add(mainAwning);
+
+      const shopSign = new THREE.Mesh(
+        new THREE.BoxGeometry(6.8, 0.95, 0.26),
+        new THREE.MeshStandardMaterial({ map: createSignTexture('AHZ INDIE GAME', '#2d6a4f', '#ffffff'), emissive: 0x1b4332, emissiveIntensity: 0.3 })
+      );
+      shopSign.position.set(0, 3.65, HALF_D + 0.08); scene.add(shopSign);
+
+      const counterGroup = new THREE.Group();
+      const counterBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.05, 1.1), new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.5 }));
+      counterBase.position.y = 0.525; counterBase.castShadow = true; counterBase.receiveShadow = true;
+      const counterTop = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.12, 1.25), new THREE.MeshStandardMaterial({ color: 0xc89a69, roughness: 0.55 }));
+      counterTop.position.y = 1.08; counterTop.castShadow = true;
+      const posScreen = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.38, 0.08), new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0f766e, emissiveIntensity: 0.35 }));
+      posScreen.position.set(0.7, 1.48, 0); posScreen.rotation.y = -0.35;
+      counterGroup.add(counterBase, counterTop, posScreen);
+      counterGroup.position.set(-4.8, 0, 3.6); scene.add(counterGroup);
+
+      const checkRing = new THREE.Mesh(new THREE.RingGeometry(0.85, 1.05, 32), new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.55 }));
+      checkRing.rotation.x = -Math.PI / 2; checkRing.position.set(checkoutZone.x, 0.03, checkoutZone.z); scene.add(checkRing);
+
+      const checkLabel = createLabelSprite('CHECKOUT', '#2d6a4f');
+      checkLabel.position.set(-4.8, 2.35, 3.6); scene.add(checkLabel);
+
+      const createPlant = (x, z, scale = 1) => {
+        const g = new THREE.Group();
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.28, 0.55, 14), new THREE.MeshStandardMaterial({ color: 0xd97757, roughness: 0.8 }));
+        pot.position.y = 0.275; pot.castShadow = true;
+        const f1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45, 0), new THREE.MeshStandardMaterial({ color: 0x3a7d44, roughness: 0.7 }));
+        f1.position.set(0, 0.9, 0); f1.castShadow = true;
+        g.add(pot, f1); g.scale.setScalar(scale); g.position.set(x, 0, z); scene.add(g);
+      };
+      createPlant(-7.8, 6.4, 1.1); createPlant(7.8, 6.4, 1.0); createPlant(7.8, -2.6, 1.15); createPlant(-2.8, -2.8, 0.85);
+    }
+
+    function buildStockBoxes() {
+      const coords = { tshirt: { x: -5.8, z: -6.2 }, cap: { x: -2.9, z: -6.2 }, hoodie: { x: 0, z: -6.2 }, jacket: { x: 2.9, z: -6.2 }, sneaker: { x: 5.8, z: -6.2 } };
+      Object.values(CATEGORIES).forEach(cat => {
+        const pos = coords[cat.id];
+        const group = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color: cat.boxColor, roughness: 0.7 });
+        const box1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 1.1), mat);
+        box1.position.set(0, 0.35, 0); box1.castShadow = true; box1.receiveShadow = true;
+        const box2 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.58, 0.85), mat);
+        box2.position.set(0.05, 0.99, -0.05); box2.rotation.y = 0.25; box2.castShadow = true;
+        const label = createLabelSprite(`${cat.icon} ${cat.short}`, '#334155');
+        label.position.set(0, 1.75, 0);
+        group.add(box1, box2, label);
+        group.position.set(pos.x, 0, pos.z);
+        group.visible = cat.unlocked;
+        scene.add(group);
+        stockBoxes.push({ id: cat.id, group, pos: new THREE.Vector3(pos.x, 0, pos.z) });
+      });
+    }
+
+    function createRack(catId, x, z) {
+      const cat = CATEGORIES[catId];
+      const group = new THREE.Group();
+      const itemMeshes = [];
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0xc89a69, roughness: 0.6 });
+
+      if (catId === 'cap' || catId === 'sneaker') {
+        const table = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.8, 1.2), woodMat);
+        table.position.y = 0.4; table.castShadow = true; table.receiveShadow = true; group.add(table);
+        for (let i = 0; i < cat.maxStock; i++) {
+          const item = new THREE.Mesh(
+            catId === 'cap' ? new THREE.SphereGeometry(0.22, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6) : new THREE.BoxGeometry(0.42, 0.22, 0.28),
+            new THREE.MeshStandardMaterial({ color: cat.color, roughness: 0.55 })
+          );
+          item.position.set(-0.7 + (i % 3) * 0.7, 0.88, -0.25 + Math.floor(i / 3) * 0.5);
+          item.castShadow = true; group.add(item); itemMeshes.push(item);
+        }
+      } else {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.12, 0.9), woodMat); base.position.y = 0.06;
+        const leftPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.75), frameMat); leftPole.position.set(-1.2, 0.9, 0);
+        const rightPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.75), frameMat); rightPole.position.set(1.2, 0.9, 0);
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.45), frameMat); bar.rotation.z = Math.PI / 2; bar.position.y = 1.65;
+        group.add(base, leftPole, rightPole, bar);
+        for (let i = 0; i < cat.maxStock; i++) {
+          const item = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.72, 0.58), new THREE.MeshStandardMaterial({ color: cat.color, roughness: 0.6 }));
+          item.position.set(-0.85 + i * 0.34, 1.24, 0); item.castShadow = true; group.add(item); itemMeshes.push(item);
+        }
+      }
+      const label = createLabelSprite(`${cat.icon} ${cat.name}`, '#1e293b');
+      label.position.set(0, 2.3, 0); group.add(label);
+      group.position.set(x, 0, z); group.visible = cat.unlocked; scene.add(group);
+
+      const rackObj = { id: catId, group, pos: new THREE.Vector3(x, 0, z), stock: cat.unlocked ? 4 : 0, maxStock: cat.maxStock, itemMeshes, label };
+      updateRackVisuals(rackObj);
+      racks.push(rackObj);
+      return rackObj;
+    }
+
+    function updateRackVisuals(rack) {
+      rack.itemMeshes.forEach((m, idx) => { m.visible = idx < rack.stock; });
+      const cat = CATEGORIES[rack.id];
+      const bg = rack.stock === 0 ? '#dc2626' : (rack.stock <= 2 ? '#d97706' : '#1e293b');
+      const newSprite = createLabelSprite(`${cat.icon} ${rack.stock}/${rack.maxStock}`, bg);
+      newSprite.position.copy(rack.label.position);
+      rack.group.remove(rack.label);
+      rack.label.material.map.dispose();
+      rack.label.material.dispose();
+      rack.label = newSprite;
+      rack.group.add(newSprite);
+    }
+
+    function buildRacks() {
+      createRack('tshirt', 0.2, -0.8);
+      createRack('cap', 4.2, -0.8);
+      createRack('hoodie', 0.2, 2.6);
+      createRack('jacket', 4.2, 2.6);
+      createRack('sneaker', -3.6, -1.0);
+    }
+
+    function spawnBurst(pos, colorHex = 0xfbbf24, count = 10) {
+      const geo = new THREE.OctahedronGeometry(0.12, 0);
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(pos.x, pos.y + 1.2, pos.z);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 2.5;
+        m.userData = { vel: new THREE.Vector3(Math.cos(angle) * speed, 2.5 + Math.random() * 2.5, Math.sin(angle) * speed), life: 0.65 + Math.random() * 0.35 };
+        scene.add(m);
+        particles.push(m);
+      }
+    }
+
+    function showFloatingText(pos, text, color = '#059669') {
+      const layer = document.getElementById('floating-layer');
+      if (!layer) return;
+      const proj = pos.clone().add(new THREE.Vector3(0, 2.4, 0)).project(camera);
+      const el = document.createElement('div');
+      el.className = 'floating-text text-lg';
+      el.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
+      el.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+      el.style.color = color;
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }
+
+    const CUSTOMER_PRESETS = [
+      { variant: 'female',     shirt: 0xf9e5e5, hair: 0xf4a8c3, pants: 0xd9a7b8, bag: 0xfbcfe8, ribbon: 0xf472b6 },
+      { variant: 'streetwear', shirt: 0x8b2635, hair: 0x7c4a2d, pants: 0x4b5d3f, bag: 0xffffff, ribbon: 0x94a3b8 },
+      { variant: 'female',     shirt: 0xe0e7ff, hair: 0xc4b5fd, pants: 0xa5b4fc, bag: 0xe9d5ff, ribbon: 0xa855f7 },
+      { variant: 'streetwear', shirt: 0x1e3a5f, hair: 0x3b2f2f, pants: 0x475569, bag: 0xf8fafc, ribbon: 0x38bdf8 }
+    ];
+
+    function spawnCustomer() {
+      const availableRacks = racks.filter(r => CATEGORIES[r.id].unlocked && r.stock > 0);
+      if (availableRacks.length === 0 || customers.length >= 6 + state.marketingLevel * 2) return;
+      const targetRack = availableRacks[Math.floor(Math.random() * availableRacks.length)];
+      const preset = CUSTOMER_PRESETS[Math.floor(Math.random() * CUSTOMER_PRESETS.length)];
+      const mesh = createCharacter(preset.shirt, preset.hair, preset.pants, 0xfde2cf, preset.variant);
+      mesh.position.set((Math.random() - 0.5) * 2.5, 0, HALF_D + 2.8);
+      scene.add(mesh);
+      const bag = createShoppingBagMesh(preset.bag, preset.ribbon);
+      bag.position.set(0.45, 0.58, 0.22); bag.visible = false; mesh.add(bag);
+      customers.push({ mesh, bag, state: 'entering', targetRack, desiredCat: targetRack.id, browseTimer: 1.5, speed: 2.3 + Math.random() * 0.5, queueIndex: -1 });
+      sfx.door();
+    }
+
+    function updateCustomers(dt) {
+      customers.filter(c => c.state === 'queuing').forEach((c, idx) => { c.queueIndex = idx; });
+      for (let i = customers.length - 1; i >= 0; i--) {
+        const c = customers[i];
+        if (c.state === 'entering') {
+          if (moveCharacterToward(c.mesh, new THREE.Vector3(c.targetRack.pos.x, 0, c.targetRack.pos.z + 1.4), c.speed, dt)) {
+            c.state = 'browsing'; c.browseTimer = 1.2 + Math.random() * 1.1;
+          }
+        } else if (c.state === 'browsing') {
+          c.browseTimer -= dt; animateWalk(c.mesh, false, dt);
+          if (c.browseTimer <= 0) {
+            if (c.targetRack.stock > 0) {
+              c.targetRack.stock -= 1; updateRackVisuals(c.targetRack); c.bag.visible = true; c.state = 'queuing';
+            } else { c.state = 'leaving'; }
+          }
+        } else if (c.state === 'queuing') {
+          const dest = new THREE.Vector3(checkoutFrontQueue.x, 0, checkoutFrontQueue.z + c.queueIndex * 1.18);
+          if (moveCharacterToward(c.mesh, dest, c.speed, dt)) {
+            c.mesh.rotation.y = lerpAngle(c.mesh.rotation.y, Math.PI, dt * 6); animateWalk(c.mesh, false, dt);
+          }
+        } else if (c.state === 'leaving') {
+          const doorway = new THREE.Vector3(0, 0, HALF_D + 1.8);
+          if (c.mesh.position.z < HALF_D + 0.8) { moveCharacterToward(c.mesh, doorway, c.speed * 1.05, dt); }
+          else {
+            if (!c.exitDir) c.exitDir = Math.random() > 0.5 ? 24 : -24;
+            if (moveCharacterToward(c.mesh, new THREE.Vector3(c.exitDir, 0, HALF_D + 2.4), c.speed * 1.05, dt)) {
+              scene.remove(c.mesh); customers.splice(i, 1);
+            }
+          }
+        }
+      }
+    }
+
+    function completeCheckout(customer) {
+      const cat = CATEGORIES[customer.desiredCat];
+      const price = Math.round(cat.basePrice * (1 + (state.priceLevel - 1) * 0.25));
+      state.cash += price; state.served += 1; state.rating = Math.min(5, 3.5 + state.served * 0.05);
+      customer.state = 'leaving';
+      sfx.cash(); spawnBurst(checkoutZone, 0xfbbf24, 12); showFloatingText(checkoutZone, `+$${price}`, '#059669');
+      updateHUD();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function hireCashier() {
+      if (cashierNPC) return;
+      cashierNPC = createCharacter(0xf8fafc, 0x2c1e16, 0x1e293b, 0xfde2cf, 'cashier');
+      cashierNPC.position.set(checkoutZone.x + 0.5, 0, checkoutZone.z);
+      const badge = createLabelSprite('Cashier', '#0f766e'); badge.position.set(0, 2.25, 0); cashierNPC.add(badge);
+      scene.add(cashierNPC); cashierNPC.userData.timer = 0;
+    }
+
+    function hireRestocker() {
+      if (restockerNPC) return;
+      restockerNPC = createCharacter(0xfef3c7, 0x451a03, 0x334155, 0xfde2cf, 'restocker');
+      restockerNPC.position.set(0, 0, -4.8);
+      const badge = createLabelSprite('Restocker', '#b45309'); badge.position.set(0, 2.25, 0);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), new THREE.MeshStandardMaterial({ color: 0xfcd34d }));
+      box.position.set(0, 0.95, 0.45); box.visible = false;
+      restockerNPC.add(badge, box); scene.add(restockerNPC);
+      restockerNPC.userData.state = 'idle'; restockerNPC.userData.heldCat = null; restockerNPC.userData.targetRack = null; restockerNPC.userData.boxMesh = box;
+    }
+
+    function updateNPCs(dt) {
+      if (cashierNPC) {
+        const waiting = customers.find(c => c.state === 'queuing' && c.queueIndex === 0);
+        if (waiting && waiting.mesh.position.distanceTo(checkoutFrontQueue) < 1.35) {
+          cashierNPC.userData.timer += dt;
+          if (cashierNPC.userData.timer >= 1.4) { cashierNPC.userData.timer = 0; completeCheckout(waiting); }
+        } else { cashierNPC.userData.timer = 0; }
+        animateWalk(cashierNPC, false, dt);
+      }
+      if (restockerNPC) {
+        const ud = restockerNPC.userData;
+        if (ud.state === 'idle') {
+          const lowRack = racks.find(r => CATEGORIES[r.id].unlocked && r.stock <= 2);
+          if (lowRack) { ud.targetRack = lowRack; ud.heldCat = lowRack.id; ud.state = 'toBox'; }
+          else animateWalk(restockerNPC, false, dt);
+        } else if (ud.state === 'toBox') {
+          const box = stockBoxes.find(b => b.id === ud.heldCat);
+          if (box && moveCharacterToward(restockerNPC, box.pos, 3.2, dt)) {
+            ud.boxMesh.material.color.setHex(CATEGORIES[ud.heldCat].boxColor); ud.boxMesh.visible = true; ud.state = 'toRack';
+          }
+        } else if (ud.state === 'toRack') {
+          if (ud.targetRack && moveCharacterToward(restockerNPC, ud.targetRack.pos, 3.0, dt)) {
+            ud.targetRack.stock = ud.targetRack.maxStock; updateRackVisuals(ud.targetRack);
+            ud.boxMesh.visible = false; ud.targetRack = null; ud.heldCat = null; ud.state = 'idle';
+          }
+        }
+      }
+    }
+
+    function lerpAngle(current, target, alpha) {
+      let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return current + diff * Math.min(1, alpha);
+    }
+
+    function animateWalk(mesh, moving, dt) {
+      const ud = mesh.userData;
+      if (!ud || !ud.leftLeg) return;
+      if (moving) {
+        ud.walkPhase += dt * 11;
+        const swing = Math.sin(ud.walkPhase) * 0.5;
+        ud.leftLeg.rotation.x = swing; ud.rightLeg.rotation.x = -swing;
+        ud.leftArm.rotation.x = -swing * 0.7; ud.rightArm.rotation.x = swing * 0.7;
+        if (ud.body) ud.body.position.y = Math.abs(Math.sin(ud.walkPhase)) * 0.08;
+      } else {
+        ud.leftLeg.rotation.x *= 0.82; ud.rightLeg.rotation.x *= 0.82;
+        ud.leftArm.rotation.x *= 0.82; ud.rightArm.rotation.x *= 0.82;
+        if (ud.body) ud.body.position.y *= 0.82;
+      }
+    }
+
+    function moveCharacterToward(mesh, target, maxSpeed, dt) {
+      const dx = target.x - mesh.position.x, dz = target.z - mesh.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.22) { animateWalk(mesh, false, dt); return true; }
+      const step = Math.min(dist, maxSpeed * dt);
+      mesh.position.x += (dx / dist) * step; mesh.position.z += (dz / dist) * step;
+      mesh.rotation.y = lerpAngle(mesh.rotation.y, Math.atan2(dx, dz), dt * 9);
+      animateWalk(mesh, true, dt);
+      return false;
+    }
+
+    function dropHeldItem() {
+      if (!state.heldItem) return;
+      const cat = CATEGORIES[state.heldItem];
+      state.heldItem = null;
+      sfx.pickup();
+      showFloatingText(player.position, `Dropped ${cat.short}`, '#dc2626');
+      updateHUD();
+    }
+
+    function updatePlayer(dt) {
+      if (!state.started) return;
+      let ix = 0, iz = 0;
+      if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+      if (keys['KeyQ']) state.targetCameraAngle -= dt * 1.6;
+
+      let moving = false;
+      const speed = 5.4;
+      if (ix !== 0 || iz !== 0) {
+        state.playerTarget = null;
+        const len = Math.hypot(ix, iz); ix /= len; iz /= len;
+        const sin = Math.sin(state.cameraAngle), cos = Math.cos(state.cameraAngle);
+        const wx = ix * cos + iz * sin, wz = -ix * sin + iz * cos;
+        player.position.x += wx * speed * dt; player.position.z += wz * speed * dt;
+        player.rotation.y = Math.atan2(wx, wz);
+        moving = true;
+      } else if (state.playerTarget) {
+        moving = !moveCharacterToward(player, state.playerTarget, speed, dt);
+        if (!moving) state.playerTarget = null;
+      }
+
+      player.position.x = Math.max(-HALF_W + 0.7, Math.min(HALF_W - 0.7, player.position.x));
+      player.position.z = Math.max(-HALF_D + 0.7, Math.min(HALF_D - 0.7, player.position.z));
+      animateWalk(player, moving, dt);
+
+      playerHeldBox.visible = Boolean(state.heldItem);
+      if (ownerJacketHanger) ownerJacketHanger.visible = !state.heldItem;
+      if (state.heldItem) playerHeldBox.material.color.setHex(CATEGORIES[state.heldItem].boxColor);
+
+      handlePlayerInteractions(dt);
+    }
+
+    function handlePlayerInteractions(dt) {
+      let foundType = null, foundObj = null, label = '', requiredTime = 0.55;
+      const waiting = customers.find(c => c.state === 'queuing' && c.queueIndex === 0);
+      if (waiting && player.position.distanceTo(checkoutZone) < 2.0 && waiting.mesh.position.distanceTo(checkoutFrontQueue) < 1.5) {
+        foundType = 'checkout'; foundObj = waiting; label = 'Ring Up Customer'; requiredTime = 0.85;
+      }
+      if (!foundType && state.heldItem) {
+        const rack = racks.find(r => r.id === state.heldItem && CATEGORIES[r.id].unlocked && r.stock < r.maxStock && player.position.distanceTo(r.pos) < 2.3);
+        if (rack) { foundType = 'restock'; foundObj = rack; label = `Restock ${CATEGORIES[rack.id].short}`; requiredTime = 0.55; }
+      }
+      if (!foundType && !state.heldItem) {
+        const box = stockBoxes.find(b => CATEGORIES[b.id].unlocked && player.position.distanceTo(b.pos) < 2.0);
+        if (box) { foundType = 'pickup'; foundObj = box; label = `Grab ${CATEGORIES[box.id].short} Box`; requiredTime = 0.45; }
+      }
+
+      const ringEl = document.getElementById('progress-ring');
+      const circleEl = document.getElementById('progress-circle');
+      const labelEl = document.getElementById('progress-label');
+      if (foundType) {
+        if (state.interactTarget !== foundObj) { state.interactTarget = foundObj; state.interactProgress = 0; }
+        state.interactProgress += dt / requiredTime;
+        circleEl.style.strokeDashoffset = `${150.796 * (1 - Math.min(1, state.interactProgress))}`;
+        labelEl.textContent = label;
+        const proj = player.position.clone().add(new THREE.Vector3(0, 2.35, 0)).project(camera);
+        ringEl.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
+        ringEl.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+        ringEl.style.opacity = '1';
+        if (state.interactProgress >= 1) {
+          state.interactProgress = 0;
+          if (foundType === 'pickup') {
+            state.heldItem = foundObj.id;
+            sfx.pickup();
+            updateHUD();
+          } else if (foundType === 'restock') {
+            const added = foundObj.maxStock - foundObj.stock;
+            foundObj.stock = foundObj.maxStock;
+            updateRackVisuals(foundObj);
+            state.heldItem = null;
+            sfx.restock();
+            spawnBurst(foundObj.pos, CATEGORIES[foundObj.id].color, 10);
+            showFloatingText(foundObj.pos, `+${added} ${CATEGORIES[foundObj.id].short}`, '#2563eb');
+            updateHUD();
+          } else if (foundType === 'checkout') {
+            completeCheckout(foundObj);
+          }
+        }
+      } else {
+        state.interactTarget = null;
+        state.interactProgress = 0;
+        ringEl.style.opacity = '0';
+      }
+    }
+
+    function unlockCategory(catId) {
+      const cat = CATEGORIES[catId];
+      if (!cat) return;
+      cat.unlocked = true;
+      const box = stockBoxes.find(b => b.id === catId);
+      if (box) box.group.visible = true;
+      const rack = racks.find(r => r.id === catId);
+      if (rack) {
+        rack.group.visible = true;
+        rack.stock = 3;
+        updateRackVisuals(rack);
+        spawnBurst(rack.pos, cat.color, 16);
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-cash').textContent = `$${state.cash}`;
+      document.getElementById('hud-served').textContent = `${state.served}`;
+      document.getElementById('hud-day').textContent = `${state.day}`;
       const fullStars = Math.round(state.rating);
       document.getElementById('hud-stars').textContent = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
       document.getElementById('modal-cash').textContent = `$${state.cash}`;
 
-      const profIcon = document.getElementById('hud-profile-icon');
-      const profName = document.getElementById('hud-profile-name');
-      if (profIcon) profIcon.textContent = state.playerGender === 'female' ? '👧' : '👦';
-      if (profName) profName.textContent = state.playerName || 'Owner';
-
       const dot = document.getElementById('held-dot');
       const txt = document.getElementById('held-text');
-<!-- ... existing code ... -->
-      document.getElementById('btn-close-modal').addEventListener('click', () => {
-        document.getElementById('manage-modal').classList.add('hidden');
+      const dropBtn = document.getElementById('btn-drop-item');
+      if (state.heldItem) {
+        const cat = CATEGORIES[state.heldItem];
+        dot.style.backgroundColor = `#${cat.color.toString(16).padStart(6, '0')}`;
+        txt.textContent = `Holding: ${cat.icon} ${cat.short} Box`;
+        if (dropBtn) dropBtn.classList.remove('hidden');
+      } else {
+        dot.style.backgroundColor = '#d6d3d1';
+        txt.textContent = 'Hands Free';
+        if (dropBtn) dropBtn.classList.add('hidden');
+      }
+    }
+
+    function rebuildPlayerAppearance() {
+      if (!player) return;
+      const oldPos = player.position.clone();
+      const oldRotY = player.rotation.y;
+      scene.remove(player);
+
+      const shirtHex = parseInt((state.clothesColor || '#f5f0e6').replace('#', ''), 16);
+      const pantsHex = parseInt((state.pantsColor || '#6b4c35').replace('#', ''), 16);
+      const hairHex = state.profileGender === 'female' ? 0x5c3424 : 0x3b2618;
+      player = createCharacter(shirtHex, hairHex, pantsHex, 0xfde2cf, 'owner');
+      player.position.copy(oldPos);
+      player.rotation.y = oldRotY;
+
+      const bodyPivot = player.userData.body;
+
+      // Extra Female Hair / Beret if selected
+      if (state.profileGender === 'female') {
+        const backHair = new THREE.Mesh(
+          new THREE.BoxGeometry(0.76, 0.56, 0.26),
+          new THREE.MeshStandardMaterial({ color: hairHex, roughness: 0.55 })
+        );
+        backHair.position.set(0, 1.18, -0.28);
+        bodyPivot.add(backHair);
+      }
+
+      // Clothes design extras
+      if (state.clothesType === 'hoodie') {
+        const hood = new THREE.Mesh(
+          new THREE.TorusGeometry(0.28, 0.08, 8, 16),
+          new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.7 })
+        );
+        hood.position.set(0, 0.94, -0.04);
+        hood.rotation.x = Math.PI / 2;
+        const pocketFront = new THREE.Mesh(
+          new THREE.BoxGeometry(0.32, 0.14, 0.08),
+          new THREE.MeshStandardMaterial({ color: shirtHex, roughness: 0.75 })
+        );
+        pocketFront.position.set(0, 0.48, 0.17);
+        bodyPivot.add(hood, pocketFront);
+      } else if (state.clothesType === 'suit') {
+        const shirtCollar = new THREE.Mesh(
+          new THREE.BoxGeometry(0.18, 0.34, 0.35),
+          new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 })
+        );
+        shirtCollar.position.set(0, 0.74, 0.02);
+        const tie = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.26, 0.04),
+          new THREE.MeshStandardMaterial({ color: 0x991b1b, roughness: 0.4 })
+        );
+        tie.position.set(0, 0.7, 0.2);
+        bodyPivot.add(shirtCollar, tie);
+      }
+
+      // Pants design visual tweaks (shorts show skin calves, slacks look sleek & straight)
+      if (state.pantsType === 'shorts') {
+        const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde2cf, roughness: 0.45 });
+        [player.userData.leftLeg, player.userData.rightLeg].forEach(leg => {
+          const calf = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.14, 0.15), skinMat);
+          calf.position.set(0, -0.09, 0);
+          leg.add(calf);
+        });
+      }
+
+      // Re-attach held box
+      playerHeldBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.48, 0.62),
+        new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.7 })
+      );
+      playerHeldBox.position.set(0, 0.95, 0.52);
+      playerHeldBox.castShadow = true;
+      playerHeldBox.visible = Boolean(state.heldItem);
+      player.add(playerHeldBox);
+
+      scene.add(player);
+    }
+
+    function init() {
+      const canvas = document.getElementById('game-canvas');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xefe9df);
+      scene.fog = new THREE.Fog(0xefe9df, 28, 62);
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+
+      scene.add(new THREE.HemisphereLight(0xfff5e4, 0xb8a895, 0.62));
+      const dirLight = new THREE.DirectionalLight(0xffe8c2, 0.72);
+      dirLight.position.set(14, 24, 16); dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(2048, 2048);
+      dirLight.shadow.camera.near = 5; dirLight.shadow.camera.far = 55;
+      dirLight.shadow.camera.left = -14; dirLight.shadow.camera.right = 14;
+      dirLight.shadow.camera.top = 14; dirLight.shadow.camera.bottom = -14;
+      dirLight.shadow.bias = -0.0005; scene.add(dirLight);
+
+      raycaster = new THREE.Raycaster(); mouse = new THREE.Vector2();
+      buildEnvironment(); buildStockBoxes(); buildRacks();
+
+      player = createCharacter(0xf5f0e6, 0x3b2618, 0x6b4c35, 0xfde2cf, 'owner');
+      player.position.set(0, 0, 1.5); scene.add(player);
+
+      playerHeldBox = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.48, 0.62), new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.7 }));
+      playerHeldBox.position.set(0, 0.95, 0.52); playerHeldBox.castShadow = true; playerHeldBox.visible = false; player.add(playerHeldBox);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
       });
 
-      // --- Player Profile Modal Logic ---
-      let selectedGender = state.playerGender;
-      const updateGenderButtons = () => {
-        const maleBtn = document.getElementById('prof-gender-male');
-        const femaleBtn = document.getElementById('prof-gender-female');
-        const activeCls = 'py-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-sm font-bold flex items-center justify-center gap-2 transition';
-        const idleCls = 'py-2.5 rounded-xl border border-stone-300 bg-white/80 text-stone-600 text-sm font-bold flex items-center justify-center gap-2 transition hover:bg-white';
-        maleBtn.className = selectedGender === 'male' ? activeCls : idleCls;
-        femaleBtn.className = selectedGender === 'female' ? activeCls : idleCls;
+      window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (e.code === 'KeyE' && state.started && state.heldItem) dropHeldItem();
+      });
+      window.addEventListener('keyup', e => { keys[e.code] = false; });
+      document.getElementById('btn-drop-item').addEventListener('click', dropHeldItem);
+
+      // Zoom controls (Scroll wheel + on-screen buttons)
+      window.addEventListener('wheel', e => {
+        if (!state.started) return;
+        state.targetZoomLevel = Math.max(0.55, Math.min(1.65, state.targetZoomLevel + e.deltaY * 0.0008));
+      }, { passive: true });
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        state.targetZoomLevel = Math.max(0.55, state.targetZoomLevel - 0.15);
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        state.targetZoomLevel = Math.min(1.65, state.targetZoomLevel + 0.15);
+      });
+      // Profile modal logic + Character Customization
+      const updateGenderBtns = () => {
+        document.getElementById('gender-male').className = `flex-1 py-2 rounded-xl text-xs font-bold border transition ${state.profileGender === 'male' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-stone-700 border-stone-300'}`;
+        document.getElementById('gender-female').className = `flex-1 py-2 rounded-xl text-xs font-bold border transition ${state.profileGender === 'female' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-stone-700 border-stone-300'}`;
+      };
+      const updateStyleBtns = () => {
+        document.querySelectorAll('.clothes-opt').forEach(btn => {
+          const active = btn.dataset.clothes === state.clothesType;
+          btn.className = `clothes-opt py-2 rounded-xl text-xs font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-stone-700 border-stone-300'}`;
+        });
+        document.querySelectorAll('.pants-opt').forEach(btn => {
+          const active = btn.dataset.pants === state.pantsType;
+          btn.className = `pants-opt py-2 rounded-xl text-xs font-bold border transition ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-stone-700 border-stone-300'}`;
+        });
       };
 
-      const openProfileModal = () => {
-        const level = Math.floor(state.served / 5) + 1;
-        document.getElementById('prof-level').textContent = `${level}`;
-        document.getElementById('prof-money').textContent = `$${state.cash}`;
-        document.getElementById('prof-locations').textContent = `${state.locationsUnlocked}/${state.maxLocations}`;
-        document.getElementById('prof-name-input').value = state.playerName || 'Owner';
-        selectedGender = state.playerGender || 'male';
-        updateGenderButtons();
+      document.getElementById('btn-profile').addEventListener('click', () => {
+        document.getElementById('profile-level').textContent = Math.max(1, 1 + Math.floor(state.served / 5));
+        document.getElementById('profile-money').textContent = `$${state.cash}`;
+        document.getElementById('profile-shops').textContent = `${state.unlockedLocations || 1}/10`;
+        document.getElementById('profile-name-input').value = state.profileName || 'Owner';
+        document.getElementById('color-clothes').value = state.clothesColor || '#f5f0e6';
+        document.getElementById('color-pants').value = state.pantsColor || '#6b4c35';
+        updateGenderBtns();
+        updateStyleBtns();
         document.getElementById('profile-modal').classList.remove('hidden');
-      };
-
-      document.getElementById('btn-profile').addEventListener('click', openProfileModal);
-      document.getElementById('btn-close-profile').addEventListener('click', () => {
-        document.getElementById('profile-modal').classList.add('hidden');
       });
-      document.getElementById('prof-gender-male').addEventListener('click', () => {
-        selectedGender = 'male';
-        updateGenderButtons();
+      document.getElementById('btn-close-profile').addEventListener('click', () => { document.getElementById('profile-modal').classList.add('hidden'); });
+      document.getElementById('gender-male').addEventListener('click', () => { state.profileGender = 'male'; updateGenderBtns(); rebuildPlayerAppearance(); });
+      document.getElementById('gender-female').addEventListener('click', () => { state.profileGender = 'female'; updateGenderBtns(); rebuildPlayerAppearance(); });
+      document.querySelectorAll('.clothes-opt').forEach(btn => {
+        btn.addEventListener('click', () => { state.clothesType = btn.dataset.clothes; updateStyleBtns(); rebuildPlayerAppearance(); });
       });
-      document.getElementById('prof-gender-female').addEventListener('click', () => {
-        selectedGender = 'female';
-        updateGenderButtons();
+      document.querySelectorAll('.pants-opt').forEach(btn => {
+        btn.addEventListener('click', () => { state.pantsType = btn.dataset.pants; updateStyleBtns(); rebuildPlayerAppearance(); });
+      });
+      document.getElementById('color-clothes').addEventListener('input', e => {
+        state.clothesColor = e.target.value; rebuildPlayerAppearance();
+      });
+      document.getElementById('color-pants').addEventListener('input', e => {
+        state.pantsColor = e.target.value; rebuildPlayerAppearance();
       });
       document.getElementById('btn-save-profile').addEventListener('click', () => {
-        const newName = document.getElementById('prof-name-input').value.trim();
-        state.playerName = newName || 'Owner';
-        state.playerGender = selectedGender;
-        sfx.upgrade();
-        updateHUD();
-        if (window.scheduleCloudSave) window.scheduleCloudSave();
+        state.profileName = document.getElementById('profile-name-input').value.trim() || 'Owner';
+        rebuildPlayerAppearance();
         document.getElementById('profile-modal').classList.add('hidden');
+        sfx.upgrade();
+        if (window.scheduleCloudSave) window.scheduleCloudSave();
       });
-<!-- ... existing code ... -->
+
+      window.gameAPI = { state, CATEGORIES, racks, unlockCategory, hireCashier, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, rebuildPlayerAppearance, sfx };
+      window.gameReady = true;
+      animate();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+      state.cameraAngle += (state.targetCameraAngle - state.cameraAngle) * Math.min(1, dt * 6);
+      state.zoomLevel += (state.targetZoomLevel - state.zoomLevel) * Math.min(1, dt * 8);
+      const baseRadius = window.innerWidth < 640 ? 27 : 22.5;
+      const baseHeight = window.innerWidth < 640 ? 20 : 16.5;
+      const radius = baseRadius * state.zoomLevel;
+      const height = baseHeight * state.zoomLevel;
+      const focusX = player ? player.position.x * 0.28 : 0;
+      const focusZ = player ? player.position.z * 0.28 + 0.5 : 0.5;
+      camera.position.set(focusX + Math.sin(state.cameraAngle) * radius, height, focusZ + Math.cos(state.cameraAngle) * radius);
+      camera.lookAt(focusX, 0.5, focusZ);
+
+      if (state.started) {
+        updatePlayer(dt); updateCustomers(dt); updateNPCs(dt);
+        state.dayTimer += dt;
+        if (state.dayTimer >= state.dayDuration) { state.dayTimer = 0; state.day += 1; updateHUD(); if (window.scheduleCloudSave) window.scheduleCloudSave(); }
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) { spawnCustomer(); state.spawnTimer = Math.max(2.2, 5.8 - state.marketingLevel * 0.65); }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.userData.life -= dt; p.userData.vel.y -= 9.8 * dt;
+        p.position.addScaledVector(p.userData.vel, dt); p.scale.setScalar(Math.max(0.01, p.userData.life));
+        if (p.userData.life <= 0) { scene.remove(p); particles.splice(i, 1); }
+      }
+      renderer.render(scene, camera);
+    }
+
+    window.onload = init;
+  </script>
+
+  <!-- Firebase Auth & Cloud Auto-Save Module -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDXRir8K8nPcMGD6U3VqA6MUdR65e0aKCQ",
+      authDomain: "ahz-indie-game.firebaseapp.com",
+      projectId: "ahz-indie-game",
+      storageBucket: "ahz-indie-game.firebasestorage.app",
+      messagingSenderId: "983277159062",
+      appId: "1:983277159062:web:26121ae93b7a0599e5b8b7",
+      measurementId: "G-S94Q8MYBBN"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const appId = 'ahz-indie-game';
+
+    let currentUser = null, authMode = 'login', saveTimer = null;
+
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const authEmail = document.getElementById('auth-email');
+    const authPassword = document.getElementById('auth-password');
+    const authError = document.getElementById('auth-error');
+    const btnAuthSubmit = document.getElementById('btn-auth-submit');
+    const btnLogout = document.getElementById('btn-logout');
+    const cloudDot = document.getElementById('cloud-dot');
+    const cloudText = document.getElementById('cloud-text');
+
+    function setCloudUI(colorClass, text) { cloudDot.className = `w-2 h-2 rounded-full ${colorClass}`; cloudText.textContent = text; }
+    function showAuthError(msg) { authError.textContent = msg; authError.classList.remove('hidden'); }
+
+    tabLogin.addEventListener('click', () => {
+      authMode = 'login';
+      tabLogin.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-stone-900 shadow-sm transition';
+      tabRegister.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition';
+      btnAuthSubmit.textContent = 'Log In & Play'; authError.classList.add('hidden');
+    });
+    tabRegister.addEventListener('click', () => {
+      authMode = 'register';
+      tabRegister.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-stone-900 shadow-sm transition';
+      tabLogin.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition';
+      btnAuthSubmit.textContent = 'Create Account & Play'; authError.classList.add('hidden');
+    });
+
+    btnAuthSubmit.addEventListener('click', async () => {
+      const email = authEmail.value.trim(), password = authPassword.value;
+      authError.classList.add('hidden');
+      if (!email || !password) { showAuthError('Please enter your email and password.'); return; }
+      btnAuthSubmit.disabled = true; btnAuthSubmit.textContent = 'Connecting...';
+      try {
+        if (authMode === 'register') await createUserWithEmailAndPassword(auth, email, password);
+        else await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        showAuthError(err.message.replace('Firebase: ', ''));
+        btnAuthSubmit.disabled = false;
+        btnAuthSubmit.textContent = authMode === 'register' ? 'Create Account & Play' : 'Log In & Play';
+      }
+    });
+
+    btnLogout.addEventListener('click', async () => { await signOut(auth); window.location.reload(); });
+    function getSaveRef(uid) { return doc(db, 'artifacts', appId, 'users', uid, 'saveData', 'shop'); }
+
+    async function loadCloudSave(user) {
+      setCloudUI('bg-amber-400', 'Loading...');
+      const api = window.gameAPI; if (!api) return;
+      const applySaveData = (d) => {
+        if (!d) return;
+        if (typeof d.cash === 'number') api.state.cash = d.cash;
+        if (typeof d.served === 'number') api.state.served = d.served;
+        if (typeof d.day === 'number') api.state.day = d.day;
+        if (typeof d.priceLevel === 'number') api.state.priceLevel = d.priceLevel;
         if (typeof d.marketingLevel === 'number') api.state.marketingLevel = d.marketingLevel;
         if (typeof d.rating === 'number') api.state.rating = d.rating;
-        if (typeof d.playerName === 'string' && d.playerName.trim()) api.state.playerName = d.playerName.trim();
-        if (d.playerGender === 'male' || d.playerGender === 'female') api.state.playerGender = d.playerGender;
-        if (typeof d.locationsUnlocked === 'number') api.state.locationsUnlocked = d.locationsUnlocked;
-        if (Array.isArray(d.unlockedCategories)) {
-<!-- ... existing code ... -->
+        if (typeof d.profileName === 'string') api.state.profileName = d.profileName;
+        if (typeof d.profileGender === 'string') api.state.profileGender = d.profileGender;
+        if (typeof d.clothesType === 'string') api.state.clothesType = d.clothesType;
+        if (typeof d.clothesColor === 'string') api.state.clothesColor = d.clothesColor;
+        if (typeof d.pantsType === 'string') api.state.pantsType = d.pantsType;
+        if (typeof d.pantsColor === 'string') api.state.pantsColor = d.pantsColor;
+        if (typeof d.unlockedLocations === 'number') api.state.unlockedLocations = d.unlockedLocations;
+        if (api.rebuildPlayerAppearance) api.rebuildPlayerAppearance();
+        if (d.rackStocks) {
+          Object.entries(d.rackStocks).forEach(([catId, stk]) => {
+            const r = api.racks.find(x => x.id === catId);
+            if (r && api.CATEGORIES[catId]?.unlocked) { r.stock = stk; api.updateRackVisuals(r); }
+          });
+        }
+        api.updateHUD();
+      };
+
+      const localKey = `ahz_save_${user.uid}`;
+      let localData = null;
+      try { const raw = localStorage.getItem(localKey); if (raw) { localData = JSON.parse(raw); applySaveData(localData); } } catch (e) {}
+      try {
+        const snap = await getDoc(getSaveRef(user.uid));
+        if (snap.exists()) {
+          const cloudData = snap.data();
+          if (!localData || (cloudData.updatedAt || 0) >= (localData.updatedAt || 0)) {
+            applySaveData(cloudData);
+            try { localStorage.setItem(localKey, JSON.stringify(cloudData)); } catch (e) {}
+          }
+        }
+        setCloudUI('bg-emerald-500', 'Saved');
+      } catch (err) {
+        setCloudUI(localData ? 'bg-amber-500' : 'bg-red-500', localData ? 'Local Save' : 'Offline');
+      }
+    }
+
+    function buildSavePayload() {
+      const api = window.gameAPI; if (!currentUser || !api) return null;
+      const rackStocks = {}; api.racks.forEach(r => { rackStocks[r.id] = r.stock; });
+      return {
+        email: currentUser.email,
+        cash: api.state.cash,
+        served: api.state.served,
+        day: api.state.day,
         priceLevel: api.state.priceLevel,
         marketingLevel: api.state.marketingLevel,
         rating: api.state.rating,
-        playerName: api.state.playerName,
-        playerGender: api.state.playerGender,
-        locationsUnlocked: api.state.locationsUnlocked,
+        profileName: api.state.profileName || 'Owner',
+        profileGender: api.state.profileGender || 'male',
+        clothesType: api.state.clothesType || 'tshirt',
+        clothesColor: api.state.clothesColor || '#f5f0e6',
+        pantsType: api.state.pantsType || 'jeans',
+        pantsColor: api.state.pantsColor || '#6b4c35',
+        unlockedLocations: api.state.unlockedLocations || 1,
         hasCashier: api.state.hasCashier,
-<!-- ... existing code ... -->
+        hasRestocker: api.state.hasRestocker,
+        unlockedCategories: Object.keys(api.CATEGORIES).filter(id => api.CATEGORIES[id].unlocked),
+        rackStocks,
+        updatedAt: Date.now()
+      };
+    }
+
+    async function saveToCloud() {
+      const payload = buildSavePayload(); if (!payload) return;
+      try { localStorage.setItem(`ahz_save_${currentUser.uid}`, JSON.stringify(payload)); } catch (e) {}
+      setCloudUI('bg-amber-400', 'Saving...');
+      try { await setDoc(getSaveRef(currentUser.uid), payload, { merge: true }); setCloudUI('bg-emerald-500', 'Saved'); }
+      catch (err) { setCloudUI('bg-amber-500', 'Local Save'); }
+    }
+
+    window.scheduleCloudSave = () => {
+      if (!currentUser) return;
+      const payload = buildSavePayload();
+      if (payload) { try { localStorage.setItem(`ahz_save_${currentUser.uid}`, JSON.stringify(payload)); } catch (e) {} }
+      clearTimeout(saveTimer); saveTimer = setTimeout(saveToCloud, 300);
+    };
+
+    window.addEventListener('beforeunload', () => { if (currentUser) saveToCloud(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && currentUser) saveToCloud(); });
+
+    function waitForGameInit() {
+      return new Promise(resolve => {
+        const check = () => (window.gameReady && window.gameAPI) ? resolve() : setTimeout(check, 50);
+        check();
+      });
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user; btnLogout.classList.remove('hidden');
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        document.getElementById('controls-hint').classList.remove('hidden');
+        await waitForGameInit();
+        const api = window.gameAPI;
+        if (api && !api.state.started) { api.state.started = true; api.updateHUD(); api.spawnCustomer(); }
+        loadCloudSave(user).catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
