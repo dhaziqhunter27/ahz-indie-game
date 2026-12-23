@@ -2042,67 +2042,6 @@
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden' && currentUser) saveToCloud();
     });
-          }
-          if (d.hasCashier && !api.state.hasCashier) {
-            api.state.hasCashier = true;
-            api.hireCashier();
-          }
-          if (d.hasRestocker && !api.state.hasRestocker) {
-            api.state.hasRestocker = true;
-            api.hireRestocker();
-          }
-          if (d.rackStocks) {
-            Object.entries(d.rackStocks).forEach(([catId, stk]) => {
-              const r = api.racks.find(x => x.id === catId);
-              if (r && api.CATEGORIES[catId]?.unlocked) {
-                r.stock = stk;
-                api.updateRackVisuals(r);
-              }
-            });
-          }
-          api.updateHUD();
-        }
-        setCloudUI('bg-emerald-500', 'Saved');
-      } catch (err) {
-        console.error('Load error:', err);
-        setCloudUI('bg-red-500', 'Offline');
-      }
-    }
-
-    async function saveToCloud() {
-      const api = window.gameAPI;
-      if (!currentUser || !api) return;
-      setCloudUI('bg-amber-400', 'Saving...');
-      try {
-        const rackStocks = {};
-        api.racks.forEach(r => { rackStocks[r.id] = r.stock; });
-        const payload = {
-          email: currentUser.email,
-          cash: api.state.cash,
-          served: api.state.served,
-          day: api.state.day,
-          priceLevel: api.state.priceLevel,
-          marketingLevel: api.state.marketingLevel,
-          rating: api.state.rating,
-          hasCashier: api.state.hasCashier,
-          hasRestocker: api.state.hasRestocker,
-          unlockedCategories: Object.keys(api.CATEGORIES).filter(id => api.CATEGORIES[id].unlocked),
-          rackStocks,
-          updatedAt: Date.now()
-        };
-        await setDoc(getSaveRef(currentUser.uid), payload, { merge: true });
-        setCloudUI('bg-emerald-500', 'Saved');
-      } catch (err) {
-        console.error('Save error:', err);
-        setCloudUI('bg-red-500', 'Save err');
-      }
-    }
-
-    window.scheduleCloudSave = () => {
-      if (!currentUser) return;
-      clearTimeout(saveTimer);
-      saveTimer = setTimeout(saveToCloud, 1200);
-    };
 
     function waitForGameInit() {
       return new Promise((resolve) => {
