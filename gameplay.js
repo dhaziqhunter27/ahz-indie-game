@@ -20,7 +20,7 @@ const state = {
 };
 window.gameState = state;
 
-let camera, renderer, raycaster, mouse, player, playerHeldBox;
+let camera, renderer, raycaster, mouse, player, playerHeldBox, sceneRef;
 const customers = [];
 const keys = {};
 let isDragging = false, lastMouseX = 0, dragDistance = 0, reportAutoTimer = null;
@@ -435,6 +435,7 @@ function init() {
 
     window.gameAPI = { state, CATEGORIES, updateHUD, openDailyReport, startNextDay, sfx };
     window.gameReady = true;
+    sceneRef = scene;
     setLoadingProgress(100, 'Ready!');
     setTimeout(hideLoadingScreen, 250);
     animate(scene);
@@ -444,7 +445,8 @@ function init() {
   }
 }
 
-function animate(scene) {
+function animate(scene = sceneRef) {
+  if (!scene || !renderer || !camera) return;
   requestAnimationFrame(() => animate(scene));
   const dt = Math.min(clock.getDelta(), 0.05);
   state.cameraAngle += (state.targetCameraAngle - state.cameraAngle) * Math.min(1, dt * 6);

@@ -47,6 +47,26 @@ function setShopBounds(width, depth) {
     slab2.geometry = new THREE.BoxGeometry(width, 0.24, depth);
   }
 }
+
+function createWoodTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#c8a27c';
+  ctx.fillRect(0, 0, 512, 512);
+  const plankH = 32;
+  for (let y = 0; y < 512; y += plankH) {
+    const shade = (Math.random() - 0.5) * 18;
+    ctx.fillStyle = `rgb(${200 + shade}, ${160 + shade}, ${120 + shade})`;
+    ctx.fillRect(0, y, 512, plankH - 1);
+    ctx.strokeStyle = 'rgba(110, 75, 45, 0.22)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(512, y);
+    ctx.stroke();
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(3, 3);
