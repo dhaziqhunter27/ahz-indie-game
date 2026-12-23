@@ -481,6 +481,8 @@ function animate(scene = sceneRef) {
       else {
         player.position.x += (dx / d) * 5.4 * dt;
         player.position.z += (dz / d) * 5.4 * dt;
+      }
+    }
     const playerHalfW = worldRefs.halfW ?? HALF_W;
     const playerHalfD = worldRefs.halfD ?? HALF_D;
     player.position.x = Math.max(-playerHalfW + 0.7, Math.min(playerHalfW - 0.7, player.position.x));
@@ -507,4 +509,16 @@ function animate(scene = sceneRef) {
   renderer.render(scene, camera);
 }
 
-window.onload = init;
+let gameInitialized = false;
+function startGameOnce() {
+  if (gameInitialized) return;
+  gameInitialized = true;
+  init();
+}
+
+if (document.readyState === 'complete' || document.readyState === 'interactive') {
+  setTimeout(startGameOnce, 0);
+} else {
+  window.addEventListener('DOMContentLoaded', startGameOnce, { once: true });
+  window.addEventListener('load', startGameOnce, { once: true });
+}
