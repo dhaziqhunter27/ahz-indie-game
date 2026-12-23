@@ -479,10 +479,10 @@ function animate(scene) {
       else {
         player.position.x += (dx / d) * 5.4 * dt;
         player.position.z += (dz / d) * 5.4 * dt;
-      }
-    }
-    player.position.x = Math.max(-HALF_W + 0.7, Math.min(HALF_W - 0.7, player.position.x));
-    player.position.z = Math.max(-HALF_D + 0.7, Math.min(HALF_D - 0.7, player.position.z));
+    const playerHalfW = worldRefs.halfW ?? HALF_W;
+    const playerHalfD = worldRefs.halfD ?? HALF_D;
+    player.position.x = Math.max(-playerHalfW + 0.7, Math.min(playerHalfW - 0.7, player.position.x));
+    player.position.z = Math.max(-playerHalfD + 0.7, Math.min(playerHalfD - 0.7, player.position.z));
     playerHeldBox.visible = Boolean(state.heldItem);
     if (state.heldItem) playerHeldBox.material.color.setHex(CATEGORIES[state.heldItem].boxColor);
 

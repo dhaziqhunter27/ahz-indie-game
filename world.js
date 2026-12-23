@@ -7,6 +7,10 @@ const worldRefs = {
   scene: null,
   camera: null,
   renderer: null,
+  shopW: SHOP_W,
+  shopD: SHOP_D,
+  halfW: HALF_W,
+  halfD: HALF_D,
   floorMesh: null,
   gridHelper: null,
   floor2Group: null,
@@ -19,23 +23,30 @@ const worldRefs = {
   checkoutFrontQueue: new THREE.Vector3(-4.8, 0, 4.7)
 };
 
-function createWoodTexture() {
-  const c = document.createElement('canvas');
-  c.width = 512;
-  c.height = 512;
-  const ctx = c.getContext('2d');
-  ctx.fillStyle = '#c8a27c';
-  ctx.fillRect(0, 0, 512, 512);
-  for (let y = 0; y < 512; y += 32) {
-    const shade = (Math.random() - 0.5) * 18;
-    ctx.fillStyle = `rgb(${200 + shade}, ${160 + shade}, ${120 + shade})`;
-    ctx.fillRect(0, y, 512, 31);
-    ctx.strokeStyle = 'rgba(110, 75, 45, 0.22)';
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(512, y);
-    ctx.stroke();
+function setShopBounds(width, depth) {
+  worldRefs.shopW = width;
+  worldRefs.shopD = depth;
+  worldRefs.halfW = width / 2;
+  worldRefs.halfD = depth / 2;
+
+  if (worldRefs.floorMesh) {
+    worldRefs.floorMesh.geometry.dispose();
+    worldRefs.floorMesh.geometry = new THREE.PlaneGeometry(width, depth);
   }
+  if (worldRefs.gridHelper && worldRefs.scene) {
+    const visible = worldRefs.gridHelper.visible;
+    worldRefs.scene.remove(worldRefs.gridHelper);
+    worldRefs.gridHelper = new THREE.GridHelper(width, width, 0x2d6a4f, 0x8c7a6b);
+    worldRefs.gridHelper.position.y = 0.02;
+    worldRefs.gridHelper.visible = visible;
+    worldRefs.scene.add(worldRefs.gridHelper);
+  }
+  if (worldRefs.floor2Group && worldRefs.floor2Group.children[0]) {
+    const slab2 = worldRefs.floor2Group.children[0];
+    slab2.geometry.dispose();
+    slab2.geometry = new THREE.BoxGeometry(width, 0.24, depth);
+  }
+}
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(3, 3);
