@@ -55,6 +55,7 @@ function showFloatingText(pos, text, color = '#059669') {
 }
 
 function spawnBurst(pos, colorHex = 0xfbbf24, count = 10) {
+  if (!worldRefs?.scene) return;
   const geo = new THREE.OctahedronGeometry(0.12, 0);
   const mat = new THREE.MeshBasicMaterial({ color: colorHex });
   for (let i = 0; i < count; i++) {
@@ -73,7 +74,8 @@ function updateHUD() {
   setT('hud-cash', `$${state.cash}`);
   setT('hud-served', `${state.served}`);
   setT('hud-day', `${state.day}/${state.maxDays}`);
-  setT('hud-stars', '★'.repeat(Math.max(1, Math.min(5, Math.round(state.rating)))) + '☆'.repeat(5 - Math.max(1, Math.min(5, Math.round(state.rating)))));
+  const stars = Math.max(1, Math.min(5, Math.round(state.rating)));
+  setT('hud-stars', '★'.repeat(stars) + '☆'.repeat(5 - stars));
   setT('modal-cash', `$${state.cash}`);
   setT('hud-profile-icon', state.profileGender === 'female' ? '👩' : '👨');
   setT('hud-profile-name', state.profileName || 'Owner');
@@ -81,34 +83,42 @@ function updateHUD() {
   const dot = document.getElementById('held-dot');
   const txt = document.getElementById('held-text');
   const drop = document.getElementById('btn-drop-item');
-  if (state.heldItem) {
-    const cat = CATEGORIES[state.heldItem];
-    dot.style.backgroundColor = `#${cat.color.toString(16).padStart(6, '0')}`;
-    txt.textContent = `Holding: ${cat.icon} ${cat.short} Box`;
-    drop.classList.remove('hidden');
-  } else {
-    dot.style.backgroundColor = '#d6d3d1';
-    txt.textContent = 'Hands Free';
-    drop.classList.add('hidden');
+  if (dot && txt && drop) {
+    if (state.heldItem) {
+      const cat = CATEGORIES[state.heldItem];
+      dot.style.backgroundColor = `#${cat.color.toString(16).padStart(6, '0')}`;
+      txt.textContent = `Holding: ${cat.icon} ${cat.short} Box`;
+      drop.classList.remove('hidden');
+    } else {
+      dot.style.backgroundColor = '#d6d3d1';
+      txt.textContent = 'Hands Free';
+      drop.classList.add('hidden');
+    }
   }
 
   const fs = document.getElementById('floor-switcher');
-  fs.classList.toggle('hidden', !state.floor2Unlocked);
-  fs.classList.toggle('flex', state.floor2Unlocked);
-  document.getElementById('btn-floor-1').className = `px-2.5 py-2 text-xs font-extrabold ${state.currentFloor === 1 ? 'bg-emerald-600 text-white' : 'text-stone-700 hover:bg-white'}`;
-  document.getElementById('btn-floor-2').className = `px-2.5 py-2 text-xs font-extrabold ${state.currentFloor === 2 ? 'bg-emerald-600 text-white' : 'text-stone-700 hover:bg-white'}`;
+  if (fs) {
+    fs.classList.toggle('hidden', !state.floor2Unlocked);
+    fs.classList.toggle('flex', state.floor2Unlocked);
+  }
+  const f1 = document.getElementById('btn-floor-1');
+  const f2 = document.getElementById('btn-floor-2');
+  if (f1) f1.className = `px-2.5 py-2 text-xs font-extrabold ${state.currentFloor === 1 ? 'bg-emerald-600 text-white' : 'text-stone-700 hover:bg-white'}`;
+  if (f2) f2.className = `px-2.5 py-2 text-xs font-extrabold ${state.currentFloor === 2 ? 'bg-emerald-600 text-white' : 'text-stone-700 hover:bg-white'}`;
 }
 
 function spawnCustomer() {
+  if (!worldRefs?.scene || !worldRefs?.racks) return;
   const avail = worldRefs.racks.filter(r => CATEGORIES[r.id].unlocked && r.stock > 0);
   if (!avail.length || customers.length >= 5 + state.marketingLevel * 2) return;
   const targetRack = avail[Math.floor(Math.random() * avail.length)];
   const isVIP = Math.random() < 0.18;
   const mesh = createChibiMesh(isVIP ? 0xfef08a : 0xf9a8d4, isVIP ? 0xd97706 : 0x5c3424, isVIP ? 0x78350f : 0x475569, isVIP);
-  mesh.position.set((Math.random() - 0.5) * 2.5, 0, HALF_D + 2.4);
+  const halfD = worldRefs.halfD ?? HALF_D;
+  mesh.position.set((Math.random() - 0.5) * 2.5, 0, halfD + 2.4);
   worldRefs.scene.add(mesh);
   customers.push({ mesh, state: 'entering', targetRack, desiredCat: targetRack.id, timer: 1.4, isVIP, queueIndex: -1, spawnTime: performance.now() });
-  sfx.door();
+  if (typeof sfx !== 'undefined' && sfx.door) sfx.door();
 }
 
 function completeCheckout(customer) {
@@ -123,7 +133,7 @@ function completeCheckout(customer) {
   state.dailyCategorySales[cat.id] = (state.dailyCategorySales[cat.id] || 0) + 1;
   state.rating = Math.min(5, 3.5 + state.served * 0.04);
   customer.state = 'leaving';
-  sfx.cash();
+  if (typeof sfx !== 'undefined' && sfx.cash) sfx.cash();
   spawnBurst(worldRefs.checkoutZone, customer.isVIP ? 0xf59e0b : 0x10b981, 10);
   showFloatingText(worldRefs.checkoutZone, `+$${price}${customer.isVIP ? ' VIP!' : ''}`, '#059669');
   updateHUD();
@@ -142,11 +152,16 @@ function openDailyReport() {
       bestLabel = c ? `${c.icon} ${c.name} (${count})` : `${id} (${count})`;
     }
   });
-  document.getElementById('report-title').textContent = `Day ${state.day} of ${state.maxDays} Complete`;
-  document.getElementById('report-profit').textContent = `$${state.dailyProfit}`;
-  document.getElementById('report-served').textContent = `${state.dailyServed}`;
-  document.getElementById('report-best').textContent = bestLabel;
-  document.getElementById('daily-report-modal').classList.remove('hidden');
+  const titleEl = document.getElementById('report-title');
+  const profitEl = document.getElementById('report-profit');
+  const servedEl = document.getElementById('report-served');
+  const bestEl = document.getElementById('report-best');
+  const modalEl = document.getElementById('daily-report-modal');
+  if (titleEl) titleEl.textContent = `Day ${state.day} of ${state.maxDays} Complete`;
+  if (profitEl) profitEl.textContent = `$${state.dailyProfit}`;
+  if (servedEl) servedEl.textContent = `${state.dailyServed}`;
+  if (bestEl) bestEl.textContent = bestLabel;
+  if (modalEl) modalEl.classList.remove('hidden');
 
   let left = 4;
   const note = document.getElementById('report-auto-note');
@@ -165,7 +180,8 @@ function openDailyReport() {
 function startNextDay() {
   clearInterval(reportAutoTimer);
   reportAutoTimer = null;
-  document.getElementById('daily-report-modal').classList.add('hidden');
+  const modalEl = document.getElementById('daily-report-modal');
+  if (modalEl) modalEl.classList.add('hidden');
   state.day = state.day >= state.maxDays ? 1 : state.day + 1;
   state.dayTimer = 0;
   state.dayPaused = false;
@@ -173,11 +189,12 @@ function startNextDay() {
   state.dailyServed = 0;
   state.dailyCategorySales = {};
   updateHUD();
-  sfx.upgrade();
+  if (typeof sfx !== 'undefined' && sfx.upgrade) sfx.upgrade();
   if (window.scheduleCloudSave) window.scheduleCloudSave();
 }
 
 function updateCustomers(dt) {
+  const halfD = worldRefs.halfD ?? HALF_D;
   const queue = customers.filter(c => c.state === 'queuing');
   queue.forEach((c, i) => { c.queueIndex = i; });
   for (let i = customers.length - 1; i >= 0; i--) {
@@ -203,7 +220,7 @@ function updateCustomers(dt) {
         } else c.state = 'leaving';
       }
     } else if (c.state === 'queuing') moveTo(worldRefs.checkoutFrontQueue.x, worldRefs.checkoutFrontQueue.z + c.queueIndex * 1.15, 2.5, () => {});
-    else if (c.state === 'leaving') moveTo(0, HALF_D + 6, 3.0, () => { worldRefs.scene.remove(c.mesh); customers.splice(i, 1); });
+    else if (c.state === 'leaving') moveTo(0, halfD + 6, 3.0, () => { worldRefs.scene.remove(c.mesh); customers.splice(i, 1); });
   }
 }
 
@@ -223,6 +240,8 @@ function updateInteractions(dt) {
   const ring = document.getElementById('progress-ring');
   const circle = document.getElementById('progress-circle');
   const lbl = document.getElementById('progress-label');
+  if (!ring || !circle || !lbl) return;
+
   if (action) {
     if (state.interactTarget !== target) { state.interactTarget = target; state.interactProgress = 0; }
     state.interactProgress += dt / req;
@@ -249,6 +268,10 @@ function init() {
   try {
     setLoadingProgress(45, 'Creating 3D boutique...');
     const canvas = document.getElementById('game-canvas');
+    if (!canvas || typeof THREE === 'undefined') {
+      hideLoadingScreen();
+      return;
+    }
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0xe6dfd3);
     scene.fog = new THREE.Fog(0xe6dfd3, 30, 66);
@@ -288,8 +311,9 @@ function init() {
       if (e.code === 'KeyE' && state.started && state.heldItem) { state.heldItem = null; sfx.pickup(); updateHUD(); }
       if (e.code === 'KeyT' && state.buildMode) {
         state.gridAssist = !state.gridAssist;
-        worldRefs.gridHelper.visible = state.gridAssist;
-        document.getElementById('btn-grid-toggle').textContent = `Grid [T]: ${state.gridAssist ? 'ON' : 'OFF'}`;
+        if (worldRefs.gridHelper) worldRefs.gridHelper.visible = state.gridAssist;
+        const btn = document.getElementById('btn-grid-toggle');
+        if (btn) btn.textContent = `Grid [T]: ${state.gridAssist ? 'ON' : 'OFF'}`;
       }
       if (e.code === 'KeyB' && state.started) toggleBuild();
     });
@@ -316,47 +340,47 @@ function init() {
     window.addEventListener('wheel', e => {
       if (state.started) state.targetZoomLevel = Math.max(0.55, Math.min(1.65, state.targetZoomLevel + e.deltaY * 0.0008));
     }, { passive: true });
-    document.getElementById('btn-zoom-in').addEventListener('click', () => { state.targetZoomLevel = Math.max(0.55, state.targetZoomLevel - 0.15); });
-    document.getElementById('btn-zoom-out').addEventListener('click', () => { state.targetZoomLevel = Math.min(1.65, state.targetZoomLevel + 0.15); });
+    document.getElementById('btn-zoom-in')?.addEventListener('click', () => { state.targetZoomLevel = Math.max(0.55, state.targetZoomLevel - 0.15); });
+    document.getElementById('btn-zoom-out')?.addEventListener('click', () => { state.targetZoomLevel = Math.min(1.65, state.targetZoomLevel + 0.15); });
 
-    document.getElementById('btn-play').addEventListener('click', () => {
+    document.getElementById('btn-play')?.addEventListener('click', () => {
       sfx.init();
       lofiMusic.start();
       state.started = true;
-      document.getElementById('start-screen').classList.add('hidden');
-      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('start-screen')?.classList.add('hidden');
+      document.getElementById('hud')?.classList.remove('hidden');
       updateHUD();
       spawnCustomer();
     });
-    document.getElementById('btn-drop-item').addEventListener('click', () => { state.heldItem = null; sfx.pickup(); updateHUD(); });
-    document.getElementById('btn-sound').addEventListener('click', e => { sfx.enabled = !sfx.enabled; e.currentTarget.textContent = sfx.enabled ? '🔊' : '🔇'; });
-    document.getElementById('btn-music').addEventListener('click', e => { const on = lofiMusic.toggle(); e.currentTarget.textContent = on ? '🎵' : '🎶'; });
-    document.getElementById('btn-next-day').addEventListener('click', startNextDay);
+    document.getElementById('btn-drop-item')?.addEventListener('click', () => { state.heldItem = null; sfx.pickup(); updateHUD(); });
+    document.getElementById('btn-sound')?.addEventListener('click', e => { sfx.enabled = !sfx.enabled; e.currentTarget.textContent = sfx.enabled ? '🔊' : '🔇'; });
+    document.getElementById('btn-music')?.addEventListener('click', e => { const on = lofiMusic.toggle(); e.currentTarget.textContent = on ? '🎵' : '🎶'; });
+    document.getElementById('btn-next-day')?.addEventListener('click', startNextDay);
 
     const toggleBuild = force => {
       state.buildMode = typeof force === 'boolean' ? force : !state.buildMode;
-      document.getElementById('build-toolbar').classList.toggle('hidden', !state.buildMode);
-      worldRefs.gridHelper.visible = state.buildMode && state.gridAssist;
+      document.getElementById('build-toolbar')?.classList.toggle('hidden', !state.buildMode);
+      if (worldRefs.gridHelper) worldRefs.gridHelper.visible = state.buildMode && state.gridAssist;
     };
-    document.getElementById('btn-build').addEventListener('click', () => toggleBuild());
-    document.getElementById('btn-build-done').addEventListener('click', () => toggleBuild(false));
-    document.getElementById('btn-grid-toggle').addEventListener('click', e => {
+    document.getElementById('btn-build')?.addEventListener('click', () => toggleBuild());
+    document.getElementById('btn-build-done')?.addEventListener('click', () => toggleBuild(false));
+    document.getElementById('btn-grid-toggle')?.addEventListener('click', e => {
       state.gridAssist = !state.gridAssist;
-      worldRefs.gridHelper.visible = state.buildMode && state.gridAssist;
+      if (worldRefs.gridHelper) worldRefs.gridHelper.visible = state.buildMode && state.gridAssist;
       e.currentTarget.textContent = `Grid [T]: ${state.gridAssist ? 'ON' : 'OFF'}`;
     });
-    document.getElementById('tab-build-items').addEventListener('click', () => {
-      document.getElementById('build-panel-items').classList.remove('hidden');
-      document.getElementById('build-panel-items').classList.add('flex');
-      document.getElementById('build-panel-walls').classList.add('hidden');
+    document.getElementById('tab-build-items')?.addEventListener('click', () => {
+      document.getElementById('build-panel-items')?.classList.remove('hidden');
+      document.getElementById('build-panel-items')?.classList.add('flex');
+      document.getElementById('build-panel-walls')?.classList.add('hidden');
     });
-    document.getElementById('tab-build-walls').addEventListener('click', () => {
-      document.getElementById('build-panel-walls').classList.remove('hidden');
-      document.getElementById('build-panel-walls').classList.add('flex');
-      document.getElementById('build-panel-items').classList.add('hidden');
+    document.getElementById('tab-build-walls')?.addEventListener('click', () => {
+      document.getElementById('build-panel-walls')?.classList.remove('hidden');
+      document.getElementById('build-panel-walls')?.classList.add('flex');
+      document.getElementById('build-panel-items')?.classList.add('hidden');
     });
-    document.getElementById('btn-build-rotate').addEventListener('click', () => { if (state.selectedMovable) state.selectedMovable.rotation.y += Math.PI / 2; });
-    document.getElementById('btn-build-remove').addEventListener('click', () => {
+    document.getElementById('btn-build-rotate')?.addEventListener('click', () => { if (state.selectedMovable) state.selectedMovable.rotation.y += Math.PI / 2; });
+    document.getElementById('btn-build-remove')?.addEventListener('click', () => {
       if (!state.selectedMovable) return;
       scene.remove(state.selectedMovable);
       worldRefs.movables = worldRefs.movables.filter(m => m !== state.selectedMovable);
@@ -390,9 +414,10 @@ function init() {
         { id: 'sneaker', title: 'Unlock Sneakers', desc: '$80 rack', cost: 360, owned: CATEGORIES.sneaker.unlocked, fn: () => { CATEGORIES.sneaker.unlocked = true; worldRefs.stockBoxes.find(x => x.id === 'sneaker').group.visible = true; const r = worldRefs.racks.find(x => x.id === 'sneaker'); r.group.visible = true; r.stock = 3; updateRackVisuals(r, CATEGORIES); } },
         { id: 'price', title: `Price Lv ${state.priceLevel}`, desc: '+25% price', cost: 140 * state.priceLevel, owned: state.priceLevel >= 5, fn: () => { state.priceLevel += 1; } },
         { id: 'marketing', title: `Marketing Lv ${state.marketingLevel}`, desc: 'More VIPs', cost: 110 * state.marketingLevel, owned: state.marketingLevel >= 5, fn: () => { state.marketingLevel += 1; } },
-        { id: 'floor2', title: 'Unlock 2nd Floor', desc: 'Matches 1F size', cost: 450, owned: state.floor2Unlocked, fn: () => { state.floor2Unlocked = true; worldRefs.floor2Group.visible = true; } }
+        { id: 'floor2', title: 'Unlock 2nd Floor', desc: 'Matches 1F size', cost: 450, owned: state.floor2Unlocked, fn: () => { state.floor2Unlocked = true; if (worldRefs.floor2Group) worldRefs.floor2Group.visible = true; } }
       ];
       const list = document.getElementById('upgrade-list');
+      if (!list) return;
       list.innerHTML = upgrades.map(u => `<div class="bg-white/85 rounded-2xl p-4 border flex flex-col justify-between gap-2"><div><div class="font-bold text-sm">${u.title}</div><div class="text-xs text-stone-500">${u.desc}</div></div><button data-upg="${u.id}" type="button" class="py-2 rounded-xl font-bold text-xs ${u.owned ? 'bg-stone-200 text-stone-500' : 'btn-primary text-white'}" ${u.owned || state.cash < u.cost ? 'disabled' : ''}>${u.owned ? 'Unlocked' : `Buy $${u.cost}`}</button></div>`).join('');
       list.querySelectorAll('button[data-upg]').forEach(btn => {
         const u = upgrades.find(x => x.id === btn.dataset.upg);
@@ -407,28 +432,28 @@ function init() {
         });
       });
     };
-    document.getElementById('btn-manage').addEventListener('click', () => { renderUpgrades(); manageModal.classList.remove('hidden'); });
-    document.getElementById('btn-close-modal').addEventListener('click', () => manageModal.classList.add('hidden'));
-    document.getElementById('btn-floor-1').addEventListener('click', () => { state.currentFloor = 1; updateHUD(); });
-    document.getElementById('btn-floor-2').addEventListener('click', () => { if (state.floor2Unlocked) { state.currentFloor = 2; updateHUD(); } });
+    document.getElementById('btn-manage')?.addEventListener('click', () => { renderUpgrades(); manageModal?.classList.remove('hidden'); });
+    document.getElementById('btn-close-modal')?.addEventListener('click', () => manageModal?.classList.add('hidden'));
+    document.getElementById('btn-floor-1')?.addEventListener('click', () => { state.currentFloor = 1; updateHUD(); });
+    document.getElementById('btn-floor-2')?.addEventListener('click', () => { if (state.floor2Unlocked) { state.currentFloor = 2; updateHUD(); } });
 
-    document.getElementById('btn-profile').addEventListener('click', () => {
+    document.getElementById('btn-profile')?.addEventListener('click', () => {
       document.getElementById('prof-level').textContent = `${Math.max(1, 1 + Math.floor(state.served / 5))}`;
       document.getElementById('prof-money').textContent = `$${state.cash}`;
       document.getElementById('prof-locations').textContent = `${state.unlockedLocations}/10`;
       document.getElementById('prof-name-input').value = state.profileName;
       document.getElementById('prof-shop-name-input').value = state.shopName;
-      document.getElementById('profile-modal').classList.remove('hidden');
+      document.getElementById('profile-modal')?.classList.remove('hidden');
     });
-    document.getElementById('btn-close-profile').addEventListener('click', () => document.getElementById('profile-modal').classList.add('hidden'));
-    document.getElementById('prof-gender-male').addEventListener('click', () => { state.profileGender = 'male'; updateHUD(); });
-    document.getElementById('prof-gender-female').addEventListener('click', () => { state.profileGender = 'female'; updateHUD(); });
-    document.getElementById('btn-save-profile').addEventListener('click', () => {
+    document.getElementById('btn-close-profile')?.addEventListener('click', () => document.getElementById('profile-modal')?.classList.add('hidden'));
+    document.getElementById('prof-gender-male')?.addEventListener('click', () => { state.profileGender = 'male'; updateHUD(); });
+    document.getElementById('prof-gender-female')?.addEventListener('click', () => { state.profileGender = 'female'; updateHUD(); });
+    document.getElementById('btn-save-profile')?.addEventListener('click', () => {
       state.profileName = document.getElementById('prof-name-input').value.trim() || 'Owner';
       state.shopName = document.getElementById('prof-shop-name-input').value.trim() || 'AHZ INDIE GAME';
       updateShopSignTexture(state.shopName);
       updateHUD();
-      document.getElementById('profile-modal').classList.add('hidden');
+      document.getElementById('profile-modal')?.classList.add('hidden');
       sfx.upgrade();
       if (window.scheduleCloudSave) window.scheduleCloudSave();
     });
