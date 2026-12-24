@@ -126,9 +126,17 @@
         <div class="w-px h-5 bg-stone-300/70"></div>
         <button id="btn-zoom-out" type="button" title="Zoom Out" class="px-2.5 py-2 text-stone-700 hover:bg-white font-extrabold text-sm transition">−</button>
       </div>
+      <!-- Multi-Floor Visibility System -->
       <div id="floor-switcher" class="glass-panel rounded-xl items-center overflow-hidden hidden">
-        <button id="btn-floor-1" type="button" class="px-2.5 py-2 text-xs font-extrabold bg-emerald-600 text-white transition">1F</button>
-        <button id="btn-floor-2" type="button" class="px-2.5 py-2 text-xs font-extrabold text-stone-700 hover:bg-white transition">2F</button>
+        <button id="btn-floor-1" type="button" data-fmode="1f" title="Show 1F (Hide 2F obstruction)" class="floor-mode-btn px-2 py-2 text-[11px] font-extrabold bg-emerald-600 text-white transition">Show 1F</button>
+        <div class="w-px h-5 bg-stone-300/70"></div>
+        <button id="btn-floor-2" type="button" data-fmode="2f" title="Show 2F (Focus on 2nd Floor)" class="floor-mode-btn px-2 py-2 text-[11px] font-extrabold text-stone-700 hover:bg-white transition">Show 2F</button>
+        <div class="w-px h-5 bg-stone-300/70"></div>
+        <button id="btn-floor-hide2" type="button" data-fmode="hide2f" title="Hide 2F completely" class="floor-mode-btn px-2 py-2 text-[11px] font-extrabold text-stone-700 hover:bg-white transition">Hide 2F</button>
+        <div class="w-px h-5 bg-stone-300/70"></div>
+        <button id="btn-floor-hide1" type="button" data-fmode="hide1f" title="Hide 1F completely" class="floor-mode-btn px-2 py-2 text-[11px] font-extrabold text-stone-700 hover:bg-white transition">Hide 1F</button>
+        <div class="w-px h-5 bg-stone-300/70"></div>
+        <button id="btn-floor-all" type="button" data-fmode="all" title="Show Both Floors" class="floor-mode-btn px-2 py-2 text-[11px] font-extrabold text-stone-700 hover:bg-white transition">All</button>
       </div>
       <button id="btn-build" type="button" title="Build / Decor Mode (B)" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
         <span>🏗️</span> <span class="hidden sm:inline">Build / Decor</span> <kbd class="bg-stone-200 px-1.5 py-0.5 rounded text-[10px] font-bold text-stone-700">B</kbd>
@@ -154,9 +162,10 @@
   <!-- Build / Decor Toolbar -->
   <div id="build-toolbar" class="fixed bottom-4 left-1/2 -translate-x-1/2 glass-panel rounded-2xl p-3 z-20 hidden max-w-[96vw]">
     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-      <div class="flex gap-1 bg-stone-200/80 p-1 rounded-xl">
+      <div class="flex gap-1 bg-stone-200/80 p-1 rounded-xl items-center">
         <button id="tab-build-items" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-stone-900 shadow-sm transition">🛋️ Buy Item</button>
         <button id="tab-build-walls" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold text-stone-600 transition">🧱 Wall / Design / Color</button>
+        <span id="build-floor-badge" class="ml-1 px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">Building on: 1F</span>
       </div>
       <div class="flex items-center gap-1.5 flex-wrap">
         <button id="btn-grid-toggle" type="button" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition">Grid [T]: ON</button>
@@ -181,6 +190,7 @@
       <button data-buy="shelf" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🗄️ Extra Shelf ($60)</button>
       <button data-buy="plant" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🪴 Flower Pot ($20)</button>
       <button data-buy="lamp" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🛋 Floor Lamp ($35)</button>
+      <button data-buy="cashier_counter" type="button" class="build-buy-btn bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 rounded-xl px-3 py-1.5 text-xs font-bold text-emerald-900 transition">🧾 Cashier Counter ($120)</button>
     </div>
 
     <!-- Category 2: Wall / Design / Color -->
@@ -277,7 +287,7 @@
       <div class="flex items-center justify-between px-6 py-4 border-b border-stone-200/80">
         <div>
           <h2 class="text-xl font-extrabold text-stone-900">Manage & Upgrade Shop</h2>
-          <p class="text-xs text-stone-500">Expand your boutique, hire staff, and boost profits.</p>
+          <p class="text-xs text-stone-500">Expand your boutique, hire staff, and boost profits on 1F & 2F.</p>
         </div>
         <div class="flex items-center gap-3">
           <span id="modal-cash" class="text-base font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">$180</span>
@@ -381,8 +391,14 @@
   <script>
     // =========================================================================
     // AHZ INDIE GAME - Clothing Boutique Simulator
-    // Complete Self-Contained Single-File Edition (Three.js r128)
+    // Multi-Floor Visibility & Complete 2nd Floor Functional Edition
     // =========================================================================
+
+    const FLOOR2_Y = 4.42;
+
+    function getFloorY(floorId = 1) {
+      return floorId === 2 ? FLOOR2_Y : 0;
+    }
 
     // --- Sound System (Web Audio API) ---
     class SoundFX {
@@ -465,26 +481,11 @@
 
     // --- Clothing Categories Definition ---
     const CATEGORIES = {
-      tshirt: {
-        id: 'tshirt', name: 'T-Shirts', short: 'T-Shirt', icon: '👕',
-        color: 0x3b82f6, boxColor: 0x93c5fd, basePrice: 22, unlocked: true, maxStock: 6
-      },
-      cap: {
-        id: 'cap', name: 'Caps', short: 'Cap', icon: '🧢',
-        color: 0xf59e0b, boxColor: 0xfcd34d, basePrice: 18, unlocked: true, maxStock: 6
-      },
-      hoodie: {
-        id: 'hoodie', name: 'Hoodies', short: 'Hoodie', icon: '🧥',
-        color: 0x8b5cf6, boxColor: 0xc4b5fd, basePrice: 42, unlocked: false, maxStock: 6
-      },
-      jacket: {
-        id: 'jacket', name: 'Jackets', short: 'Jacket', icon: '🥼',
-        color: 0xef4444, boxColor: 0xfca5a5, basePrice: 65, unlocked: false, maxStock: 6
-      },
-      sneaker: {
-        id: 'sneaker', name: 'Sneakers', short: 'Sneaker', icon: '👟',
-        color: 0x10b981, boxColor: 0x6ee7b7, basePrice: 80, unlocked: false, maxStock: 6
-      }
+      tshirt: { id: 'tshirt', name: 'T-Shirts', short: 'T-Shirt', icon: '👕', color: 0x3b82f6, boxColor: 0x93c5fd, basePrice: 22, unlocked: true, maxStock: 6 },
+      cap:    { id: 'cap',    name: 'Caps',     short: 'Cap',     icon: '🧢', color: 0xf59e0b, boxColor: 0xfcd34d, basePrice: 18, unlocked: true, maxStock: 6 },
+      hoodie: { id: 'hoodie', name: 'Hoodies',  short: 'Hoodie',  icon: '🧥', color: 0x8b5cf6, boxColor: 0xc4b5fd, basePrice: 42, unlocked: false, maxStock: 6 },
+      jacket: { id: 'jacket', name: 'Jackets',  short: 'Jacket',  icon: '🥼', color: 0xef4444, boxColor: 0xfca5a5, basePrice: 65, unlocked: false, maxStock: 6 },
+      sneaker:{ id: 'sneaker',name: 'Sneakers', short: 'Sneaker', icon: '👟', color: 0x10b981, boxColor: 0x6ee7b7, basePrice: 80, unlocked: false, maxStock: 6 }
     };
 
     const DECOR_PRICES = {
@@ -493,6 +494,7 @@
       shelf: 60,
       plant: 20,
       lamp: 35,
+      cashier_counter: 120,
       wall: 15,
       frame: 25,
       window: 35,
@@ -529,7 +531,9 @@
       },
       floor2Unlocked: false,
       currentFloor: 1,
+      floorViewMode: '1f', // '1f' | '2f' | 'hide2f' | 'hide1f' | 'all'
       hasCashier: false,
+      hasCashier2F: false,
       hasRestocker: false,
       heldItem: null,
       rating: 3.5,
@@ -560,7 +564,8 @@
     // --- Three.js Core Variables ---
     let scene, camera, renderer, raycaster, mouse;
     let floorMesh, stockFloorMesh, counterGroup, checkRingMesh, checkLabelSprite, shopSignMesh, buildGrid, selectionHighlight;
-    let floor2Group;
+    let floor2Group, floor2SlabMesh;
+    let rugMesh, glassLeftMesh, glassRightMesh;
     let player, playerHeldBox;
     let outerWallGroup;
     let racks = [];
@@ -569,6 +574,7 @@
     let customers = [];
     let particles = [];
     let cashierNPC = null;
+    let cashier2FNPC = null;
     let restockerNPC = null;
     let pedestrians = [];
     let checkoutZone = new THREE.Vector3(-4.8, 0, 2.5);
@@ -590,6 +596,91 @@
     function getShopDimensions(level = state.shopSizeLevel) {
       const extra = Math.max(0, (level || 1) - 1);
       return { w: 18 + extra * 4, d: 16 + extra * 2 };
+    }
+
+    function isFloor1Visible() {
+      if (!state.floor2Unlocked) return true;
+      return state.floorViewMode !== 'hide1f';
+    }
+
+    function isFloor2Visible() {
+      if (!state.floor2Unlocked) return false;
+      return state.floorViewMode === '2f' || state.floorViewMode === 'hide1f' || state.floorViewMode === 'all';
+    }
+
+    function applyFloorVisibility(mode = state.floorViewMode) {
+      state.floorViewMode = mode;
+      if (mode === '2f' || mode === 'hide1f') {
+        state.currentFloor = 2;
+      } else {
+        state.currentFloor = 1;
+      }
+
+      const show1F = isFloor1Visible();
+      const show2F = isFloor2Visible();
+
+      if (floorMesh) floorMesh.visible = show1F;
+      if (stockFloorMesh) stockFloorMesh.visible = show1F;
+      if (rugMesh) rugMesh.visible = show1F;
+      if (outerWallGroup) outerWallGroup.visible = show1F;
+      if (counterGroup) counterGroup.visible = show1F;
+      if (checkRingMesh) checkRingMesh.visible = show1F;
+      if (checkLabelSprite) checkLabelSprite.visible = show1F;
+      if (glassLeftMesh) glassLeftMesh.visible = show1F;
+      if (glassRightMesh) glassRightMesh.visible = show1F;
+      racks.forEach(r => { if (r.group) r.group.visible = show1F && CATEGORIES[r.id].unlocked; });
+      stockBoxes.forEach(b => { if (b.group) b.group.visible = show1F && CATEGORIES[b.id].unlocked; });
+      if (cashierNPC) cashierNPC.visible = show1F;
+      if (restockerNPC) restockerNPC.visible = show1F;
+
+      if (floor2Group) floor2Group.visible = show2F;
+      if (cashier2FNPC) cashier2FNPC.visible = show2F;
+
+      decorations.forEach(d => {
+        if (!d.group) return;
+        const fid = d.floorId || 1;
+        d.group.visible = (fid === 2) ? show2F : show1F;
+      });
+
+      customers.forEach(c => {
+        if (!c.mesh) return;
+        const fid = c.floorId || 1;
+        c.mesh.visible = (fid === 2) ? show2F : show1F;
+      });
+
+      if (player) {
+        player.visible = (state.currentFloor === 2) ? show2F : show1F;
+        player.position.y = getFloorY(state.currentFloor);
+      }
+
+      // Update Build Grid position for active floor
+      if (buildGrid) {
+        buildGrid.position.y = getFloorY(state.currentFloor) + 0.03;
+        buildGrid.visible = state.buildMode && state.snapToGrid;
+      }
+
+      const badge = document.getElementById('build-floor-badge');
+      if (badge) {
+        badge.textContent = `Building on: ${state.currentFloor}F`;
+        badge.className = state.currentFloor === 2
+          ? 'ml-1 px-2 py-0.5 rounded-lg bg-violet-100 text-violet-800 text-[10px] font-extrabold'
+          : 'ml-1 px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-800 text-[10px] font-extrabold';
+      }
+
+      // Update Floor Switcher button styles
+      document.querySelectorAll('.floor-mode-btn').forEach(btn => {
+        const active = btn.dataset.fmode === mode;
+        btn.className = active
+          ? 'floor-mode-btn px-2 py-2 text-[11px] font-extrabold bg-emerald-600 text-white transition'
+          : 'floor-mode-btn px-2 py-2 text-[11px] font-extrabold text-stone-700 hover:bg-white transition';
+      });
+
+      if (state.selectedMovable && state.selectedMovable.obj && (state.selectedMovable.obj.floorId || 1) !== state.currentFloor) {
+        state.selectedMovable = null;
+        updateSelectionHighlight();
+        updateBuildSelectionButtons(null);
+      }
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
     }
 
     function createWoodTexture() {
@@ -899,10 +990,11 @@
       if (checkLabelSprite) checkLabelSprite.position.set(counterGroup.position.x, 2.35, counterGroup.position.z);
     }
 
-    function spawnDecoration(type, x = 0, z = 0, rotY = 0, colorHex = '#f4ead5') {
+    function spawnDecoration(type, x = 0, z = 0, rotY = 0, colorHex = '#f4ead5', floorId = state.currentFloor || 1, displayedProducts = []) {
       const g = new THREE.Group();
       const woodMat = new THREE.MeshStandardMaterial({ color: 0xb07d4f, roughness: 0.65 });
       const darkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.3 });
+      const fy = getFloorY(floorId);
 
       if (type === 'table') {
         const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.0), woodMat);
@@ -938,9 +1030,28 @@
           addEdgeLines(plank, 0x3a2e28, 0.35);
           g.add(plank);
         });
-        g.userData.displayedProducts = [];
+        g.userData.displayedProducts = Array.isArray(displayedProducts) ? [...displayedProducts] : [];
         g.userData.productGroup = new THREE.Group();
         g.add(g.userData.productGroup);
+      } else if (type === 'cashier_counter') {
+        const cBase = new THREE.Mesh(
+          new THREE.BoxGeometry(2.8, 1.0, 1.0),
+          new THREE.MeshStandardMaterial({ color: colorHex || '#f8fafc', roughness: 0.45 })
+        );
+        cBase.position.y = 0.5; cBase.castShadow = true; cBase.receiveShadow = true;
+        addEdgeLines(cBase, 0x3a2e28, 0.35);
+        const cTop = new THREE.Mesh(
+          new THREE.BoxGeometry(2.95, 0.12, 1.15),
+          new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.55 })
+        );
+        cTop.position.y = 1.06; cTop.castShadow = true;
+        const pos = new THREE.Mesh(
+          new THREE.BoxGeometry(0.52, 0.34, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0f766e, emissiveIntensity: 0.35 })
+        );
+        pos.position.set(0.6, 1.32, 0); pos.rotation.y = -0.3;
+        g.add(cBase, cTop, pos);
+        g.userData.colorTarget = cBase;
       } else if (type === 'plant') {
         const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.26, 0.5, 14), new THREE.MeshStandardMaterial({ color: 0xd97757, roughness: 0.8 }));
         pot.position.y = 0.25; pot.castShadow = true;
@@ -993,12 +1104,18 @@
         g.userData.colorTarget = doorLeaf;
       }
 
-      g.position.set(x, 0, z);
+      g.position.set(x, fy, z);
       g.rotation.y = rotY;
-      g.userData.origPos = new THREE.Vector3(x, 0, z);
+      g.visible = (floorId === 2) ? isFloor2Visible() : isFloor1Visible();
+      g.userData.origPos = new THREE.Vector3(x, fy, z);
       g.userData.origRotY = rotY;
+      g.userData.floorId = floorId;
       scene.add(g);
-      const item = { type, group: g, color: colorHex };
+      const item = {
+        type, group: g, color: colorHex, floorId,
+        displayedProducts: Array.isArray(displayedProducts) ? [...displayedProducts] : []
+      };
+      if (type === 'shelf' && item.displayedProducts.length > 0) rebuildShelfVisuals(item);
       decorations.push(item);
       return item;
     }
@@ -1118,13 +1235,13 @@
       stockFloorMesh.receiveShadow = true;
       scene.add(stockFloorMesh);
 
-      const rug = new THREE.Mesh(
+      rugMesh = new THREE.Mesh(
         new THREE.BoxGeometry(6.5, 0.03, 5.2),
         new THREE.MeshStandardMaterial({ color: 0xf4ece1, roughness: 0.95 })
       );
-      rug.position.set(1.8, 0.015, 0.9);
-      rug.receiveShadow = true;
-      scene.add(rug);
+      rugMesh.position.set(1.8, 0.015, 0.9);
+      rugMesh.receiveShadow = true;
+      scene.add(rugMesh);
 
       outerWallGroup = new THREE.Group();
       scene.add(outerWallGroup);
@@ -1135,15 +1252,14 @@
       scene.add(floor2Group);
       rebuildFloor2();
 
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x2d3748, metalness: 0.5, roughness: 0.4 });
       const glassMat = new THREE.MeshStandardMaterial({
         color: 0xcbe8f6, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.2
       });
-      const glassLeft = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.6, 0.12), glassMat);
-      glassLeft.position.set(-5.6, 1.3, HALF_D);
-      const glassRight = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.6, 0.12), glassMat);
-      glassRight.position.set(5.6, 1.3, HALF_D);
-      scene.add(glassLeft, glassRight);
+      glassLeftMesh = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.6, 0.12), glassMat);
+      glassLeftMesh.position.set(-5.6, 1.3, HALF_D);
+      glassRightMesh = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.6, 0.12), glassMat);
+      glassRightMesh.position.set(5.6, 1.3, HALF_D);
+      scene.add(glassLeftMesh, glassRightMesh);
 
       const mainAwning = new THREE.Mesh(
         new THREE.BoxGeometry(SHOP_W - 0.8, 0.2, 1.85),
@@ -1234,19 +1350,32 @@
     function rebuildFloor2() {
       if (!floor2Group) return;
       while (floor2Group.children.length > 0) floor2Group.remove(floor2Group.children[0]);
-      const slab2 = new THREE.Mesh(
+      floor2SlabMesh = new THREE.Mesh(
         new THREE.BoxGeometry(SHOP_W, 0.24, SHOP_D),
         new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.72 })
       );
-      slab2.position.set(0, 4.3, 0);
-      slab2.receiveShadow = true;
-      floor2Group.add(slab2);
-      floor2Group.visible = Boolean(state.floor2Unlocked);
+      floor2SlabMesh.position.set(0, 4.3, 0);
+      floor2SlabMesh.receiveShadow = true;
+      floor2Group.add(floor2SlabMesh);
+
+      // Subtle low perimeter railing/trim for 2F so it feels finished & spacious
+      const railMat = new THREE.MeshStandardMaterial({ color: 0xe5d8c1, roughness: 0.8 });
+      const backWall2 = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W + 0.2, 3.2, 0.3), railMat);
+      backWall2.position.set(0, FLOOR2_Y + 1.6, -HALF_D - 0.15);
+      backWall2.receiveShadow = true;
+      addEdgeLines(backWall2, 0x3a2e28, 0.28);
+      const leftWall2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3.2, SHOP_D + 0.2), railMat);
+      leftWall2.position.set(-HALF_W - 0.15, FLOOR2_Y + 1.6, 0);
+      leftWall2.receiveShadow = true;
+      addEdgeLines(leftWall2, 0x3a2e28, 0.28);
+      floor2Group.add(backWall2, leftWall2);
+
       const fs = document.getElementById('floor-switcher');
       if (fs) {
         fs.classList.toggle('hidden', !state.floor2Unlocked);
         fs.classList.toggle('flex', Boolean(state.floor2Unlocked));
       }
+      applyFloorVisibility(state.floorViewMode || '1f');
     }
 
     function createShelfProduct3D(prodId) {
@@ -1398,11 +1527,10 @@
         scene.remove(buildGrid);
         const gridSize = Math.max(SHOP_W, SHOP_D);
         buildGrid = new THREE.GridHelper(gridSize, gridSize, 0x10b981, 0x475569);
-        buildGrid.position.y = 0.03;
+        buildGrid.position.y = getFloorY(state.currentFloor) + 0.03;
         buildGrid.visible = wasVisible;
         scene.add(buildGrid);
       }
-      // Keep all existing objects safely inside the expanded shop bounds
       const clampX = x => Math.max(-HALF_W + 0.8, Math.min(HALF_W - 0.8, x));
       const clampZ = z => Math.max(-HALF_D + 0.8, Math.min(HALF_D - 0.8, z));
       decorations.forEach(d => {
@@ -1464,7 +1592,7 @@
         group.position.set(pos.x, 0, pos.z);
         group.visible = cat.unlocked;
         scene.add(group);
-        stockBoxes.push({ id: cat.id, group, pos: new THREE.Vector3(pos.x, 0, pos.z) });
+        stockBoxes.push({ id: cat.id, group, pos: new THREE.Vector3(pos.x, 0, pos.z), floorId: 1 });
       });
     }
 
@@ -1524,7 +1652,7 @@
       scene.add(group);
 
       const rackObj = {
-        id: catId, group, pos: new THREE.Vector3(x, 0, z),
+        id: catId, group, pos: new THREE.Vector3(x, 0, z), floorId: 1,
         stock: cat.unlocked ? 4 : 0, maxStock: cat.maxStock, itemMeshes, label
       };
       updateRackVisuals(rackObj);
@@ -1642,6 +1770,7 @@
         mesh.add(vipBadge);
       }
       mesh.position.set((Math.random() - 0.5) * 2.5, 0, HALF_D + 2.8);
+      mesh.visible = isFloor1Visible();
       scene.add(mesh);
 
       const bag = createShoppingBagMesh(isVIP ? 0xfde68a : preset.bag, isVIP ? 0xd97706 : preset.ribbon);
@@ -1650,7 +1779,7 @@
       mesh.add(bag);
 
       customers.push({
-        mesh, bag, state: 'entering', targetRack, desiredCat: targetRack.id,
+        mesh, bag, state: 'entering', targetRack, desiredCat: targetRack.id, floorId: 1,
         isVIP, waitTime: 0, fittingTimer: 0, restTimer: 0, targetChair: null,
         wantsFitting: Math.random() < 0.35,
         browseTimer: 1.5, speed: isVIP ? 2.8 : 2.3 + Math.random() * 0.5, queueIndex: -1
@@ -1659,7 +1788,7 @@
     }
 
     function updateCustomers(dt) {
-      const queuing = customers.filter(c => c.state === 'queuing');
+      const queuing = customers.filter(c => c.state === 'queuing' && (c.floorId || 1) === 1);
       queuing.forEach((c, idx) => { c.queueIndex = idx; });
 
       for (let i = customers.length - 1; i >= 0; i--) {
@@ -1682,7 +1811,7 @@
             if (c.targetRack.stock > 0) {
               c.targetRack.stock -= 1;
               updateRackVisuals(c.targetRack);
-              // Bonus: If a placed shelf has displayed 3D products, customer may buy one too
+              // Bonus: If any placed shelf (on 1F or 2F) has displayed 3D products, sell one too!
               const stockedShelf = decorations.find(d => d.type === 'shelf' && d.displayedProducts && d.displayedProducts.length > 0);
               if (stockedShelf && Math.random() < 0.35) {
                 const soldProdId = stockedShelf.displayedProducts.pop();
@@ -1692,11 +1821,11 @@
                 state.cash += soldPrice;
                 state.dailyProfit += soldPrice;
                 state.dailySalesByCat[soldProdId] = (state.dailySalesByCat[soldProdId] || 0) + 1;
-                showFloatingText(stockedShelf.group.position, `Sold ${soldSpec.icon} +$${soldPrice}`, '#059669');
+                showFloatingText(stockedShelf.group.position, `Sold ${soldSpec.icon} +$${soldPrice} (${stockedShelf.floorId || 1}F)`, '#059669');
                 updateHUD();
               }
               c.bag.visible = true;
-              const openChair = decorations.find(d => d.type === 'chair' && d.group && !d.group.userData.occupied);
+              const openChair = decorations.find(d => d.type === 'chair' && (d.floorId || 1) === 1 && d.group && !d.group.userData.occupied);
               if (openChair && Math.random() < 0.45) {
                 openChair.group.userData.occupied = true;
                 c.targetChair = openChair;
@@ -1747,7 +1876,7 @@
           const ringEl = document.getElementById('progress-ring');
           const circleEl = document.getElementById('progress-circle');
           const labelEl = document.getElementById('progress-label');
-          if (ringEl && circleEl && labelEl && (!state.interactTarget)) {
+          if (ringEl && circleEl && labelEl && (!state.interactTarget) && c.mesh.visible) {
             const proj = c.mesh.position.clone().add(new THREE.Vector3(0, 2.35, 0)).project(camera);
             ringEl.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
             ringEl.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
@@ -1824,23 +1953,40 @@
       if (cashierNPC) return;
       cashierNPC = createCharacter(0xf8fafc, 0x2c1e16, 0x1e293b, 0xfde2cf, 'cashier');
       cashierNPC.position.set(checkoutZone.x + 0.5, 0, checkoutZone.z);
-      const badge = createLabelSprite('Cashier', '#0f766e');
+      const badge = createLabelSprite('Cashier 1F', '#0f766e');
       badge.position.set(0, 2.25, 0);
       cashierNPC.add(badge);
+      cashierNPC.visible = isFloor1Visible();
       scene.add(cashierNPC);
       cashierNPC.userData.timer = 0;
+    }
+
+    function hireCashier2F() {
+      if (cashier2FNPC) return;
+      cashier2FNPC = createCharacter(0xe0f2fe, 0x3b2618, 0x1e293b, 0xfde2cf, 'cashier');
+      const counter2F = decorations.find(d => d.type === 'cashier_counter' && (d.floorId || 1) === 2);
+      const cx = counter2F ? counter2F.group.position.x : 0;
+      const cz = counter2F ? counter2F.group.position.z - 1.0 : 0;
+      cashier2FNPC.position.set(cx, FLOOR2_Y, cz);
+      const badge = createLabelSprite('Cashier 2F', '#6d28d9');
+      badge.position.set(0, 2.25, 0);
+      cashier2FNPC.add(badge);
+      cashier2FNPC.visible = isFloor2Visible();
+      scene.add(cashier2FNPC);
+      cashier2FNPC.userData.timer = 0;
     }
 
     function hireRestocker() {
       if (restockerNPC) return;
       restockerNPC = createCharacter(0xfef3c7, 0x451a03, 0x334155, 0xfde2cf, 'restocker');
       restockerNPC.position.set(0, 0, -4.8);
-      const badge = createLabelSprite('Restocker', '#b45309');
+      const badge = createLabelSprite('Restocker 1F', '#b45309');
       badge.position.set(0, 2.25, 0);
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), new THREE.MeshStandardMaterial({ color: 0xfcd34d }));
       box.position.set(0, 0.95, 0.45);
       box.visible = false;
       restockerNPC.add(badge, box);
+      restockerNPC.visible = isFloor1Visible();
       scene.add(restockerNPC);
       restockerNPC.userData.state = 'idle';
       restockerNPC.userData.heldCat = null;
@@ -1861,6 +2007,38 @@
           cashierNPC.userData.timer = 0;
         }
         animateWalk(cashierNPC, false, dt);
+      }
+
+      if (cashier2FNPC) {
+        const counter2F = decorations.find(d => d.type === 'cashier_counter' && (d.floorId || 1) === 2);
+        if (counter2F) {
+          cashier2FNPC.position.set(counter2F.group.position.x, FLOOR2_Y, counter2F.group.position.z - 0.95);
+        }
+        // Passive 2F boutique sales when shelves on 2F have items stocked
+        cashier2FNPC.userData.timer += dt;
+        if (cashier2FNPC.userData.timer >= 9.0) {
+          cashier2FNPC.userData.timer = 0;
+          const shelf2 = decorations.find(d => d.type === 'shelf' && (d.floorId || 1) === 2 && d.displayedProducts && d.displayedProducts.length > 0);
+          if (shelf2) {
+            const prodId = shelf2.displayedProducts.pop();
+            rebuildShelfVisuals(shelf2);
+            const spec = SHELF_PRODUCTS[prodId];
+            const price = (state.shelfInventory[prodId]?.price) || spec.price;
+            state.cash += price;
+            state.served += 1;
+            state.dailyProfit += price;
+            state.dailyServed += 1;
+            state.dailySalesByCat[prodId] = (state.dailySalesByCat[prodId] || 0) + 1;
+            if (isFloor2Visible()) {
+              spawnBurst(cashier2FNPC.position, 0x10b981, 10);
+              showFloatingText(cashier2FNPC.position, `2F Sale +$${price}`, '#7c3aed');
+            }
+            sfx.cash();
+            updateHUD();
+            if (window.scheduleCloudSave) window.scheduleCloudSave();
+          }
+        }
+        animateWalk(cashier2FNPC, false, dt);
       }
 
       if (restockerNPC) {
@@ -1995,12 +2173,17 @@
 
       player.position.x = Math.max(-HALF_W + 0.7, Math.min(HALF_W - 0.7, player.position.x));
       player.position.z = Math.max(-HALF_D + 0.7, Math.min(HALF_D - 0.7, player.position.z));
+      player.position.y = getFloorY(state.currentFloor);
       animateWalk(player, moving, dt);
 
       playerHeldBox.visible = Boolean(state.heldItem);
       if (state.heldItem) playerHeldBox.material.color.setHex(CATEGORIES[state.heldItem].boxColor);
 
-      handlePlayerInteractions(dt);
+      if (state.currentFloor === 1) {
+        handlePlayerInteractions(dt);
+      } else {
+        document.getElementById('progress-ring').style.opacity = '0';
+      }
     }
 
     function handlePlayerInteractions(dt) {
@@ -2120,8 +2303,9 @@
         { id: 'hoodie', title: 'Unlock Hoodies Rack', desc: 'Add Hoodies ($42 base price) to boost shop variety & income.', icon: '🧥', cost: 120, owned: CATEGORIES.hoodie.unlocked, action: () => unlockCategory('hoodie') },
         { id: 'jacket', title: 'Unlock Jackets Rack', desc: 'Add stylish Jackets ($65 base price) for high-margin sales.', icon: '🥼', cost: 240, owned: CATEGORIES.jacket.unlocked, action: () => unlockCategory('jacket') },
         { id: 'sneaker', title: 'Unlock Sneakers Shelf', desc: 'Premium Sneakers ($80 base price) display table.', icon: '👟', cost: 360, owned: CATEGORIES.sneaker.unlocked, action: () => unlockCategory('sneaker') },
-        { id: 'cashier', title: 'Hire Cashier NPC', desc: 'Automatically rings up customers waiting at the checkout counter.', icon: '🧑‍💼', cost: 220, owned: state.hasCashier, action: () => { state.hasCashier = true; hireCashier(); } },
-        { id: 'restocker', title: 'Hire Restocker NPC', desc: 'Automatically carries delivery boxes from stockroom to low racks.', icon: '🧑‍🔧', cost: 300, owned: state.hasRestocker, action: () => { state.hasRestocker = true; hireRestocker(); } },
+        { id: 'cashier', title: 'Hire Cashier NPC (1F)', desc: 'Automatically rings up customers waiting at the 1F checkout counter.', icon: '🧑‍💼', cost: 220, owned: state.hasCashier, action: () => { state.hasCashier = true; hireCashier(); } },
+        { id: 'cashier2f', title: 'Hire Cashier NPC (2F)', desc: 'Automatically processes sales from stocked shelves on the 2nd floor.', icon: '👩‍💼', cost: 260, owned: state.hasCashier2F, locked: !state.floor2Unlocked, lockText: 'Unlock 2F First', action: () => { state.hasCashier2F = true; hireCashier2F(); } },
+        { id: 'restocker', title: 'Hire Restocker NPC (1F)', desc: 'Automatically carries delivery boxes from stockroom to low racks.', icon: '🧑‍🔧', cost: 300, owned: state.hasRestocker, action: () => { state.hasRestocker = true; hireRestocker(); } },
         { id: 'price', title: `Upgrade Prices (Lv ${state.priceLevel})`, desc: 'Increase clothing sale prices by +25% per level.', icon: '💎', cost: 140 * state.priceLevel, owned: state.priceLevel >= 5, action: () => { state.priceLevel += 1; } },
         { id: 'marketing', title: `Marketing Boost (Lv ${state.marketingLevel})`, desc: 'Attract customers faster and raise max shop capacity.', icon: '📣', cost: 110 * state.marketingLevel, owned: state.marketingLevel >= 5, action: () => { state.marketingLevel += 1; } },
         {
@@ -2150,7 +2334,7 @@
         {
           id: 'floor2',
           title: 'Extend 2nd Floor',
-          desc: state.floor2Unlocked ? '2nd Floor unlocked! Matches your 1st floor size.' : 'Build a full 2nd floor matching your 1st floor size. Expands together with 1F!',
+          desc: state.floor2Unlocked ? '2nd Floor unlocked! Use the Floor Switcher in the top bar.' : 'Build a full 2nd floor matching your 1st floor size. Expands together with 1F!',
           icon: '🏢',
           cost: 400,
           owned: state.floor2Unlocked,
@@ -2159,6 +2343,7 @@
           action: () => {
             state.floor2Unlocked = true;
             rebuildFloor2();
+            applyFloorVisibility('2f');
             showFloatingText(player.position, '2nd Floor Unlocked!', '#059669');
           }
         }
@@ -2168,10 +2353,10 @@
     function unlockCategory(catId) {
       CATEGORIES[catId].unlocked = true;
       const box = stockBoxes.find(b => b.id === catId);
-      if (box) box.group.visible = true;
+      if (box) box.group.visible = isFloor1Visible();
       const rack = racks.find(r => r.id === catId);
       if (rack) {
-        rack.group.visible = true;
+        rack.group.visible = isFloor1Visible();
         rack.stock = 3;
         updateRackVisuals(rack);
         spawnBurst(rack.pos, CATEGORIES[catId].color, 16);
@@ -2221,7 +2406,10 @@
           ? 'text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition'
           : 'text-[11px] font-bold text-stone-600 bg-stone-200/80 hover:bg-stone-200 border border-stone-300 px-2.5 py-1 rounded-lg transition';
       }
-      if (buildGrid) buildGrid.visible = state.buildMode && state.snapToGrid;
+      if (buildGrid) {
+        buildGrid.position.y = getFloorY(state.currentFloor) + 0.03;
+        buildGrid.visible = state.buildMode && state.snapToGrid;
+      }
     }
 
     function snapCoord(val) {
@@ -2293,18 +2481,18 @@
       if (!state.selectedMovable || state.selectedMovable.kind !== 'decor') return;
       const src = state.selectedMovable.obj;
       const cost = DECOR_PRICES[src.type] || 25;
-      if (state.cash < cost) {
+      if (!state.infiniteMoney && state.cash < cost) {
         document.getElementById('build-status').textContent = `Need $${cost} to copy!`;
         return;
       }
-      state.cash -= cost;
+      if (!state.infiniteMoney) state.cash = Math.max(0, state.cash - cost);
       const nx = Math.max(-HALF_W + 0.5, Math.min(HALF_W - 0.5, src.group.position.x + 1));
       const nz = Math.max(-HALF_D + 0.5, Math.min(HALF_D - 0.5, src.group.position.z));
-      const clone = spawnDecoration(src.type, nx, nz, src.group.rotation.y, src.color || '#f4ead5');
+      const clone = spawnDecoration(src.type, nx, nz, src.group.rotation.y, src.color || '#f4ead5', state.currentFloor);
       state.selectedMovable = { kind: 'decor', obj: clone, group: clone.group };
       updateSelectionHighlight();
       updateBuildSelectionButtons(state.selectedMovable);
-      document.getElementById('build-status').textContent = `Copied ${src.type} (-$${cost})`;
+      document.getElementById('build-status').textContent = `Copied ${src.type} on ${state.currentFloor}F`;
       updateHUD();
       sfx.upgrade();
       if (window.scheduleCloudSave) window.scheduleCloudSave();
@@ -2315,21 +2503,29 @@
       const col = state.selectedMovable.obj.color;
       if (!col) return;
       state.copiedColor = col;
-      document.getElementById('build-status').textContent = `Color copied (${col})! Click another wall to paste`;
+      document.getElementById('build-status').textContent = `Color copied (${col})! Click another object to paste`;
       sfx.pickup();
+    }
+
+    function getActiveFloorPlane() {
+      if (state.currentFloor === 2 && floor2SlabMesh && floor2Group && floor2Group.visible) {
+        return floor2SlabMesh;
+      }
+      return floorMesh;
     }
 
     function placeBuildItemWithE() {
       if (!state.buildMode || !state.started) return;
+      const fy = getFloorY(state.currentFloor);
 
       if (state.selectedMovable && state.selectedMovable.group) {
         const g = state.selectedMovable.group;
         const nx = Math.max(-HALF_W + 0.5, Math.min(HALF_W - 0.5, snapCoord(g.position.x)));
         const nz = Math.max(-HALF_D + 0.5, Math.min(HALF_D - 0.5, snapCoord(g.position.z)));
-        g.position.set(nx, 0, nz);
+        g.position.set(nx, fy, nz);
         updateSelectionHighlight();
         if (state.selectedMovable.kind === 'rack' || state.selectedMovable.kind === 'stock') {
-          state.selectedMovable.obj.pos.set(nx, 0, nz);
+          state.selectedMovable.obj.pos.set(nx, fy, nz);
         } else if (state.selectedMovable.kind === 'counter') {
           syncCheckoutPositions();
         }
@@ -2337,8 +2533,8 @@
         isDragging = false;
         sfx.restock();
         spawnBurst(g.position, 0x10b981, 8);
-        showFloatingText(g.position, `Placed ${state.selectedMovable.kind}!`, '#059669');
-        document.getElementById('build-status').textContent = `Placed ${state.selectedMovable.kind} [E]`;
+        showFloatingText(g.position, `Placed on ${state.currentFloor}F!`, '#059669');
+        document.getElementById('build-status').textContent = `Placed on ${state.currentFloor}F [E]`;
         if (window.scheduleCloudSave) window.scheduleCloudSave();
         return;
       }
@@ -2346,31 +2542,38 @@
       const wallsVisible = !document.getElementById('build-panel-walls').classList.contains('hidden');
       const type = wallsVisible ? 'wall' : 'table';
       const cost = DECOR_PRICES[type] || 25;
-      if (state.cash < cost) {
+      if (!state.infiniteMoney && state.cash < cost) {
         document.getElementById('build-status').textContent = `Need $${cost} to place ${type}!`;
         return;
       }
-      state.cash -= cost;
+      if (!state.infiniteMoney) state.cash = Math.max(0, state.cash - cost);
       const px = Math.max(-HALF_W + 0.5, Math.min(HALF_W - 0.5, snapCoord(player.position.x + Math.sin(player.rotation.y) * 1.2)));
       const pz = Math.max(-HALF_D + 0.5, Math.min(HALF_D - 0.5, snapCoord(player.position.z + Math.cos(player.rotation.y) * 1.2)));
-      const item = spawnDecoration(type, px, pz, player.rotation.y);
+      const item = spawnDecoration(type, px, pz, player.rotation.y, '#f4ead5', state.currentFloor);
       state.selectedMovable = { kind: 'decor', obj: item, group: item.group };
       updateSelectionHighlight();
       updateBuildSelectionButtons(state.selectedMovable);
       sfx.upgrade();
       spawnBurst(item.group.position, 0x10b981, 8);
-      showFloatingText(item.group.position, `Placed ${type}! (-$${cost})`, '#059669');
-      document.getElementById('build-status').textContent = `Placed ${type} [E]`;
+      showFloatingText(item.group.position, `Placed ${type} on ${state.currentFloor}F!`, '#059669');
+      document.getElementById('build-status').textContent = `Placed ${type} on ${state.currentFloor}F [E]`;
       updateHUD();
       if (window.scheduleCloudSave) window.scheduleCloudSave();
     }
 
     function getMovableHit() {
       const candidates = [];
-      if (counterGroup) candidates.push({ kind: 'counter', obj: counterGroup, group: counterGroup });
-      racks.forEach(r => { if (r.group.visible) candidates.push({ kind: 'rack', obj: r, group: r.group }); });
-      stockBoxes.forEach(b => { if (b.group.visible) candidates.push({ kind: 'stock', obj: b, group: b.group }); });
-      decorations.forEach(d => candidates.push({ kind: 'decor', obj: d, group: d.group }));
+      if (state.currentFloor === 1 && isFloor1Visible()) {
+        if (counterGroup && counterGroup.visible) candidates.push({ kind: 'counter', obj: counterGroup, group: counterGroup });
+        racks.forEach(r => { if (r.group.visible) candidates.push({ kind: 'rack', obj: r, group: r.group }); });
+        stockBoxes.forEach(b => { if (b.group.visible) candidates.push({ kind: 'stock', obj: b, group: b.group }); });
+      }
+      // Only allow selecting visible objects on the currently active floor
+      decorations.forEach(d => {
+        if (d.group.visible && (d.floorId || 1) === state.currentFloor) {
+          candidates.push({ kind: 'decor', obj: d, group: d.group });
+        }
+      });
 
       for (const c of candidates) {
         if (raycaster.intersectObject(c.group, true).length > 0) return c;
@@ -2474,20 +2677,13 @@
         state.targetZoom = Math.min(36, state.targetZoom + 3);
       });
 
-      const setFloorView = (floor) => {
-        state.currentFloor = floor;
-        const b1 = document.getElementById('btn-floor-1');
-        const b2 = document.getElementById('btn-floor-2');
-        if (floor === 1) {
-          b1.className = 'px-2.5 py-2 text-xs font-extrabold bg-emerald-600 text-white transition';
-          b2.className = 'px-2.5 py-2 text-xs font-extrabold text-stone-700 hover:bg-white transition';
-        } else {
-          b2.className = 'px-2.5 py-2 text-xs font-extrabold bg-emerald-600 text-white transition';
-          b1.className = 'px-2.5 py-2 text-xs font-extrabold text-stone-700 hover:bg-white transition';
-        }
-      };
-      document.getElementById('btn-floor-1').addEventListener('click', () => setFloorView(1));
-      document.getElementById('btn-floor-2').addEventListener('click', () => setFloorView(2));
+      // Floor Visibility Switcher Buttons
+      document.querySelectorAll('.floor-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyFloorVisibility(btn.dataset.fmode);
+          sfx.pickup();
+        });
+      });
 
       document.getElementById('btn-drop-item').addEventListener('click', dropHeldItem);
 
@@ -2563,15 +2759,13 @@
             return;
           }
           if (!state.infiniteMoney) state.cash = Math.max(0, state.cash - cost);
-          const item = spawnDecoration(type, Math.round(player.position.x), Math.round(player.position.z + 1));
+          const item = spawnDecoration(type, Math.round(player.position.x), Math.round(player.position.z + 1), 0, '#f4ead5', state.currentFloor);
           sfx.upgrade();
           updateHUD();
           state.selectedMovable = { kind: 'decor', obj: item, group: item.group };
           updateSelectionHighlight();
-          document.getElementById('btn-build-remove').classList.remove('hidden');
-          document.getElementById('btn-build-rotate').classList.remove('hidden');
-          document.getElementById('build-color-wrap').classList.toggle('hidden', !item.group.userData.colorTarget);
-          document.getElementById('build-status').textContent = `Click floor or press [E] to place ${type}`;
+          updateBuildSelectionButtons(state.selectedMovable);
+          document.getElementById('build-status').textContent = `Click ${state.currentFloor}F floor or press [E] to place ${type}`;
           if (window.scheduleCloudSave) window.scheduleCloudSave();
         });
       });
@@ -2604,7 +2798,7 @@
             updateSelectionHighlight();
             updateBuildSelectionButtons(hitItem);
             isDraggingBuildItem = true;
-            document.getElementById('build-status').textContent = `Dragging ${hitItem.kind}...`;
+            document.getElementById('build-status').textContent = `Dragging ${hitItem.kind} on ${state.currentFloor}F...`;
             sfx.pickup();
           }
         }
@@ -2615,15 +2809,17 @@
           mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
           mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
           raycaster.setFromCamera(mouse, camera);
-          const hits = raycaster.intersectObject(floorMesh);
+          const activePlane = getActiveFloorPlane();
+          const hits = activePlane ? raycaster.intersectObject(activePlane) : [];
           if (hits.length > 0) {
             const p = hits[0].point;
             const nx = Math.max(-HALF_W + 0.5, Math.min(HALF_W - 0.5, snapCoord(p.x)));
             const nz = Math.max(-HALF_D + 0.5, Math.min(HALF_D - 0.5, snapCoord(p.z)));
-            state.selectedMovable.group.position.set(nx, 0, nz);
+            const fy = getFloorY(state.currentFloor);
+            state.selectedMovable.group.position.set(nx, fy, nz);
             updateSelectionHighlight();
             if (state.selectedMovable.kind === 'rack' || state.selectedMovable.kind === 'stock') {
-              state.selectedMovable.obj.pos.set(nx, 0, nz);
+              state.selectedMovable.obj.pos.set(nx, fy, nz);
             } else if (state.selectedMovable.kind === 'counter') {
               syncCheckoutPositions();
             }
@@ -2638,7 +2834,7 @@
         if (isDraggingBuildItem) {
           isDraggingBuildItem = false;
           isDragging = false;
-          document.getElementById('build-status').textContent = `Selected ${state.selectedMovable ? state.selectedMovable.kind : 'item'} — drag to move`;
+          document.getElementById('build-status').textContent = `Selected ${state.selectedMovable ? state.selectedMovable.kind : 'item'} on ${state.currentFloor}F — drag to move`;
           sfx.restock();
           if (window.scheduleCloudSave) window.scheduleCloudSave();
           return;
@@ -2658,16 +2854,17 @@
               state.selectedMovable = hitItem;
               updateSelectionHighlight();
               updateBuildSelectionButtons(hitItem);
-              document.getElementById('build-status').textContent = `Selected ${hitItem.kind} — drag to move`;
+              document.getElementById('build-status').textContent = `Selected ${hitItem.kind} on ${state.currentFloor}F — drag to move`;
               sfx.pickup();
             }
           } else {
-            const shelfHits = decorations.filter(d => d.type === 'shelf');
+            const shelfHits = decorations.filter(d => d.type === 'shelf' && d.group.visible && (d.floorId || 1) === state.currentFloor);
             const clickedShelf = shelfHits.find(d => raycaster.intersectObject(d.group, true).length > 0);
             if (clickedShelf) {
               openShelfModal(clickedShelf);
             } else {
-              const hits = raycaster.intersectObject(floorMesh);
+              const activePlane = getActiveFloorPlane();
+              const hits = activePlane ? raycaster.intersectObject(activePlane) : [];
               if (hits.length > 0) state.playerTarget = hits[0].point.clone();
             }
           }
@@ -2798,7 +2995,11 @@
 
       window.gameAPI = {
         state, CATEGORIES, racks, stockBoxes, decorations, rebuildShelfVisuals,
-        unlockCategory, hireCashier, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2,
+        unlockCategory, hireCashier, hireCashier2F, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2, applyFloorVisibility,
+        clearDecorations: () => {
+          decorations.forEach(d => { if (d.group) scene.remove(d.group); });
+          decorations.length = 0;
+        },
         getCounterGroup: () => counterGroup,
         sfx
       };
@@ -2807,6 +3008,7 @@
       animate();
     }
 
+    let currentFocusY = 0.5;
     function animate() {
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
@@ -2815,14 +3017,15 @@
       state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt * 8);
       const radius = state.zoom;
       const focusX = player ? player.position.x * 0.28 : 0;
-      const focusY = (state.floor2Unlocked && state.currentFloor === 2) ? 4.8 : 0.5;
+      const targetFocusY = (state.floor2Unlocked && state.currentFloor === 2) ? FLOOR2_Y + 0.5 : 0.5;
+      currentFocusY += (targetFocusY - currentFocusY) * Math.min(1, dt * 6);
       const focusZ = player ? player.position.z * 0.28 + 0.5 : 0.5;
       camera.position.set(
         focusX + Math.sin(state.cameraAngle) * radius,
-        focusY + radius * 0.72,
+        currentFocusY + radius * 0.72,
         focusZ + Math.cos(state.cameraAngle) * radius
       );
-      camera.lookAt(focusX, focusY, focusZ);
+      camera.lookAt(focusX, currentFocusY, focusZ);
       if (state.started && !state.dayPaused) {
         updatePlayer(dt);
         updateCustomers(dt);
@@ -2905,7 +3108,6 @@
     const cloudDot = document.getElementById('cloud-dot');
     const cloudText = document.getElementById('cloud-text');
 
-    // Configurable Admin Email Allowlist (backend-validated with Firebase Auth)
     const ADMIN_EMAILS = ['dhaziq27@gmail.com'];
 
     function setCloudUI(colorClass, text) {
@@ -3003,6 +3205,9 @@
           api.state.floor2Unlocked = d.floor2Unlocked;
           if (api.rebuildFloor2) api.rebuildFloor2();
         }
+        if (typeof d.floorViewMode === 'string') {
+          api.state.floorViewMode = d.floorViewMode;
+        }
         if (typeof d.rating === 'number') api.state.rating = d.rating;
         if (typeof d.playerName === 'string' && d.playerName.trim()) api.state.playerName = d.playerName.trim();
         if (typeof d.shopName === 'string' && d.shopName.trim()) {
@@ -3020,6 +3225,10 @@
           api.state.hasCashier = true;
           api.hireCashier();
         }
+        if (d.hasCashier2F && !api.state.hasCashier2F) {
+          api.state.hasCashier2F = true;
+          api.hireCashier2F();
+        }
         if (d.hasRestocker && !api.state.hasRestocker) {
           api.state.hasRestocker = true;
           api.hireRestocker();
@@ -3033,6 +3242,21 @@
             }
           });
         }
+        if (Array.isArray(d.decorations) && api.clearDecorations) {
+          api.clearDecorations();
+          d.decorations.forEach(dec => {
+            api.spawnDecoration(
+              dec.type,
+              dec.x || 0,
+              dec.z || 0,
+              dec.rotY || 0,
+              dec.color || '#f4ead5',
+              dec.floorId || 1,
+              dec.displayedProducts || []
+            );
+          });
+        }
+        if (api.applyFloorVisibility) api.applyFloorVisibility(api.state.floorViewMode || '1f');
         api.updateHUD();
       };
 
@@ -3064,6 +3288,16 @@
       if (!currentUser || !api) return null;
       const rackStocks = {};
       api.racks.forEach(r => { rackStocks[r.id] = r.stock; });
+      const savedDecorations = api.decorations.map(d => ({
+        type: d.type,
+        floorId: d.floorId || 1,
+        x: d.group ? d.group.position.x : 0,
+        y: d.group ? d.group.position.y : 0,
+        z: d.group ? d.group.position.z : 0,
+        rotY: d.group ? d.group.rotation.y : 0,
+        color: d.color || '#f4ead5',
+        displayedProducts: d.displayedProducts || []
+      }));
       return {
         email: currentUser.email,
         cash: api.state.cash,
@@ -3076,15 +3310,18 @@
         shelfInventory: api.state.shelfInventory,
         shopSizeLevel: api.state.shopSizeLevel || 1,
         floor2Unlocked: Boolean(api.state.floor2Unlocked),
+        floorViewMode: api.state.floorViewMode || '1f',
         rating: api.state.rating,
         playerName: api.state.playerName || 'Owner',
         shopName: api.state.shopName || 'AHZ INDIE GAME',
         playerGender: api.state.playerGender || 'male',
         locationsUnlocked: api.state.locationsUnlocked || 1,
         hasCashier: api.state.hasCashier,
+        hasCashier2F: Boolean(api.state.hasCashier2F),
         hasRestocker: api.state.hasRestocker,
         unlockedCategories: Object.keys(api.CATEGORIES).filter(id => api.CATEGORIES[id].unlocked),
         rackStocks,
+        decorations: savedDecorations,
         updatedAt: Date.now()
       };
     }
