@@ -3970,6 +3970,16 @@
     let currentUser = null;
     let authMode = 'login';
     let saveTimer = null;
+    let retryTimer = null;
+    let isCloudLoaded = false;
+    let isSaveInFlight = false;
+    let pendingSaveRequested = false;
+    let lastConfirmedVersion = 0;
+    let lastConfirmedUpdatedAt = 0;
+    let lastConfirmedProgressScore = 0;
+
+    const MAX_BACKUPS = 3;
+    const ADMIN_EMAILS = ['dhaziq27@gmail.com'];
 
     const tabLogin = document.getElementById('tab-login');
     const tabRegister = document.getElementById('tab-register');
@@ -3982,16 +3992,40 @@
     const cloudDot = document.getElementById('cloud-dot');
     const cloudText = document.getElementById('cloud-text');
 
-    const ADMIN_EMAILS = ['dhaziq27@gmail.com'];
-
     function setCloudUI(colorClass, text) {
-      cloudDot.className = `w-2 h-2 rounded-full ${colorClass}`;
-      cloudText.textContent = text;
+      if (cloudDot) cloudDot.className = `w-2 h-2 rounded-full ${colorClass}`;
+      if (cloudText) cloudText.textContent = text;
     }
 
     function showAuthError(msg) {
       authError.textContent = msg;
       authError.classList.remove('hidden');
+    }
+
+    function computeProgressScore(d) {
+      if (!d || typeof d !== 'object') return 0;
+      const lv = Number(d.playerLevel || 1);
+      const xp = Number(d.xp || 0);
+      const served = Number(d.served || 0);
+      const day = Number(d.day || 1);
+      const floor2 = d.floor2Unlocked ? 500 : 0;
+      return lv * 10000 + xp + served * 25 + day * 50 + floor2;
+    }
+
+    function isValidSaveObject(d, expectedUid) {
+      if (!d || typeof d !== 'object') return false;
+      if (d.ownerUid && expectedUid && d.ownerUid !== expectedUid) return false;
+      if (typeof d.cash !== 'number' || Number.isNaN(d.cash)) return false;
+      if (typeof d.day !== 'number' || d.day < 1) return false;
+      return true;
+    }
+
+    function showSaveNotice(msg) {
+      const api = window.gameAPI;
+      if (api && api.sfx && api.state && api.state.started) {
+        console.warn('[AHZ Cloud Save]', msg);
+      }
+      setCloudUI('bg-amber-500', msg);
     }
 
     tabLogin.addEventListener('click', () => {
@@ -4049,6 +4083,9 @@
     });
 
     btnLogout.addEventListener('click', async () => {
+      if (currentUser && isCloudLoaded) {
+        await saveToCloud({ force: true });
+      }
       await signOut(auth);
       window.location.reload();
     });
@@ -4057,125 +4094,203 @@
       return doc(db, 'artifacts', appId, 'users', uid, 'saveData', 'shop');
     }
 
-    async function loadCloudSave(user) {
-      setCloudUI('bg-amber-400', 'Loading...');
+    function getBackupRef(uid, slot) {
+      return doc(db, 'artifacts', appId, 'users', uid, 'saveData', `backup_${slot}`);
+    }
+
+    function applySaveDataToGame(d) {
       const api = window.gameAPI;
-      if (!api) return;
+      if (!api || !d) return;
 
-      const applySaveData = (d) => {
-        if (!d) return;
-        if (typeof d.cash === 'number') api.state.cash = d.cash;
-        if (typeof d.served === 'number') api.state.served = d.served;
-        if (typeof d.day === 'number') api.state.day = d.day;
+      if (typeof d.cash === 'number') api.state.cash = d.cash;
+      if (typeof d.served === 'number') api.state.served = d.served;
+      if (typeof d.day === 'number') api.state.day = d.day;
 
-        // Safe Level 1–100 migration for existing players
-        if (typeof d.playerLevel === 'number') {
-          api.state.playerLevel = Math.max(1, Math.min(100, d.playerLevel));
-          api.state.xp = typeof d.xp === 'number' ? Math.max(0, d.xp) : 0;
-        } else {
-          const estLevel = Math.max(1, Math.min(100, Math.floor((api.state.served || 0) / 5) + (api.state.shopSizeLevel || 1)));
-          api.state.playerLevel = estLevel;
-          api.state.xp = 0;
-        }
-        if (typeof d.playerTitle === 'string' && d.playerTitle.trim()) api.state.playerTitle = d.playerTitle.trim();
-        if (typeof d.xpBonus === 'number') api.state.xpBonus = Math.max(0, Math.min(0.6, d.xpBonus));
-        if (typeof d.boutiqueTheme === 'string' && d.boutiqueTheme.trim()) api.state.boutiqueTheme = d.boutiqueTheme.trim();
-        if (Array.isArray(d.claimedMilestones)) api.state.claimedMilestones = d.claimedMilestones;
+      if (typeof d.playerLevel === 'number') {
+        api.state.playerLevel = Math.max(1, Math.min(100, d.playerLevel));
+        api.state.xp = typeof d.xp === 'number' ? Math.max(0, d.xp) : 0;
+      } else {
+        const estLevel = Math.max(1, Math.min(100, Math.floor((api.state.served || 0) / 5) + (api.state.shopSizeLevel || 1)));
+        api.state.playerLevel = estLevel;
+        api.state.xp = 0;
+      }
+      if (typeof d.playerTitle === 'string' && d.playerTitle.trim()) api.state.playerTitle = d.playerTitle.trim();
+      if (typeof d.xpBonus === 'number') api.state.xpBonus = Math.max(0, Math.min(0.6, d.xpBonus));
+      if (typeof d.boutiqueTheme === 'string' && d.boutiqueTheme.trim()) api.state.boutiqueTheme = d.boutiqueTheme.trim();
+      if (Array.isArray(d.claimedMilestones)) api.state.claimedMilestones = d.claimedMilestones;
 
-        if (d.challenges && typeof d.challenges === 'object') {
-          api.state.challenges = d.challenges;
-        }
-        if (api.ensureChallengesValid) api.ensureChallengesValid();
+      if (d.challenges && typeof d.challenges === 'object') {
+        api.state.challenges = d.challenges;
+      }
+      if (api.ensureChallengesValid) api.ensureChallengesValid();
 
-        if (typeof d.priceLevel === 'number') api.state.priceLevel = d.priceLevel;
-        if (typeof d.marketingLevel === 'number') api.state.marketingLevel = d.marketingLevel;
-        if (typeof d.vipLevel === 'number') api.state.vipLevel = d.vipLevel;
-        if (typeof d.cameraSensitivity === 'number') api.state.cameraSensitivity = d.cameraSensitivity;
-        if (typeof d.infiniteMoney === 'boolean' && api.state.isAdmin) api.state.infiniteMoney = d.infiniteMoney;
-        if (d.shelfInventory) {
-          Object.assign(api.state.shelfInventory, d.shelfInventory);
-        }
-        if (typeof d.shopSizeLevel === 'number' && api.applyShopSize) api.applyShopSize(d.shopSizeLevel);
-        if (typeof d.floor2Unlocked === 'boolean') {
-          api.state.floor2Unlocked = d.floor2Unlocked;
-          api.state.floor2Built = typeof d.floor2Built === 'boolean' ? d.floor2Built : d.floor2Unlocked;
-          if (api.rebuildFloor2) api.rebuildFloor2();
-        }
-        if (typeof d.floorViewMode === 'string') {
-          api.state.floorViewMode = d.floorViewMode;
-        }
-        if (typeof d.rating === 'number') api.state.rating = d.rating;
-        if (typeof d.playerName === 'string' && d.playerName.trim()) api.state.playerName = d.playerName.trim();
-        if (typeof d.shopName === 'string' && d.shopName.trim()) {
-          api.state.shopName = d.shopName.trim();
-          if (api.updateShopSignTexture) api.updateShopSignTexture(api.state.shopName);
-        }
-        if (d.playerGender === 'male' || d.playerGender === 'female') api.state.playerGender = d.playerGender;
-        if (typeof d.locationsUnlocked === 'number') api.state.locationsUnlocked = d.locationsUnlocked;
-        if (Array.isArray(d.unlockedCategories)) {
-          d.unlockedCategories.forEach(catId => {
-            if (api.CATEGORIES[catId] && !api.CATEGORIES[catId].unlocked) api.unlockCategory(catId);
-          });
-        }
-        if (d.hasCashier && !api.state.hasCashier) {
-          api.state.hasCashier = true;
-          api.hireCashier();
-        }
-        if (d.hasCashier2F && !api.state.hasCashier2F) {
-          api.state.hasCashier2F = true;
-          api.hireCashier2F();
-        }
-        if (d.hasRestocker && !api.state.hasRestocker) {
-          api.state.hasRestocker = true;
-          api.hireRestocker();
-        }
-        if (d.rackStocks) {
-          Object.entries(d.rackStocks).forEach(([catId, stk]) => {
-            const r = api.racks.find(x => x.id === catId);
-            if (r && api.CATEGORIES[catId]?.unlocked) {
-              r.stock = stk;
-              api.updateRackVisuals(r);
+      if (typeof d.priceLevel === 'number') api.state.priceLevel = d.priceLevel;
+      if (typeof d.marketingLevel === 'number') api.state.marketingLevel = d.marketingLevel;
+      if (typeof d.vipLevel === 'number') api.state.vipLevel = d.vipLevel;
+      if (typeof d.cameraSensitivity === 'number') api.state.cameraSensitivity = d.cameraSensitivity;
+      if (typeof d.infiniteMoney === 'boolean' && api.state.isAdmin) api.state.infiniteMoney = d.infiniteMoney;
+      if (d.shelfInventory) {
+        Object.assign(api.state.shelfInventory, d.shelfInventory);
+      }
+      if (typeof d.shopSizeLevel === 'number' && api.applyShopSize) api.applyShopSize(d.shopSizeLevel);
+      if (typeof d.floor2Unlocked === 'boolean') {
+        api.state.floor2Unlocked = d.floor2Unlocked;
+        api.state.floor2Built = typeof d.floor2Built === 'boolean' ? d.floor2Built : d.floor2Unlocked;
+        if (api.rebuildFloor2) api.rebuildFloor2();
+      }
+      if (typeof d.floorViewMode === 'string') {
+        api.state.floorViewMode = d.floorViewMode;
+      }
+      if (typeof d.rating === 'number') api.state.rating = d.rating;
+      if (typeof d.playerName === 'string' && d.playerName.trim()) api.state.playerName = d.playerName.trim();
+      if (typeof d.shopName === 'string' && d.shopName.trim()) {
+        api.state.shopName = d.shopName.trim();
+        if (api.updateShopSignTexture) api.updateShopSignTexture(api.state.shopName);
+      }
+      if (d.playerGender === 'male' || d.playerGender === 'female') api.state.playerGender = d.playerGender;
+      if (typeof d.locationsUnlocked === 'number') api.state.locationsUnlocked = d.locationsUnlocked;
+      if (Array.isArray(d.unlockedCategories)) {
+        d.unlockedCategories.forEach(catId => {
+          if (api.CATEGORIES[catId] && !api.CATEGORIES[catId].unlocked) api.unlockCategory(catId);
+        });
+      }
+      if (d.hasCashier && !api.state.hasCashier) {
+        api.state.hasCashier = true;
+        api.hireCashier();
+      }
+      if (d.hasCashier2F && !api.state.hasCashier2F) {
+        api.state.hasCashier2F = true;
+        api.hireCashier2F();
+      }
+      if (d.hasRestocker && !api.state.hasRestocker) {
+        api.state.hasRestocker = true;
+        api.hireRestocker();
+      }
+      if (d.rackStocks) {
+        Object.entries(d.rackStocks).forEach(([catId, stk]) => {
+          const r = api.racks.find(x => x.id === catId);
+          if (r && api.CATEGORIES[catId]?.unlocked) {
+            r.stock = stk;
+            api.updateRackVisuals(r);
+          }
+        });
+      }
+      if (Array.isArray(d.decorations) && api.clearDecorations) {
+        api.clearDecorations();
+        d.decorations.forEach(item => {
+          api.spawnDecoration(
+            item.type,
+            item.x || 0,
+            item.z || 0,
+            item.rotY || 0,
+            item.color || '#f4ead5',
+            item.floorId || 1,
+            item.displayedProducts || []
+          );
+        });
+      }
+      if (api.applyFloorVisibility) api.applyFloorVisibility(api.state.floorViewMode || '1f');
+      api.updateHUD();
+    }
+
+    async function loadLatestValidBackup(uid) {
+      let best = null;
+      for (let slot = 1; slot <= MAX_BACKUPS; slot++) {
+        try {
+          const snap = await getDoc(getBackupRef(uid, slot));
+          if (snap.exists()) {
+            const d = snap.data();
+            if (isValidSaveObject(d, uid)) {
+              if (!best || computeProgressScore(d) > computeProgressScore(best) || (d.updatedAt || 0) > (best.updatedAt || 0)) {
+                best = d;
+              }
             }
-          });
+          }
+        } catch (e) {
+          console.warn(`Backup slot ${slot} read failed:`, e);
         }
-        if (Array.isArray(d.decorations) && api.clearDecorations) {
-          api.clearDecorations();
-          d.decorations.forEach(item => {
-            api.spawnDecoration(
-              item.type,
-              item.x || 0,
-              item.z || 0,
-              item.rotY || 0,
-              item.color || '#f4ead5',
-              item.floorId || 1,
-              item.displayedProducts || []
-            );
-          });
-        }
-        if (api.applyFloorVisibility) api.applyFloorVisibility(api.state.floorViewMode || '1f');
-        api.updateHUD();
-      };
+      }
+      return best;
+    }
 
+    async function loadCloudSave(user) {
+      setCloudUI('bg-amber-400', 'Loading cloud save...');
       const localKey = `ahz_save_${user.uid}`;
       let localData = null;
+
       try {
         const raw = localStorage.getItem(localKey);
-        if (raw) { localData = JSON.parse(raw); applySaveData(localData); }
-      } catch (e) {}
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (isValidSaveObject(parsed, user.uid)) {
+            localData = parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('Local save parse failed:', e);
+      }
 
       try {
         const snap = await getDoc(getSaveRef(user.uid));
+        let cloudData = null;
         if (snap.exists()) {
-          const cloudData = snap.data();
-          if (!localData || (cloudData.updatedAt || 0) >= (localData.updatedAt || 0)) {
-            applySaveData(cloudData);
-            try { localStorage.setItem(localKey, JSON.stringify(cloudData)); } catch (e) {}
+          const candidate = snap.data();
+          if (isValidSaveObject(candidate, user.uid)) {
+            cloudData = candidate;
+          } else {
+            showSaveNotice('Primary save corrupted — recovering backup...');
+            cloudData = await loadLatestValidBackup(user.uid);
           }
+        } else {
+          cloudData = await loadLatestValidBackup(user.uid);
         }
-        setCloudUI('bg-emerald-500', 'Saved');
+
+        // Choose whichever valid save has higher progress or newer timestamp (never silently overwrite higher progress)
+        let chosen = null;
+        if (cloudData && localData) {
+          const cloudScore = computeProgressScore(cloudData);
+          const localScore = computeProgressScore(localData);
+          if (cloudScore > localScore) {
+            chosen = cloudData;
+          } else if (localScore > cloudScore) {
+            chosen = localData;
+          } else {
+            chosen = (cloudData.updatedAt || 0) >= (localData.updatedAt || 0) ? cloudData : localData;
+          }
+        } else {
+          chosen = cloudData || localData;
+        }
+
+        if (chosen) {
+          applySaveDataToGame(chosen);
+          lastConfirmedVersion = Number(chosen.saveVersion || 0);
+          lastConfirmedUpdatedAt = Number(chosen.updatedAt || 0);
+          lastConfirmedProgressScore = computeProgressScore(chosen);
+          try { localStorage.setItem(localKey, JSON.stringify(chosen)); } catch (e) {}
+
+          if (chosen === localData && (!cloudData || computeProgressScore(localData) > computeProgressScore(cloudData))) {
+            setCloudUI('bg-amber-500', 'Cloud synchronization required');
+          } else {
+            setCloudUI('bg-emerald-500', 'Saved successfully');
+          }
+        } else {
+          // Genuinely no existing save in cloud, backups, or local storage
+          setCloudUI('bg-emerald-500', 'New Game');
+        }
+        isCloudLoaded = true;
       } catch (err) {
-        console.error('Load error:', err);
-        setCloudUI(localData ? 'bg-amber-500' : 'bg-red-500', localData ? 'Local Save' : 'Offline');
+        console.error('Cloud load error:', err);
+        if (localData) {
+          applySaveDataToGame(localData);
+          lastConfirmedVersion = Number(localData.saveVersion || 0);
+          lastConfirmedUpdatedAt = Number(localData.updatedAt || 0);
+          lastConfirmedProgressScore = computeProgressScore(localData);
+          setCloudUI('bg-amber-500', 'Offline – Progress saved locally');
+          isCloudLoaded = true;
+        } else {
+          setCloudUI('bg-red-500', 'Cloud load failed – Retrying...');
+          isCloudLoaded = false;
+        }
       }
     }
 
@@ -4194,8 +4309,11 @@
         color: d.color || '#f4ead5',
         displayedProducts: Array.isArray(d.displayedProducts) ? d.displayedProducts : []
       }));
+      const nextVersion = Math.max(1, lastConfirmedVersion + 1);
       return {
-        email: currentUser.email,
+        ownerUid: currentUser.uid,
+        email: currentUser.email || '',
+        saveVersion: nextVersion,
         cash: api.state.cash,
         served: api.state.served,
         day: api.state.day,
@@ -4231,32 +4349,102 @@
       };
     }
 
-    async function saveToCloud() {
+    async function saveToCloud(options = {}) {
+      if (!currentUser || (!isCloudLoaded && !options.force)) {
+        return;
+      }
+      if (isSaveInFlight) {
+        pendingSaveRequested = true;
+        return;
+      }
+
       const payload = buildSavePayload();
       if (!payload) return;
-      try { localStorage.setItem(`ahz_save_${currentUser.uid}`, JSON.stringify(payload)); } catch (e) {}
+
+      const localKey = `ahz_save_${currentUser.uid}`;
+      const newScore = computeProgressScore(payload);
+
+      // Protect against accidentally overwriting a higher-progress save with a lower-progress one
+      if (!options.force && lastConfirmedProgressScore > 0 && newScore < lastConfirmedProgressScore) {
+        console.warn('Blocked lower-progress save overwrite:', { newScore, lastConfirmedProgressScore });
+        setCloudUI('bg-amber-500', 'Cloud synchronization required');
+        return;
+      }
+
+      try { localStorage.setItem(localKey, JSON.stringify(payload)); } catch (e) {}
+
+      if (!navigator.onLine) {
+        setCloudUI('bg-amber-500', 'Offline – Progress saved locally');
+        return;
+      }
+
+      isSaveInFlight = true;
       setCloudUI('bg-amber-400', 'Saving...');
       try {
-        await setDoc(getSaveRef(currentUser.uid), payload, { merge: true });
-        setCloudUI('bg-emerald-500', 'Saved');
+        const ref = getSaveRef(currentUser.uid);
+        const existingSnap = await getDoc(ref);
+        if (existingSnap.exists()) {
+          const existing = existingSnap.data();
+          if (existing.ownerUid && existing.ownerUid !== currentUser.uid) {
+            throw new Error('Save ownership mismatch blocked.');
+          }
+          const existingScore = computeProgressScore(existing);
+          const existingVer = Number(existing.saveVersion || 0);
+          if (!options.force && existingScore > newScore) {
+            setCloudUI('bg-amber-500', 'Cloud synchronization required');
+            isSaveInFlight = false;
+            return;
+          }
+          payload.saveVersion = Math.max(payload.saveVersion, existingVer + 1);
+          // Rotate backup before overwriting primary save (keep 3 slots)
+          const backupSlot = ((existingVer % MAX_BACKUPS) + 1);
+          await setDoc(getBackupRef(currentUser.uid, backupSlot), existing, { merge: false });
+        }
+
+        await setDoc(ref, payload, { merge: true });
+        lastConfirmedVersion = payload.saveVersion;
+        lastConfirmedUpdatedAt = payload.updatedAt;
+        lastConfirmedProgressScore = newScore;
+        setCloudUI('bg-emerald-500', 'Saved successfully');
+        clearTimeout(retryTimer);
       } catch (err) {
         console.error('Save error:', err);
-        setCloudUI('bg-amber-500', 'Local Save');
+        setCloudUI('bg-red-500', 'Save failed – Retrying...');
+        clearTimeout(retryTimer);
+        retryTimer = setTimeout(() => saveToCloud(), 4000);
+      } finally {
+        isSaveInFlight = false;
+        if (pendingSaveRequested) {
+          pendingSaveRequested = false;
+          setTimeout(() => saveToCloud(), 250);
+        }
       }
     }
 
     window.scheduleCloudSave = () => {
-      if (!currentUser) return;
+      if (!currentUser || !isCloudLoaded) return;
       const payload = buildSavePayload();
       if (payload) {
         try { localStorage.setItem(`ahz_save_${currentUser.uid}`, JSON.stringify(payload)); } catch (e) {}
       }
       clearTimeout(saveTimer);
-      saveTimer = setTimeout(saveToCloud, 300);
+      saveTimer = setTimeout(() => saveToCloud(), 400);
     };
 
-    window.addEventListener('beforeunload', () => { if (currentUser) saveToCloud(); });
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && currentUser) saveToCloud(); });
+    window.addEventListener('online', () => {
+      if (currentUser && isCloudLoaded) saveToCloud();
+    });
+    window.addEventListener('beforeunload', () => {
+      if (currentUser && isCloudLoaded) {
+        const payload = buildSavePayload();
+        if (payload) {
+          try { localStorage.setItem(`ahz_save_${currentUser.uid}`, JSON.stringify(payload)); } catch (e) {}
+        }
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && currentUser && isCloudLoaded) saveToCloud();
+    });
 
     function waitForGameInit() {
       return new Promise((resolve) => {
@@ -4278,6 +4466,8 @@
         const api = window.gameAPI;
         if (api) {
           api.state.isAdmin = ADMIN_EMAILS.includes((user.email || '').toLowerCase());
+          // IMPORTANT: Always await cloud load BEFORE starting gameplay or enabling saves
+          await loadCloudSave(user);
           if (!api.state.started) {
             api.state.started = true;
             api.spawnCustomer();
@@ -4285,7 +4475,6 @@
           if (api.updateMobileControlsVisibility) api.updateMobileControlsVisibility();
           api.updateHUD();
         }
-        loadCloudSave(user).catch(() => {});
       }
     });
   </script>
