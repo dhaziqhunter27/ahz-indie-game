@@ -238,6 +238,10 @@
         <button type="button" data-fmode="hide1f" class="floor-mode-btn px-2 py-2 text-[11px] font-bold text-stone-700 hover:bg-white transition">Hide 1F</button>
         <button type="button" data-fmode="all" class="floor-mode-btn px-2 py-2 text-[11px] font-bold text-stone-700 hover:bg-white transition">All</button>
       </div>
+      <button id="btn-challenges" type="button" title="Daily & Weekly Challenges" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition relative">
+        <span>🎯</span> <span class="hidden sm:inline">Challenges</span>
+        <span id="challenge-reward-dot" class="hidden w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white"></span>
+      </button>
       <button id="btn-build" type="button" title="Build / Decor Mode (B)" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
         <span>🏗️</span> <span class="hidden sm:inline">Build / Decor</span> <kbd class="bg-stone-200 px-1.5 py-0.5 rounded text-[10px] font-bold text-stone-700 hidden sm:inline">B</kbd>
       </button>
@@ -376,6 +380,31 @@
       <div class="mt-3 text-[11px] text-stone-500">
         Move with <b>WASD / Arrows</b> (Desktop) or <b>Virtual Joystick</b> (Mobile) • Drag/Swipe to rotate camera
       </div>
+    </div>
+  </div>
+
+  <!-- Daily & Weekly Challenges Modal -->
+  <div id="challenges-modal" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4 hidden">
+    <div class="glass-panel rounded-3xl max-w-lg w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-stone-200/80">
+        <div>
+          <h2 class="text-xl font-extrabold text-stone-900">🎯 Daily & Weekly Challenges</h2>
+          <p class="text-xs text-stone-500">Complete missions to earn bonus XP and cash.</p>
+        </div>
+        <button id="btn-close-challenges" type="button" class="w-9 h-9 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold transition">✕</button>
+      </div>
+
+      <div class="px-6 pt-3 flex items-center justify-between gap-2">
+        <div class="flex gap-1 bg-stone-200/75 p-1 rounded-xl">
+          <button id="tab-ch-daily" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-stone-900 shadow-sm transition">Daily (3)</button>
+          <button id="tab-ch-weekly" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition">Weekly (5)</button>
+        </div>
+        <div class="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg">
+          Resets in: <span id="ch-reset-timer">--:--:--</span>
+        </div>
+      </div>
+
+      <div id="challenges-list" class="p-6 overflow-y-auto space-y-2.5"></div>
     </div>
   </div>
 
@@ -550,31 +579,231 @@
   </div>
 
   <script>
-    // =========================================================================
-    // AHZ INDIE GAME - Clothing Boutique Simulator
-    // Complete Self-Contained Single-File Edition (Three.js r128)
-    // =========================================================================
-
-    const FLOOR2_Y = 4.42;
     const MAX_PLAYER_LEVEL = 100;
+    const FLOOR2_Y = 4.4;
 
-    // --- Level 1–100 Milestone Rewards ---
+    // --- Level 1–100 Milestone Rewards (Balanced Mix: Money, Titles, Themes, XP Boosts, Unlocks) ---
     const LEVEL_MILESTONES = [
-      { level: 1,  rewardText: 'Starting Boutique', cash: 0, title: 'Starter Owner' },
-      { level: 5,  rewardText: '$500 Cash Bonus', cash: 500 },
-      { level: 10, rewardText: 'New Furniture Collection + $400', cash: 400, title: 'Rising Owner' },
+      { level: 1,  rewardText: 'Starting Boutique', cash: 0, title: 'Starter Owner', theme: 'Classic Sage' },
+      { level: 5,  rewardText: '$500 Cash Bonus + 5% XP Boost', cash: 500, xpBonus: 0.05 },
+      { level: 10, rewardText: 'Furniture Collection + "Rising Owner" Title', cash: 400, title: 'Rising Owner' },
       { level: 15, rewardText: '$1,000 Cash Bonus', cash: 1000 },
-      { level: 20, rewardText: 'Shop Decor Collection + $750', cash: 750 },
-      { level: 25, rewardText: 'Exclusive Clothing Display + $1,200', cash: 1200, title: 'Boutique Pro' },
+      { level: 20, rewardText: 'Shop Decor Collection + 10% XP Boost', cash: 750, xpBonus: 0.10 },
+      { level: 25, rewardText: 'Exclusive Display + "Boutique Pro" Title', cash: 1200, title: 'Boutique Pro' },
       { level: 30, rewardText: '$3,000 Cash Bonus', cash: 3000 },
-      { level: 40, rewardText: 'Premium Furniture Unlock + $2,000', cash: 2000 },
-      { level: 50, rewardText: 'Exclusive Design Collection + $3,500', cash: 3500, title: 'Style Director' },
+      { level: 40, rewardText: 'Premium Furniture + "Rose Luxury" Theme', cash: 2000, theme: 'Rose Luxury' },
+      { level: 50, rewardText: 'Design Collection + "Style Director" Title', cash: 3500, title: 'Style Director', xpBonus: 0.15 },
       { level: 60, rewardText: '$5,000 Cash Bonus', cash: 5000 },
-      { level: 70, rewardText: 'Luxury Decorations + $4,000', cash: 4000 },
-      { level: 80, rewardText: 'Exclusive VIP Boutique Theme + $6,000', cash: 6000, title: 'Luxury Icon' },
-      { level: 90, rewardText: 'Premium Furniture Collection + $8,000', cash: 8000 },
-      { level: 100, rewardText: 'Ultimate Boutique Owner Title + $25,000', cash: 25000, title: 'Ultimate Boutique Owner' }
+      { level: 70, rewardText: 'Luxury Decor + "Midnight Gold" Theme', cash: 4000, theme: 'Midnight Gold' },
+      { level: 80, rewardText: 'VIP Boutique Theme + "Luxury Icon" Title', cash: 6000, title: 'Luxury Icon', theme: 'Royal Emerald' },
+      { level: 90, rewardText: 'Prestige Furniture + 20% XP Boost', cash: 8000, xpBonus: 0.20 },
+      { level: 100, rewardText: '"Ultimate Boutique Owner" + Prestige Reward', cash: 25000, title: 'Ultimate Boutique Owner' }
     ];
+
+    function getTierMultiplier(lv = state.playerLevel || 1) {
+      if (lv <= 10) return 1.0;
+      if (lv <= 25) return 1.35;
+      if (lv <= 50) return 1.75;
+      if (lv <= 75) return 2.25;
+      return 3.0;
+    }
+
+    // --- Daily & Weekly Challenges System ---
+    const DAILY_POOL = [
+      { id: 'd_serve10',   type: 'serve',       title: 'Serve 10 customers',       target: 10,  xp: 60,  cash: 120, icon: '🛍️' },
+      { id: 'd_tshirt5',   type: 'sell_tshirt', title: 'Sell 5 T-shirts',          target: 5,   xp: 55,  cash: 100, icon: '👕' },
+      { id: 'd_hoodie3',   type: 'sell_hoodie', title: 'Sell 3 hoodies',           target: 3,   xp: 65,  cash: 140, icon: '🧥' },
+      { id: 'd_earn500',   type: 'earn',        title: 'Earn $500 in sales',       target: 500, xp: 75,  cash: 160, icon: '💵' },
+      { id: 'd_vip2',      type: 'vip',         title: 'Complete 2 VIP orders',    target: 2,   xp: 90,  cash: 220, icon: '👑' },
+      { id: 'd_decor1',    type: 'buy_decor',   title: 'Purchase 1 decoration',    target: 1,   xp: 45,  cash: 90,  icon: '🪴' },
+      { id: 'd_restock3',  type: 'restock',     title: 'Restock racks 3 times',    target: 3,   xp: 50,  cash: 100, icon: '📦' }
+    ];
+
+    const WEEKLY_POOL = [
+      { id: 'w_serve100',  type: 'serve',       title: 'Serve 100 customers',      target: 100,   xp: 380, cash: 1200, icon: '👥' },
+      { id: 'w_earn10k',   type: 'earn',        title: 'Earn $10,000 in revenue',  target: 10000, xp: 450, cash: 1800, icon: '💰' },
+      { id: 'w_sell30',    type: 'sell_any',    title: 'Sell 30 clothing products',target: 30,    xp: 320, cash: 950,  icon: '👗' },
+      { id: 'w_vip10',     type: 'vip',         title: 'Complete 10 VIP orders',   target: 10,    xp: 420, cash: 1500, icon: '👑' },
+      { id: 'w_upgrade2',  type: 'upgrade',     title: 'Upgrade your boutique 2×', target: 2,     xp: 300, cash: 1000, icon: '✨' }
+    ];
+
+    let activeChallengeTab = 'daily';
+
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getWeekKey() {
+      const d = new Date();
+      const day = d.getDay();
+      const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+      const mon = new Date(d.getFullYear(), d.getMonth(), diff);
+      return `${mon.getFullYear()}-W${String(mon.getMonth() + 1).padStart(2, '0')}-${String(mon.getDate()).padStart(2, '0')}`;
+    }
+
+    function seededPick(pool, count, seedStr) {
+      let seed = 0;
+      for (let i = 0; i < seedStr.length; i++) seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
+      const copy = [...pool];
+      const out = [];
+      for (let i = 0; i < count && copy.length > 0; i++) {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        const idx = seed % copy.length;
+        const pick = copy.splice(idx, 1)[0];
+        out.push({ ...pick, progress: 0, claimed: false });
+      }
+      return out;
+    }
+
+    function ensureChallengesValid() {
+      const todayKey = getTodayKey();
+      const weekKey = getWeekKey();
+      const mult = getTierMultiplier(state.playerLevel || 1);
+      if (!state.challenges) {
+        state.challenges = { dailyKey: '', daily: [], weeklyKey: '', weekly: [] };
+      }
+      if (state.challenges.dailyKey !== todayKey || !Array.isArray(state.challenges.daily) || state.challenges.daily.length === 0) {
+        state.challenges.dailyKey = todayKey;
+        state.challenges.daily = seededPick(DAILY_POOL, 3, todayKey).map(m => ({
+          ...m,
+          target: Math.max(1, Math.round(m.target * mult)),
+          xp: Math.round(m.xp * mult),
+          cash: Math.round(m.cash * mult)
+        }));
+      }
+      if (state.challenges.weeklyKey !== weekKey || !Array.isArray(state.challenges.weekly) || state.challenges.weekly.length === 0) {
+        state.challenges.weeklyKey = weekKey;
+        state.challenges.weekly = WEEKLY_POOL.map(m => ({
+          ...m,
+          target: Math.max(1, Math.round(m.target * mult)),
+          xp: Math.round(m.xp * mult),
+          cash: Math.round(m.cash * mult),
+          progress: 0,
+          claimed: false
+        }));
+      }
+    }
+
+    function trackChallengeProgress(eventType, amount = 1) {
+      if (!eventType || amount <= 0) return;
+      ensureChallengesValid();
+      let changed = false;
+      const applyList = (list) => {
+        list.forEach(m => {
+          if (m.claimed) return;
+          if (m.type === eventType && m.progress < m.target) {
+            m.progress = Math.min(m.target, m.progress + amount);
+            changed = true;
+          }
+        });
+      };
+      applyList(state.challenges.daily);
+      applyList(state.challenges.weekly);
+      if (changed) {
+        updateChallengeBadge();
+        if (!document.getElementById('challenges-modal').classList.contains('hidden')) {
+          renderChallengesModal();
+        }
+      }
+    }
+
+    function getClaimableChallengeCount() {
+      if (!state.challenges) return 0;
+      const d = (state.challenges.daily || []).filter(m => !m.claimed && m.progress >= m.target).length;
+      const w = (state.challenges.weekly || []).filter(m => !m.claimed && m.progress >= m.target).length;
+      return d + w;
+    }
+
+    function updateChallengeBadge() {
+      const dot = document.getElementById('challenge-reward-dot');
+      if (dot) dot.classList.toggle('hidden', getClaimableChallengeCount() === 0);
+    }
+
+    function formatCountdown(ms) {
+      const total = Math.max(0, Math.floor(ms / 1000));
+      const d = Math.floor(total / 86400);
+      const h = Math.floor((total % 86400) / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return d > 0 ? `${d}d ${pad(h)}h ${pad(m)}m` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+    }
+
+    function updateChallengeResetTimer() {
+      const el = document.getElementById('ch-reset-timer');
+      if (!el) return;
+      const now = new Date();
+      if (activeChallengeTab === 'daily') {
+        const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0);
+        el.textContent = formatCountdown(next - now);
+      } else {
+        const day = now.getDay();
+        const daysUntilMon = day === 0 ? 1 : (8 - day);
+        const next = new Date(now.getFullYear(), now.getMonth(), now.getDate() + daysUntilMon, 0, 0, 0);
+        el.textContent = formatCountdown(next - now);
+      }
+    }
+
+    function claimChallengeReward(isWeekly, id) {
+      ensureChallengesValid();
+      const list = isWeekly ? state.challenges.weekly : state.challenges.daily;
+      const m = list.find(x => x.id === id);
+      if (!m || m.claimed || m.progress < m.target) return;
+      m.claimed = true;
+      state.cash += m.cash;
+      addXP(m.xp);
+      sfx.cash();
+      if (player) showFloatingText(player.position, `+$${m.cash} & +${m.xp} XP!`, '#059669');
+      updateHUD();
+      renderChallengesModal();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function renderChallengesModal() {
+      ensureChallengesValid();
+      updateChallengeResetTimer();
+      const isWeekly = activeChallengeTab === 'weekly';
+      const list = isWeekly ? state.challenges.weekly : state.challenges.daily;
+      const container = document.getElementById('challenges-list');
+      if (!container) return;
+      container.innerHTML = '';
+
+      list.forEach(m => {
+        const done = m.progress >= m.target;
+        const pct = Math.min(100, Math.round((m.progress / Math.max(1, m.target)) * 100));
+        const card = document.createElement('div');
+        card.className = `rounded-2xl p-3.5 border flex items-center justify-between gap-3 ${
+          m.claimed ? 'bg-emerald-50/75 border-emerald-200' :
+          done ? 'bg-amber-50/90 border-amber-300' :
+          'bg-white/85 border-stone-200'
+        }`;
+        card.innerHTML = `
+          <div class="flex items-start gap-3 flex-1 min-w-0">
+            <div class="text-2xl bg-stone-100 rounded-xl w-10 h-10 flex items-center justify-center shrink-0">${m.icon}</div>
+            <div class="flex-1 min-w-0">
+              <div class="font-bold text-stone-900 text-sm truncate">${m.title}</div>
+              <div class="flex items-center gap-2 mt-1">
+                <div class="flex-1 h-2 bg-stone-200 rounded-full overflow-hidden">
+                  <div class="h-full ${done ? 'bg-emerald-500' : 'bg-sky-500'} transition-all" style="width:${pct}%"></div>
+                </div>
+                <span class="text-[10px] font-bold text-stone-600 shrink-0">${m.progress.toLocaleString()} / ${m.target.toLocaleString()}</span>
+              </div>
+              <div class="text-[10px] font-bold text-emerald-700 mt-1">Reward: $${m.cash.toLocaleString()} • +${m.xp} XP</div>
+            </div>
+          </div>
+          ${m.claimed
+            ? '<span class="text-[11px] font-extrabold text-emerald-700 px-2.5 py-1 rounded-lg bg-emerald-100 shrink-0">✓ Claimed</span>'
+            : done
+              ? `<button data-claim-ch="${m.id}" type="button" class="btn-primary text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shrink-0">Claim</button>`
+              : '<span class="text-[10px] font-bold text-stone-400 shrink-0">In Progress</span>'
+          }
+        `;
+        const btn = card.querySelector('[data-claim-ch]');
+        if (btn) btn.addEventListener('click', () => claimChallengeReward(isWeekly, m.id));
+        container.appendChild(card);
+      });
+    }
 
     function getXpForLevel(lv) {
       if (lv >= MAX_PLAYER_LEVEL) return 0;
@@ -599,18 +828,33 @@
       const titleEl = document.getElementById('levelup-toast-title');
       const subEl = document.getElementById('levelup-toast-sub');
       if (!toast || !titleEl || !subEl) return;
-      titleEl.textContent = `Reached Level ${newLv}!`;
+
       const ms = LEVEL_MILESTONES.find(m => m.level === newLv);
-      subEl.textContent = ms ? `Milestone Unlocked: ${ms.rewardText} (Claim in Profile!)` : getTierName(newLv);
+      titleEl.textContent = `Reached Level ${newLv}!`;
+      subEl.textContent = ms
+        ? `Milestone unlocked: ${ms.rewardText}`
+        : 'Keep going to unlock milestone rewards!';
+
       toast.classList.remove('hidden', 'level-toast');
-      void toast.offsetWidth;
+      void toast.offsetWidth; // trigger reflow to restart animation
       toast.classList.add('level-toast');
-      setTimeout(() => toast.classList.add('hidden'), 3300);
+      clearTimeout(showLevelUpToast._timer);
+      showLevelUpToast._timer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3300);
     }
 
-    function addXP(amount, sourceLabel = '') {
+    const xpCooldowns = {};
+    function addXP(amount, sourceLabel = '', cooldownKey = null, cooldownMs = 0) {
       if (!amount || amount <= 0 || state.playerLevel >= MAX_PLAYER_LEVEL) return;
-      state.xp = (state.xp || 0) + amount;
+      if (cooldownKey && cooldownMs > 0) {
+        const now = Date.now();
+        if (xpCooldowns[cooldownKey] && now - xpCooldowns[cooldownKey] < cooldownMs) return;
+        xpCooldowns[cooldownKey] = now;
+      }
+      const bonusMult = 1 + (state.xpBonus || 0);
+      const finalXP = Math.max(1, Math.round(amount * bonusMult));
+      state.xp = (state.xp || 0) + finalXP;
       let leveled = false;
       while (state.playerLevel < MAX_PLAYER_LEVEL) {
         const needed = getXpForLevel(state.playerLevel);
@@ -629,7 +873,7 @@
         state.xp = 0;
       }
       if (sourceLabel && player) {
-        showFloatingText(player.position, `+${amount} XP`, '#7c3aed');
+        showFloatingText(player.position, `+${finalXP} XP`, '#7c3aed');
       }
       updateHUD();
       if (leveled && window.scheduleCloudSave) window.scheduleCloudSave();
@@ -643,6 +887,8 @@
       state.claimedMilestones.push(level);
       if (ms.cash > 0) state.cash += ms.cash;
       if (ms.title) state.playerTitle = ms.title;
+      if (ms.xpBonus) state.xpBonus = Math.min(0.6, (state.xpBonus || 0) + ms.xpBonus);
+      if (ms.theme) state.boutiqueTheme = ms.theme;
       sfx.cash();
       if (player) showFloatingText(player.position, `Claimed Lv ${level} Reward!`, '#059669');
       updateHUD();
@@ -677,9 +923,7 @@
           }
         `;
         const btn = row.querySelector('[data-claim-lv]');
-        if (btn) {
-          btn.addEventListener('click', () => claimMilestoneReward(m.level));
-        }
+        if (btn) btn.addEventListener('click', () => claimMilestoneReward(m.level));
         list.appendChild(row);
       });
     }
@@ -804,8 +1048,11 @@
       dayDuration: 90,
       playerLevel: 1,
       xp: 0,
+      xpBonus: 0,
+      boutiqueTheme: 'Classic Sage',
       playerTitle: 'Starter Owner',
       claimedMilestones: [1],
+      challenges: { dailyKey: '', daily: [], weeklyKey: '', weekly: [] },
       priceLevel: 1,
       marketingLevel: 1,
       vipLevel: 0,
@@ -2209,6 +2456,10 @@
                 state.dailySalesByCat[soldProdId] = (state.dailySalesByCat[soldProdId] || 0) + 1;
                 showFloatingText(stockedShelf.group.position, `Sold ${soldSpec.icon} +$${soldPrice}`, '#059669');
                 addXP(12);
+                trackChallengeProgress('earn', soldPrice);
+                trackChallengeProgress('sell_any', 1);
+                if (soldProdId === 'tshirt') trackChallengeProgress('sell_tshirt', 1);
+                if (soldProdId === 'hoodie') trackChallengeProgress('sell_hoodie', 1);
                 updateHUD();
               }
               c.bag.visible = true;
@@ -2318,6 +2569,15 @@
       const label = customer.isVIP ? `👑 +$${total} (VIP Tip!)` : (speedTip > 0 ? `+$${total} (+$${speedTip} Tip)` : `+$${total}`);
       showFloatingText(checkoutZone, label, customer.isVIP ? '#b45309' : '#059669');
       addXP(customer.isVIP ? 45 : 18);
+
+      // Daily & Weekly Challenge Tracking
+      trackChallengeProgress('serve', 1);
+      trackChallengeProgress('earn', total);
+      trackChallengeProgress('sell_any', 1);
+      if (cat.id === 'tshirt') trackChallengeProgress('sell_tshirt', 1);
+      if (cat.id === 'hoodie') trackChallengeProgress('sell_hoodie', 1);
+      if (customer.isVIP) trackChallengeProgress('vip', 1);
+
       updateHUD();
       if (window.scheduleCloudSave) window.scheduleCloudSave();
     }
@@ -2406,6 +2666,7 @@
           state.cash += bonus;
           state.dailyProfit += bonus;
           addXP(15);
+          trackChallengeProgress('earn', bonus);
           if (isFloor2Visible()) showFloatingText(cashier2FNPC.position, `2F Sale +$${bonus}`, '#059669');
           updateHUD();
         }
@@ -2627,7 +2888,8 @@
             sfx.restock();
             spawnBurst(foundObj.pos, CATEGORIES[foundObj.id].color, 10);
             showFloatingText(foundObj.pos, `+${added} ${CATEGORIES[foundObj.id].short}`, '#2563eb');
-            addXP(10);
+            addXP(10, '', 'restock', 1800);
+            trackChallengeProgress('restock', 1);
             updateHUD();
           } else if (foundType === 'checkout') {
             completeCheckout(foundObj);
@@ -2648,7 +2910,6 @@
       document.getElementById('hud-stars').textContent = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
       document.getElementById('modal-cash').textContent = state.infiniteMoney ? '∞' : `$${state.cash}`;
 
-      // Update Level & XP Bar on HUD
       const needed = getXpForLevel(state.playerLevel);
       const pct = state.playerLevel >= MAX_PLAYER_LEVEL ? 100 : Math.min(100, Math.round(((state.xp || 0) / Math.max(1, needed)) * 100));
       const hudLv = document.getElementById('hud-level');
@@ -2660,6 +2921,7 @@
 
       const rewardDot = document.getElementById('prof-reward-dot');
       if (rewardDot) rewardDot.classList.toggle('hidden', getUnclaimedMilestoneCount() === 0);
+      updateChallengeBadge();
 
       const infBadge = document.getElementById('infinite-badge');
       if (infBadge) infBadge.classList.toggle('hidden', !state.infiniteMoney);
@@ -2698,14 +2960,14 @@
       const canSizeLevel = playerLevel >= reqLevel;
 
       return [
-        { id: 'hoodie', title: 'Unlock Hoodies Rack', desc: 'Add Hoodies ($42 base price) to boost shop variety & income.', icon: '🧥', cost: 120, owned: CATEGORIES.hoodie.unlocked, action: () => { unlockCategory('hoodie'); addXP(60); } },
-        { id: 'jacket', title: 'Unlock Jackets Rack', desc: 'Add stylish Jackets ($65 base price) for high-margin sales.', icon: '🥼', cost: 240, owned: CATEGORIES.jacket.unlocked, action: () => { unlockCategory('jacket'); addXP(80); } },
-        { id: 'sneaker', title: 'Unlock Sneakers Shelf', desc: 'Premium Sneakers ($80 base price) display table.', icon: '👟', cost: 360, owned: CATEGORIES.sneaker.unlocked, action: () => { unlockCategory('sneaker'); addXP(100); } },
-        { id: 'cashier', title: 'Hire Cashier NPC (1F)', desc: 'Automatically rings up customers waiting at the 1F checkout counter.', icon: '🧑‍💼', cost: 220, owned: state.hasCashier, action: () => { state.hasCashier = true; hireCashier(); addXP(70); } },
-        { id: 'cashier2f', title: 'Hire Cashier NPC (2F)', desc: 'Assign a cashier to manage & generate passive sales on the 2nd floor.', icon: '🧑‍💼', cost: 260, owned: state.hasCashier2F, locked: !state.floor2Unlocked, lockText: 'Unlock 2F First', action: () => { state.hasCashier2F = true; hireCashier2F(); addXP(80); } },
-        { id: 'restocker', title: 'Hire Restocker NPC', desc: 'Automatically carries delivery boxes from stockroom to low racks.', icon: '🧑‍🔧', cost: 300, owned: state.hasRestocker, action: () => { state.hasRestocker = true; hireRestocker(); addXP(75); } },
-        { id: 'price', title: `Upgrade Prices (Lv ${state.priceLevel})`, desc: 'Increase clothing sale prices by +25% per level.', icon: '💎', cost: 140 * state.priceLevel, owned: state.priceLevel >= 5, action: () => { state.priceLevel += 1; addXP(60); } },
-        { id: 'marketing', title: `Marketing Boost (Lv ${state.marketingLevel})`, desc: 'Attract customers faster and raise max shop capacity.', icon: '📣', cost: 110 * state.marketingLevel, owned: state.marketingLevel >= 5, action: () => { state.marketingLevel += 1; addXP(60); } },
+        { id: 'hoodie', title: 'Unlock Hoodies Rack', desc: 'Add Hoodies ($42 base price) to boost shop variety & income.', icon: '🧥', cost: 120, owned: CATEGORIES.hoodie.unlocked, action: () => { unlockCategory('hoodie'); addXP(60); trackChallengeProgress('upgrade', 1); } },
+        { id: 'jacket', title: 'Unlock Jackets Rack', desc: 'Add stylish Jackets ($65 base price) for high-margin sales.', icon: '🥼', cost: 240, owned: CATEGORIES.jacket.unlocked, action: () => { unlockCategory('jacket'); addXP(80); trackChallengeProgress('upgrade', 1); } },
+        { id: 'sneaker', title: 'Unlock Sneakers Shelf', desc: 'Premium Sneakers ($80 base price) display table.', icon: '👟', cost: 360, owned: CATEGORIES.sneaker.unlocked, action: () => { unlockCategory('sneaker'); addXP(100); trackChallengeProgress('upgrade', 1); } },
+        { id: 'cashier', title: 'Hire Cashier NPC (1F)', desc: 'Automatically rings up customers waiting at the 1F checkout counter.', icon: '🧑‍💼', cost: 220, owned: state.hasCashier, action: () => { state.hasCashier = true; hireCashier(); addXP(70); trackChallengeProgress('upgrade', 1); } },
+        { id: 'cashier2f', title: 'Hire Cashier NPC (2F)', desc: 'Assign a cashier to manage & generate passive sales on the 2nd floor.', icon: '🧑‍💼', cost: 260, owned: state.hasCashier2F, locked: !state.floor2Unlocked, lockText: 'Unlock 2F First', action: () => { state.hasCashier2F = true; hireCashier2F(); addXP(80); trackChallengeProgress('upgrade', 1); } },
+        { id: 'restocker', title: 'Hire Restocker NPC', desc: 'Automatically carries delivery boxes from stockroom to low racks.', icon: '🧑‍🔧', cost: 300, owned: state.hasRestocker, action: () => { state.hasRestocker = true; hireRestocker(); addXP(75); trackChallengeProgress('upgrade', 1); } },
+        { id: 'price', title: `Upgrade Prices (Lv ${state.priceLevel})`, desc: 'Increase clothing sale prices by +25% per level.', icon: '💎', cost: 140 * state.priceLevel, owned: state.priceLevel >= 5, action: () => { state.priceLevel += 1; addXP(60); trackChallengeProgress('upgrade', 1); } },
+        { id: 'marketing', title: `Marketing Boost (Lv ${state.marketingLevel})`, desc: 'Attract customers faster and raise max shop capacity.', icon: '📣', cost: 110 * state.marketingLevel, owned: state.marketingLevel >= 5, action: () => { state.marketingLevel += 1; addXP(60); trackChallengeProgress('upgrade', 1); } },
         {
           id: 'vipcomein',
           title: `VIP Come-In (Lv ${state.vipLevel}/5)`,
@@ -2713,7 +2975,7 @@
           icon: '👑',
           cost: VIP_UPGRADE_COSTS[state.vipLevel] || 950,
           owned: state.vipLevel >= 5,
-          action: () => { state.vipLevel = Math.min(5, (state.vipLevel || 0) + 1); addXP(80); }
+          action: () => { state.vipLevel = Math.min(5, (state.vipLevel || 0) + 1); addXP(80); trackChallengeProgress('upgrade', 1); }
         },
         {
           id: 'shopsize',
@@ -2727,6 +2989,7 @@
           action: () => {
             applyShopSize(nextSizeLv);
             addXP(120);
+            trackChallengeProgress('upgrade', 1);
             showFloatingText(player.position, `Shop Expanded! Lv ${nextSizeLv}`, '#059669');
           }
         },
@@ -2751,6 +3014,7 @@
               rebuildFloor2();
               applyFloorVisibility('2f');
               addXP(150);
+              trackChallengeProgress('upgrade', 1);
               showFloatingText(player.position, '2nd Floor Unlocked!', '#059669');
             }
           }
@@ -2958,6 +3222,7 @@
       updateSelectionHighlight();
       updateBuildSelectionButtons(state.selectedMovable);
       sfx.upgrade();
+      trackChallengeProgress('buy_decor', 1);
       spawnBurst(item.group.position, 0x10b981, 8);
       showFloatingText(item.group.position, `Placed ${type}! (-$${cost})`, '#059669');
       document.getElementById('build-status').textContent = `Placed ${type} [E]`;
@@ -3073,6 +3338,13 @@
       raycaster = new THREE.Raycaster();
       mouse = new THREE.Vector2();
 
+      ensureChallengesValid();
+      setInterval(() => {
+        if (!document.getElementById('challenges-modal').classList.contains('hidden')) {
+          updateChallengeResetTimer();
+        }
+      }, 1000);
+
       buildEnvironment();
       buildStockBoxes();
       buildRacks();
@@ -3140,6 +3412,29 @@
       });
       document.getElementById('btn-zoom-out').addEventListener('click', () => {
         state.targetZoom = Math.min(36, state.targetZoom + 3);
+      });
+
+      // Challenges Modal Listeners
+      document.getElementById('btn-challenges').addEventListener('click', () => {
+        renderChallengesModal();
+        document.getElementById('challenges-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-challenges').addEventListener('click', () => {
+        document.getElementById('challenges-modal').classList.add('hidden');
+      });
+      const tabChDaily = document.getElementById('tab-ch-daily');
+      const tabChWeekly = document.getElementById('tab-ch-weekly');
+      tabChDaily.addEventListener('click', () => {
+        activeChallengeTab = 'daily';
+        tabChDaily.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-stone-900 shadow-sm transition';
+        tabChWeekly.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition';
+        renderChallengesModal();
+      });
+      tabChWeekly.addEventListener('click', () => {
+        activeChallengeTab = 'weekly';
+        tabChWeekly.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-stone-900 shadow-sm transition';
+        tabChDaily.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition';
+        renderChallengesModal();
       });
 
       document.querySelectorAll('.floor-mode-btn').forEach(btn => {
@@ -3274,7 +3569,8 @@
           if (!state.infiniteMoney) state.cash = Math.max(0, state.cash - cost);
           const item = spawnDecoration(type, Math.round(player.position.x), Math.round(player.position.z + 1), 0, '#f4ead5', state.currentFloor);
           sfx.upgrade();
-          addXP(15);
+          addXP(15, '', 'buy_decor', 2500);
+          trackChallengeProgress('buy_decor', 1);
           updateHUD();
           state.selectedMovable = { kind: 'decor', obj: item, group: item.group };
           updateSelectionHighlight();
@@ -3562,7 +3858,7 @@
 
       window.gameAPI = {
         state, CATEGORIES, racks, stockBoxes, decorations, rebuildShelfVisuals,
-        unlockCategory, hireCashier, hireCashier2F, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2, applyFloorVisibility, updateMobileControlsVisibility, toggleFloor2Built, addXP,
+        unlockCategory, hireCashier, hireCashier2F, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2, applyFloorVisibility, updateMobileControlsVisibility, toggleFloor2Built, addXP, ensureChallengesValid, trackChallengeProgress,
         clearDecorations: () => {
           decorations.forEach(d => { if (d.group) scene.remove(d.group); });
           decorations.length = 0;
@@ -3607,7 +3903,8 @@
         state.spawnTimer -= dt;
         if (state.spawnTimer <= 0) {
           spawnCustomer();
-          state.spawnTimer = Math.max(2.2, 5.8 - state.marketingLevel * 0.65);
+          const tierTrafficBoost = Math.min(1.4, (state.playerLevel || 1) * 0.015);
+          state.spawnTimer = Math.max(1.8, 5.8 - state.marketingLevel * 0.65 - tierTrafficBoost);
         }
       }
 
@@ -3770,7 +4067,14 @@
           api.state.xp = 0;
         }
         if (typeof d.playerTitle === 'string' && d.playerTitle.trim()) api.state.playerTitle = d.playerTitle.trim();
+        if (typeof d.xpBonus === 'number') api.state.xpBonus = Math.max(0, Math.min(0.6, d.xpBonus));
+        if (typeof d.boutiqueTheme === 'string' && d.boutiqueTheme.trim()) api.state.boutiqueTheme = d.boutiqueTheme.trim();
         if (Array.isArray(d.claimedMilestones)) api.state.claimedMilestones = d.claimedMilestones;
+
+        if (d.challenges && typeof d.challenges === 'object') {
+          api.state.challenges = d.challenges;
+        }
+        if (api.ensureChallengesValid) api.ensureChallengesValid();
 
         if (typeof d.priceLevel === 'number') api.state.priceLevel = d.priceLevel;
         if (typeof d.marketingLevel === 'number') api.state.marketingLevel = d.marketingLevel;
@@ -3886,8 +4190,11 @@
         day: api.state.day,
         playerLevel: api.state.playerLevel || 1,
         xp: api.state.xp || 0,
+        xpBonus: api.state.xpBonus || 0,
+        boutiqueTheme: api.state.boutiqueTheme || 'Classic Sage',
         playerTitle: api.state.playerTitle || 'Starter Owner',
         claimedMilestones: Array.isArray(api.state.claimedMilestones) ? api.state.claimedMilestones : [1],
+        challenges: api.state.challenges || { dailyKey: '', daily: [], weeklyKey: '', weekly: [] },
         priceLevel: api.state.priceLevel,
         marketingLevel: api.state.marketingLevel,
         vipLevel: api.state.vipLevel || 0,
