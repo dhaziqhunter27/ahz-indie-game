@@ -8,11 +8,13 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
-    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
     html, body {
       margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
       font-family: 'Inter', sans-serif;
       background: #e8e2d9;
+      overscroll-behavior: none;
+      touch-action: none;
     }
     #game-canvas {
       display: block; width: 100%; height: 100%;
@@ -52,6 +54,77 @@
     .modal-backdrop {
       background: rgba(28, 25, 23, 0.42);
       backdrop-filter: blur(4px);
+    }
+
+    /* PUBG / MLBB Style Virtual Joystick & Mobile Touch Controls */
+    .joystick-base {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.22);
+      border: 2px solid rgba(255, 255, 255, 0.58);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), inset 0 0 18px rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      touch-action: none;
+    }
+    .joystick-base::after {
+      content: '';
+      position: absolute;
+      inset: 22px;
+      border-radius: 9999px;
+      border: 1px dashed rgba(255, 255, 255, 0.42);
+      pointer-events: none;
+    }
+    .joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 52px;
+      height: 52px;
+      margin-left: -26px;
+      margin-top: -26px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.92), rgba(226, 232, 240, 0.72));
+      border: 2px solid rgba(45, 106, 79, 0.55);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+      pointer-events: none;
+      transition: transform 0.08s ease-out;
+      will-change: transform;
+    }
+    .joystick-knob.dragging {
+      transition: none;
+      border-color: rgba(16, 185, 129, 0.9);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22), 0 6px 16px rgba(15, 23, 42, 0.28);
+    }
+    .mobile-action-btn {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+      color: #1c1917;
+      touch-action: none;
+      transition: transform 0.1s ease, background 0.1s ease;
+    }
+    .mobile-action-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.88);
+    }
+    .mobile-action-btn.primary {
+      background: rgba(45, 106, 79, 0.84);
+      border-color: rgba(167, 243, 208, 0.8);
+      color: #ffffff;
+    }
+    .mobile-action-btn.danger {
+      background: rgba(220, 38, 38, 0.82);
+      border-color: rgba(254, 202, 202, 0.85);
+      color: #ffffff;
+    }
+    @media (max-width: 480px) {
+      .joystick-base { width: 108px; height: 108px; }
+      .joystick-knob { width: 46px; height: 46px; margin-left: -23px; margin-top: -23px; }
     }
   </style>
 </head>
@@ -135,7 +208,7 @@
         <button type="button" data-fmode="all" class="floor-mode-btn px-2 py-2 text-[11px] font-bold text-stone-700 hover:bg-white transition">All</button>
       </div>
       <button id="btn-build" type="button" title="Build / Decor Mode (B)" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
-        <span>🏗️</span> <span class="hidden sm:inline">Build / Decor</span> <kbd class="bg-stone-200 px-1.5 py-0.5 rounded text-[10px] font-bold text-stone-700">B</kbd>
+        <span>🏗️</span> <span class="hidden sm:inline">Build / Decor</span> <kbd class="bg-stone-200 px-1.5 py-0.5 rounded text-[10px] font-bold text-stone-700 hidden sm:inline">B</kbd>
       </button>
       <button id="btn-profile" type="button" title="Player Profile" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
         <span id="hud-profile-icon">👨</span> <span id="hud-profile-name" class="hidden sm:inline">Owner</span>
@@ -198,8 +271,8 @@
     </div>
   </div>
 
-  <!-- Bottom Subtle Controls Hint -->
-  <div id="controls-hint" class="fixed bottom-3 left-1/2 -translate-x-1/2 glass-panel rounded-full px-4 py-1.5 text-[11px] font-medium text-stone-600 z-10 hidden sm:flex items-center gap-3 pointer-events-none">
+  <!-- Bottom Subtle Controls Hint (Desktop Only) -->
+  <div id="controls-hint" class="fixed bottom-3 left-1/2 -translate-x-1/2 glass-panel rounded-full px-4 py-1.5 text-[11px] font-medium text-stone-600 z-10 hidden items-center gap-3 pointer-events-none">
     <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">WASD</kbd> Move</span>
     <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">Click</kbd> Walk To</span>
     <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">Q / Drag</kbd> Rotate</span>
@@ -207,28 +280,43 @@
     <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">E</kbd> Put / Drop</span>
   </div>
 
-  <!-- Mobile Touch Controls (Automatically hidden on desktop) -->
-  <div id="mobile-controls" class="fixed bottom-4 left-4 right-4 z-20 hidden items-end justify-between pointer-events-none">
-    <!-- Virtual D-Pad -->
-    <div class="grid grid-cols-3 gap-1.5 pointer-events-auto">
-      <div></div>
-      <button type="button" data-mkey="KeyW" class="m-ctrl-btn w-12 h-12 rounded-2xl glass-panel text-stone-800 font-extrabold text-lg active:bg-emerald-100 flex items-center justify-center">▲</button>
-      <div></div>
-      <button type="button" data-mkey="KeyA" class="m-ctrl-btn w-12 h-12 rounded-2xl glass-panel text-stone-800 font-extrabold text-lg active:bg-emerald-100 flex items-center justify-center">◀</button>
-      <button type="button" data-mkey="KeyS" class="m-ctrl-btn w-12 h-12 rounded-2xl glass-panel text-stone-800 font-extrabold text-lg active:bg-emerald-100 flex items-center justify-center">▼</button>
-      <button type="button" data-mkey="KeyD" class="m-ctrl-btn w-12 h-12 rounded-2xl glass-panel text-stone-800 font-extrabold text-lg active:bg-emerald-100 flex items-center justify-center">▶</button>
+  <!-- Mobile Touch Controls (PUBG / MLBB Style — Auto-Hidden on Desktop) -->
+  <div id="mobile-controls" class="fixed bottom-5 left-5 right-5 z-20 hidden items-end justify-between pointer-events-none">
+    <!-- Left: 360° Virtual Joystick -->
+    <div id="joystick-zone" class="pointer-events-auto flex flex-col items-center gap-1">
+      <div id="joystick-base" class="joystick-base">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
     </div>
 
-    <!-- Mobile Action & Camera Buttons -->
-    <div class="flex flex-col gap-2 items-end pointer-events-auto">
-      <div class="flex gap-1.5">
-        <button id="m-btn-rot-left" type="button" title="Rotate Left" class="w-11 h-11 rounded-2xl glass-panel text-stone-800 font-extrabold text-base active:bg-stone-200 flex items-center justify-center">⟲</button>
-        <button id="m-btn-rot-right" type="button" title="Rotate Right" class="w-11 h-11 rounded-2xl glass-panel text-stone-800 font-extrabold text-base active:bg-stone-200 flex items-center justify-center">⟳</button>
+    <!-- Right: Contextual Interaction Buttons -->
+    <div class="pointer-events-auto flex flex-col items-end gap-2">
+      <!-- Contextual row (only visible when relevant) -->
+      <div class="flex items-center gap-2">
+        <button id="m-btn-rotate-item" type="button" class="mobile-action-btn hidden px-3.5 h-11 rounded-full font-extrabold text-xs items-center gap-1">
+          <span>↻</span> Rotate
+        </button>
+        <button id="m-btn-cancel" type="button" class="mobile-action-btn danger hidden px-3.5 h-11 rounded-full font-extrabold text-xs items-center gap-1">
+          <span>✕</span> Cancel
+        </button>
       </div>
-      <div class="flex gap-1.5">
-        <button id="m-btn-interact" type="button" class="px-4 h-11 rounded-2xl bg-emerald-600/95 text-white font-extrabold text-xs shadow-lg active:scale-95 transition">E • Act</button>
-        <button id="m-btn-build" type="button" class="px-3.5 h-11 rounded-2xl glass-panel text-stone-900 font-extrabold text-xs active:bg-stone-200 flex items-center gap-1">🏗️</button>
+      <!-- Primary contextual action row -->
+      <div class="flex items-center gap-2">
+        <button id="m-btn-context" type="button" class="mobile-action-btn primary hidden px-4 h-12 rounded-full font-extrabold text-xs items-center gap-1.5">
+          <span id="m-btn-context-icon">✋</span>
+          <span id="m-btn-context-label">Interact</span>
+        </button>
+        <button id="m-btn-build" type="button" class="mobile-action-btn w-12 h-12 rounded-full font-extrabold text-base flex items-center justify-center" title="Build Mode">
+          🏗️
+        </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Subtle Right-Side Camera Swipe Hint (Mobile Only, fades out after first swipe) -->
+  <div id="mobile-cam-hint" class="fixed right-5 top-1/2 -translate-y-1/2 z-10 pointer-events-none hidden">
+    <div class="bg-black/25 text-white/90 text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm">
+      ⇆ Swipe to look
     </div>
   </div>
 
@@ -260,7 +348,7 @@
         Play as Guest (No Cloud Save)
       </button>
       <div class="mt-3 text-[11px] text-stone-500">
-        Move with <b>WASD / Arrows</b> or <b>Click floor</b> • Drag or <b>Q</b> to rotate • Scroll to zoom
+        Move with <b>WASD / Arrows</b> (Desktop) or <b>Virtual Joystick</b> (Mobile) • Drag/Swipe to rotate camera
       </div>
     </div>
   </div>
@@ -293,6 +381,11 @@
       <input id="prof-name-input" type="text" maxlength="20" placeholder="Enter your name" class="w-full mb-3 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
       <label class="block text-xs font-bold text-stone-600 mb-1">Shop Signboard Name</label>
       <input id="prof-shop-name-input" type="text" maxlength="22" placeholder="e.g. AHZ INDIE GAME" class="w-full mb-3 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <label class="block text-xs font-bold text-stone-600 mb-1">Camera Sensitivity</label>
+      <div class="flex items-center gap-3 mb-3">
+        <input id="prof-cam-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0" class="flex-1 accent-emerald-600" />
+        <span id="prof-cam-sens-val" class="text-xs font-bold text-stone-700 w-9 text-right">1.0×</span>
+      </div>
       <label class="block text-xs font-bold text-stone-600 mb-1">Gender</label>
       <div class="flex gap-2 mb-4">
         <button id="prof-gender-male" type="button" class="flex-1 py-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-sm font-bold flex items-center justify-center gap-2 transition">👨 Male</button>
@@ -563,6 +656,9 @@
       maxLocations: 10,
       cameraAngle: Math.PI * 0.25,
       targetCameraAngle: Math.PI * 0.25,
+      cameraPitch: 0.72,
+      targetCameraPitch: 0.72,
+      cameraSensitivity: 1.0,
       zoom: 22.5,
       targetZoom: 22.5,
       buildMode: false,
@@ -574,6 +670,19 @@
       interactTarget: null,
       interactProgress: 0,
       interactLabel: ''
+    };
+
+    // --- Multi-Touch Mobile Control State ---
+    const mobileInput = {
+      joystickActive: false,
+      joystickPointerId: null,
+      joystickX: 0, // -1 to 1
+      joystickY: 0, // -1 to 1 (negative = forward/up)
+      camPointerId: null,
+      camLastX: 0,
+      camLastY: 0,
+      camDragDist: 0,
+      hasSwipedCam: false
     };
 
     // --- Three.js Core Variables ---
@@ -605,6 +714,7 @@
     let isDragging = false;
     let isDraggingBuildItem = false;
     let lastMouseX = 0;
+    let lastMouseY = 0;
     let dragDistance = 0;
 
     function getShopDimensions(level = state.shopSizeLevel) {
@@ -629,12 +739,91 @@
       return ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
     }
 
+    function resetJoystick() {
+      mobileInput.joystickActive = false;
+      mobileInput.joystickPointerId = null;
+      mobileInput.joystickX = 0;
+      mobileInput.joystickY = 0;
+      const knob = document.getElementById('joystick-knob');
+      if (knob) {
+        knob.style.transform = 'translate3d(0px, 0px, 0px)';
+        knob.classList.remove('dragging');
+      }
+    }
+
     function updateMobileControlsVisibility() {
       const mc = document.getElementById('mobile-controls');
+      const hint = document.getElementById('controls-hint');
+      const camHint = document.getElementById('mobile-cam-hint');
+      const touch = isTouchDevice();
+
+      if (hint) {
+        const showDesktopHint = state.started && !touch && window.innerWidth >= 640;
+        hint.classList.toggle('hidden', !showDesktopHint);
+        hint.classList.toggle('flex', showDesktopHint);
+      }
+
       if (!mc) return;
-      const shouldShow = state.started && !state.buildMode && isTouchDevice();
+      const shouldShow = state.started && touch;
       mc.classList.toggle('hidden', !shouldShow);
       mc.classList.toggle('flex', shouldShow);
+      if (!shouldShow) {
+        resetJoystick();
+      } else {
+        // Position mobile controls slightly higher when build toolbar is open
+        mc.style.bottom = state.buildMode ? '138px' : '20px';
+      }
+      if (camHint) {
+        camHint.classList.toggle('hidden', !(shouldShow && !mobileInput.hasSwipedCam && !state.buildMode));
+      }
+      updateMobileContextButtons();
+    }
+
+    function updateMobileContextButtons() {
+      const ctxBtn = document.getElementById('m-btn-context');
+      const ctxIcon = document.getElementById('m-btn-context-icon');
+      const ctxLabel = document.getElementById('m-btn-context-label');
+      const rotBtn = document.getElementById('m-btn-rotate-item');
+      const cancelBtn = document.getElementById('m-btn-cancel');
+      if (!ctxBtn || !rotBtn || !cancelBtn) return;
+
+      const setFlexHidden = (el, show) => {
+        el.classList.toggle('hidden', !show);
+        el.classList.toggle('flex', show);
+      };
+
+      if (state.buildMode) {
+        if (state.selectedMovable) {
+          ctxIcon.textContent = '✓';
+          ctxLabel.textContent = 'Confirm';
+          setFlexHidden(ctxBtn, true);
+          setFlexHidden(rotBtn, true);
+          setFlexHidden(cancelBtn, true);
+        } else {
+          ctxIcon.textContent = '⬇';
+          ctxLabel.textContent = 'Place';
+          setFlexHidden(ctxBtn, true);
+          setFlexHidden(rotBtn, false);
+          setFlexHidden(cancelBtn, false);
+        }
+        return;
+      }
+
+      // Normal Gameplay contextual buttons
+      setFlexHidden(rotBtn, false);
+      setFlexHidden(cancelBtn, false);
+
+      if (state.heldItem) {
+        ctxIcon.textContent = '⬇';
+        ctxLabel.textContent = 'Drop';
+        setFlexHidden(ctxBtn, true);
+      } else if (state.interactTarget) {
+        ctxIcon.textContent = '✋';
+        ctxLabel.textContent = 'Interact';
+        setFlexHidden(ctxBtn, true);
+      } else {
+        setFlexHidden(ctxBtn, false);
+      }
     }
 
     function applyFloorVisibility(mode) {
@@ -684,6 +873,7 @@
 
       state.selectedMovable = null;
       updateSelectionHighlight();
+      updateMobileContextButtons();
       if (window.scheduleCloudSave) window.scheduleCloudSave();
     }
 
@@ -1377,7 +1567,6 @@
       floor2SlabMesh.castShadow = true;
       floor2Group.add(floor2SlabMesh);
 
-      // Subtle low walls on 2F back & left for boutique framing
       const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4ede0, roughness: 0.88 });
       const b2 = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W + 0.3, 2.6, 0.3), wallMat);
       b2.position.set(0, FLOOR2_Y + 1.3, -HALF_D - 0.15);
@@ -2138,20 +2327,33 @@
       sfx.pickup();
       showFloatingText(player.position, `Dropped ${cat.short}`, '#dc2626');
       updateHUD();
+      updateMobileContextButtons();
     }
 
     function updatePlayer(dt) {
       if (!state.started) return;
 
       let ix = 0, iz = 0;
+      // Desktop Keyboard
       if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
       if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
       if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
       if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
       if (keys['KeyQ']) state.targetCameraAngle -= dt * 1.6;
 
+      // Mobile 360° Virtual Joystick (analog speed based on thumb distance)
+      let analogScale = 1;
+      if (mobileInput.joystickActive) {
+        const mag = Math.hypot(mobileInput.joystickX, mobileInput.joystickY);
+        if (mag > 0.08) {
+          ix = mobileInput.joystickX;
+          iz = mobileInput.joystickY;
+          analogScale = Math.min(1, mag);
+        }
+      }
+
       let moving = false;
-      const speed = 5.4;
+      const baseSpeed = 5.4;
 
       if (ix !== 0 || iz !== 0) {
         state.playerTarget = null;
@@ -2161,14 +2363,18 @@
         const cos = Math.cos(state.cameraAngle);
         const wx = ix * cos + iz * sin;
         const wz = -ix * sin + iz * cos;
+        const speed = baseSpeed * analogScale;
         player.position.x += wx * speed * dt;
         player.position.z += wz * speed * dt;
-        player.rotation.y = Math.atan2(wx, wz);
+        player.rotation.y = lerpAngle(player.rotation.y, Math.atan2(wx, wz), dt * 12);
+        player.userData.speed = speed;
         moving = true;
       } else if (state.playerTarget) {
-        const reached = moveCharacterToward(player, state.playerTarget, speed, dt);
+        const reached = moveCharacterToward(player, state.playerTarget, baseSpeed, dt);
         moving = !reached;
         if (reached) state.playerTarget = null;
+      } else {
+        player.userData.speed = 0;
       }
 
       player.position.x = Math.max(-HALF_W + 0.7, Math.min(HALF_W - 0.7, player.position.x));
@@ -2180,6 +2386,7 @@
       if (state.heldItem) playerHeldBox.material.color.setHex(CATEGORIES[state.heldItem].boxColor);
 
       if (state.currentFloor === 1) handlePlayerInteractions(dt);
+      updateMobileContextButtons();
     }
 
     function handlePlayerInteractions(dt) {
@@ -2285,6 +2492,7 @@
         txt.textContent = 'Hands Free';
         if (dropBtn) dropBtn.classList.add('hidden');
       }
+      updateMobileContextButtons();
     }
 
     function getUpgrades() {
@@ -2462,6 +2670,7 @@
       if (hasColor && hitItem.obj.color) {
         document.getElementById('build-color-picker').value = hitItem.obj.color;
       }
+      updateMobileContextButtons();
     }
 
     function redoSelectedToOriginal() {
@@ -2533,6 +2742,7 @@
         spawnBurst(g.position, 0x10b981, 8);
         showFloatingText(g.position, `Placed ${state.selectedMovable.kind}!`, '#059669');
         document.getElementById('build-status').textContent = `Placed ${state.selectedMovable.kind} [E]`;
+        updateMobileContextButtons();
         if (window.scheduleCloudSave) window.scheduleCloudSave();
         return;
       }
@@ -2585,6 +2795,59 @@
       return null;
     }
 
+    function setupVirtualJoystick() {
+      const base = document.getElementById('joystick-base');
+      const knob = document.getElementById('joystick-knob');
+      if (!base || !knob) return;
+
+      const maxRadius = () => (base.getBoundingClientRect().width / 2) - 18;
+
+      const updateKnob = (clientX, clientY) => {
+        const rect = base.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        const maxR = Math.max(24, maxRadius());
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        knob.style.transform = `translate3d(${dx}px, ${dy}px, 0px)`;
+        mobileInput.joystickX = dx / maxR;
+        mobileInput.joystickY = dy / maxR;
+      };
+
+      base.addEventListener('pointerdown', (e) => {
+        if (mobileInput.joystickPointerId !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        sfx.init();
+        mobileInput.joystickPointerId = e.pointerId;
+        mobileInput.joystickActive = true;
+        knob.classList.add('dragging');
+        if (base.setPointerCapture) base.setPointerCapture(e.pointerId);
+        updateKnob(e.clientX, e.clientY);
+      });
+
+      base.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== mobileInput.joystickPointerId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        updateKnob(e.clientX, e.clientY);
+      });
+
+      const endStick = (e) => {
+        if (e.pointerId !== mobileInput.joystickPointerId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        resetJoystick();
+      };
+      base.addEventListener('pointerup', endStick);
+      base.addEventListener('pointercancel', endStick);
+    }
+
     function init() {
       const canvas = document.getElementById('game-canvas');
       scene = new THREE.Scene();
@@ -2617,6 +2880,7 @@
       buildEnvironment();
       buildStockBoxes();
       buildRacks();
+      setupVirtualJoystick();
 
       player = createCharacter(0xf5f0e6, 0x3b2618, 0x6b4c35, 0xfde2cf, 'owner');
       player.position.set(0, 0, 1.5);
@@ -2690,30 +2954,51 @@
         });
       });
 
-      // Mobile Touch Controls Wiring (Auto-hidden on desktop)
-      document.querySelectorAll('.m-ctrl-btn').forEach(btn => {
-        const code = btn.dataset.mkey;
-        const press = (e) => { e.preventDefault(); sfx.init(); keys[code] = true; };
-        const release = (e) => { e.preventDefault(); keys[code] = false; };
-        btn.addEventListener('touchstart', press, { passive: false });
-        btn.addEventListener('touchend', release, { passive: false });
-        btn.addEventListener('touchcancel', release, { passive: false });
-        btn.addEventListener('mousedown', press);
-        btn.addEventListener('mouseup', release);
-        btn.addEventListener('mouseleave', release);
-      });
-      const mRotL = document.getElementById('m-btn-rot-left');
-      const mRotR = document.getElementById('m-btn-rot-right');
-      if (mRotL) mRotL.addEventListener('click', () => { state.targetCameraAngle -= 0.45; });
-      if (mRotR) mRotR.addEventListener('click', () => { state.targetCameraAngle += 0.45; });
-      const mInteract = document.getElementById('m-btn-interact');
-      if (mInteract) mInteract.addEventListener('click', () => {
+      // Mobile Contextual Action Buttons (Connected directly to existing functions)
+      const mBtnContext = document.getElementById('m-btn-context');
+      if (mBtnContext) mBtnContext.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         sfx.init();
-        if (state.buildMode) placeBuildItemWithE();
-        else if (state.heldItem) dropHeldItem();
+        if (state.buildMode) {
+          placeBuildItemWithE();
+        } else if (state.heldItem) {
+          dropHeldItem();
+        } else if (state.interactTarget) {
+          state.interactProgress = 1;
+        }
       });
+
+      const mBtnRotItem = document.getElementById('m-btn-rotate-item');
+      if (mBtnRotItem) mBtnRotItem.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        sfx.init();
+        if (state.buildMode && state.selectedMovable) {
+          state.selectedMovable.group.rotation.y += Math.PI / 2;
+          updateSelectionHighlight();
+          sfx.pickup();
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        }
+      });
+
+      const mBtnCancel = document.getElementById('m-btn-cancel');
+      if (mBtnCancel) mBtnCancel.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        sfx.init();
+        if (state.buildMode && state.selectedMovable) {
+          redoSelectedToOriginal();
+          state.selectedMovable = null;
+          updateSelectionHighlight();
+          updateMobileContextButtons();
+        }
+      });
+
       const mBuild = document.getElementById('m-btn-build');
-      if (mBuild) mBuild.addEventListener('click', () => {
+      if (mBuild) mBuild.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
         sfx.init();
         setBuildMode(!state.buildMode);
       });
@@ -2779,6 +3064,7 @@
           document.getElementById('btn-build-rotate').classList.add('hidden');
           document.getElementById('build-color-wrap').classList.add('hidden');
           document.getElementById('build-status').textContent = 'Item removed';
+          updateMobileContextButtons();
           if (window.scheduleCloudSave) window.scheduleCloudSave();
         }
       });
@@ -2803,10 +3089,21 @@
         });
       });
 
+      // Multi-Touch Canvas Camera Swipe + Desktop Mouse Drag/Click
       canvas.addEventListener('pointerdown', e => {
         sfx.init();
+        // Ignore if this pointer belongs to the left joystick
+        if (e.pointerId === mobileInput.joystickPointerId) return;
+
+        // Track camera/world pointer independently for multi-touch
+        mobileInput.camPointerId = e.pointerId;
+        mobileInput.camLastX = e.clientX;
+        mobileInput.camLastY = e.clientY;
+        mobileInput.camDragDist = 0;
+
         isDragging = true;
         lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
         dragDistance = 0;
 
         if (state.buildMode && state.started) {
@@ -2836,8 +3133,11 @@
           }
         }
       });
+
       window.addEventListener('pointermove', e => {
-        if (!isDragging) return;
+        if (e.pointerId === mobileInput.joystickPointerId) return;
+        if (!isDragging || (mobileInput.camPointerId !== null && e.pointerId !== mobileInput.camPointerId)) return;
+
         if (isDraggingBuildItem && state.selectedMovable && state.buildMode) {
           mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
           mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
@@ -2859,19 +3159,40 @@
           dragDistance += 10;
           return;
         }
-        const dx = e.clientX - lastMouseX; lastMouseX = e.clientX; dragDistance += Math.abs(dx);
-        state.targetCameraAngle -= dx * 0.0065;
+
+        const dx = e.clientX - lastMouseX;
+        const dy = e.clientY - lastMouseY;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        dragDistance += Math.hypot(dx, dy);
+
+        const sens = state.cameraSensitivity || 1.0;
+        // Horizontal swipe rotates camera left/right
+        state.targetCameraAngle -= dx * 0.0065 * sens;
+        // Vertical swipe adjusts camera pitch up/down smoothly within safe bounds
+        state.targetCameraPitch = Math.max(0.38, Math.min(1.18, state.targetCameraPitch + dy * 0.0032 * sens));
+
+        if (!mobileInput.hasSwipedCam && dragDistance > 14 && isTouchDevice()) {
+          mobileInput.hasSwipedCam = true;
+          const camHint = document.getElementById('mobile-cam-hint');
+          if (camHint) camHint.classList.add('hidden');
+        }
       });
-      window.addEventListener('pointerup', e => {
+
+      const endCameraPointer = (e) => {
+        if (e.pointerId === mobileInput.joystickPointerId) return;
+        if (mobileInput.camPointerId !== null && e.pointerId !== mobileInput.camPointerId) return;
+
         if (isDraggingBuildItem) {
           isDraggingBuildItem = false;
           isDragging = false;
+          mobileInput.camPointerId = null;
           document.getElementById('build-status').textContent = `Selected ${state.selectedMovable ? state.selectedMovable.kind : 'item'} — drag to move`;
           sfx.restock();
           if (window.scheduleCloudSave) window.scheduleCloudSave();
           return;
         }
-        if (isDragging && dragDistance < 6 && state.started) {
+        if (isDragging && dragDistance < 8 && state.started) {
           mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
           mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
           raycaster.setFromCamera(mouse, camera);
@@ -2901,7 +3222,10 @@
           }
         }
         isDragging = false;
-      });
+        mobileInput.camPointerId = null;
+      };
+      window.addEventListener('pointerup', endCameraPointer);
+      window.addEventListener('pointercancel', endCameraPointer);
 
       document.getElementById('btn-play').addEventListener('click', () => {
         sfx.init();
@@ -2910,7 +3234,6 @@
         state.started = true;
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
-        document.getElementById('controls-hint').classList.remove('hidden');
         updateMobileControlsVisibility();
         updateHUD();
         spawnCustomer();
@@ -2947,6 +3270,16 @@
         document.getElementById('manage-modal').classList.add('hidden');
       });
 
+      const sensInput = document.getElementById('prof-cam-sens');
+      const sensVal = document.getElementById('prof-cam-sens-val');
+      if (sensInput && sensVal) {
+        sensInput.addEventListener('input', () => {
+          const v = parseFloat(sensInput.value) || 1.0;
+          state.cameraSensitivity = v;
+          sensVal.textContent = `${v.toFixed(1)}×`;
+        });
+      }
+
       let selectedGender = state.playerGender;
       const updateGenderButtons = () => {
         const maleBtn = document.getElementById('prof-gender-male');
@@ -2962,6 +3295,10 @@
         document.getElementById('prof-locations').textContent = `${state.locationsUnlocked}/${state.maxLocations}`;
         document.getElementById('prof-name-input').value = state.playerName || 'Owner';
         document.getElementById('prof-shop-name-input').value = state.shopName || 'AHZ INDIE GAME';
+        if (sensInput && sensVal) {
+          sensInput.value = `${state.cameraSensitivity || 1.0}`;
+          sensVal.textContent = `${(state.cameraSensitivity || 1.0).toFixed(1)}×`;
+        }
         selectedGender = state.playerGender || 'male';
         updateGenderButtons();
         document.getElementById('profile-modal').classList.remove('hidden');
@@ -3043,7 +3380,8 @@
       requestAnimationFrame(animate);
       const dt = Math.min(clock.getDelta(), 0.05);
 
-      state.cameraAngle += (state.targetCameraAngle - state.cameraAngle) * Math.min(1, dt * 6);
+      state.cameraAngle += (state.targetCameraAngle - state.cameraAngle) * Math.min(1, dt * 7);
+      state.cameraPitch += (state.targetCameraPitch - state.cameraPitch) * Math.min(1, dt * 7);
       state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt * 8);
       const radius = state.zoom;
       const focusX = player ? player.position.x * 0.28 : 0;
@@ -3051,7 +3389,7 @@
       const focusZ = player ? player.position.z * 0.28 + 0.5 : 0.5;
       camera.position.set(
         focusX + Math.sin(state.cameraAngle) * radius,
-        focusY + radius * 0.72,
+        focusY + radius * state.cameraPitch,
         focusZ + Math.cos(state.cameraAngle) * radius
       );
       camera.lookAt(focusX, focusY, focusZ);
@@ -3225,6 +3563,7 @@
         if (typeof d.priceLevel === 'number') api.state.priceLevel = d.priceLevel;
         if (typeof d.marketingLevel === 'number') api.state.marketingLevel = d.marketingLevel;
         if (typeof d.vipLevel === 'number') api.state.vipLevel = d.vipLevel;
+        if (typeof d.cameraSensitivity === 'number') api.state.cameraSensitivity = d.cameraSensitivity;
         if (typeof d.infiniteMoney === 'boolean' && api.state.isAdmin) api.state.infiniteMoney = d.infiniteMoney;
         if (d.shelfInventory) {
           Object.assign(api.state.shelfInventory, d.shelfInventory);
@@ -3336,6 +3675,7 @@
         priceLevel: api.state.priceLevel,
         marketingLevel: api.state.marketingLevel,
         vipLevel: api.state.vipLevel || 0,
+        cameraSensitivity: api.state.cameraSensitivity || 1.0,
         infiniteMoney: Boolean(api.state.infiniteMoney && api.state.isAdmin),
         shelfInventory: api.state.shelfInventory,
         shopSizeLevel: api.state.shopSizeLevel || 1,
@@ -3400,7 +3740,6 @@
         btnLogout.classList.remove('hidden');
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
-        document.getElementById('controls-hint').classList.remove('hidden');
         await waitForGameInit();
         const api = window.gameAPI;
         if (api) {
