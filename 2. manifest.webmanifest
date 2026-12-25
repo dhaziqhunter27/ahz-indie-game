@@ -1,0 +1,31 @@
+{
+"name": "AHZ Indie Game – Clothing Boutique Simulator",
+"short_name": "AHZ Game",
+"description": "3D Clothing Boutique Simulator hosted on GitHub Pages.",
+"start_url": "./index.html",
+"scope": "./",
+"display": "standalone",
+"orientation": "any",
+"theme_color": "#2d6a4f",
+"background_color": "#e8e2d9",
+"icons": [
+{
+"src": "./icons/icon-192x192.png",
+"sizes": "192x192",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "./icons/icon-512x512.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "any"
+},
+{
+"src": "./icons/icon-512x512-maskable.png",
+"sizes": "512x512",
+"type": "image/png",
+"purpose": "maskable"
+}
+]
+}
