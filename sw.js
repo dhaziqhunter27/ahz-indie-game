@@ -1,4 +1,5 @@
-const CACHE_NAME = 'ahz-game-pwa-v1';
+const GAME_VERSION = '1.0.0';
+const CACHE_NAME = `ahz-game-pwa-v${GAME_VERSION}`;
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -10,18 +11,24 @@ const ASSETS_TO_CACHE = [
   './icons/icon-512x512-maskable.png'
 ];
 
-// Install event: cache core app shell files
+// Install event: cache core app shell files for current release version
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS_TO_CACHE)).then(() => self.skipWaiting())
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(ASSETS_TO_CACHE))
+      .then(() => self.skipWaiting())
   );
 });
 
-// Activate event: clean up old caches
+// Activate event: delete obsolete versioned caches ONLY (never touches localStorage or Firebase data)
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => k.startsWith('ahz-game-pwa-') && k !== CACHE_NAME)
+          .map((k) => caches.delete(k))
+      )
     ).then(() => self.clients.claim())
   );
 });
