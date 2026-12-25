@@ -48,6 +48,15 @@
       animation: floatUp 1.2s ease-out forwards;
       z-index: 30;
     }
+    @keyframes levelToastIn {
+      0% { transform: translate(-50%, -30px) scale(0.88); opacity: 0; }
+      15% { transform: translate(-50%, 0) scale(1.04); opacity: 1; }
+      85% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -20px) scale(0.95); opacity: 0; }
+    }
+    .level-toast {
+      animation: levelToastIn 3.2s ease forwards;
+    }
     #progress-ring {
       transition: opacity 0.15s ease;
     }
@@ -135,6 +144,18 @@
   <!-- Floating 2D Popups Container -->
   <div id="floating-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-20"></div>
 
+  <!-- Level-Up Notification Banner -->
+  <div id="levelup-toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none hidden">
+    <div class="glass-panel rounded-2xl px-6 py-3 border-2 border-amber-400 bg-amber-50/95 shadow-2xl flex items-center gap-3">
+      <span class="text-3xl">🎉</span>
+      <div>
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-700">Level Up!</div>
+        <div id="levelup-toast-title" class="text-lg font-extrabold text-stone-900">Reached Level 2!</div>
+        <div id="levelup-toast-sub" class="text-xs font-semibold text-emerald-700">Keep going to unlock milestone rewards!</div>
+      </div>
+    </div>
+  </div>
+
   <!-- Radial Interaction Progress Ring (projected onto screen) -->
   <div id="progress-ring" class="fixed pointer-events-none opacity-0 z-20" style="transform: translate(-50%, -50%);">
     <svg width="64" height="64" viewBox="0 0 64 64">
@@ -151,13 +172,23 @@
   <!-- Top HUD -->
   <div id="hud" class="fixed top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 z-10 pointer-events-none hidden">
     <!-- Left Stats -->
-    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-4 pointer-events-auto">
+    <div class="glass-panel rounded-2xl px-4 py-2 flex items-center gap-3.5 pointer-events-auto">
       <div>
         <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-500">Cash</div>
         <div id="hud-cash" class="text-xl font-extrabold text-emerald-700 leading-none">$180</div>
       </div>
       <div class="w-px h-8 bg-stone-300/70"></div>
-      <div>
+      <div class="min-w-[82px]">
+        <div class="flex items-center justify-between text-[10px] uppercase tracking-wider font-bold text-emerald-800">
+          <span>Lv <span id="hud-level">1</span></span>
+          <span id="hud-xp-pct" class="text-stone-500 font-semibold">0%</span>
+        </div>
+        <div class="w-full h-2 bg-stone-200 rounded-full overflow-hidden mt-1">
+          <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300" style="width:0%"></div>
+        </div>
+      </div>
+      <div class="w-px h-8 bg-stone-300/70 hidden sm:block"></div>
+      <div class="hidden sm:block">
         <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-500">Served</div>
         <div id="hud-served" class="text-lg font-bold text-stone-800 leading-none">0</div>
       </div>
@@ -210,8 +241,9 @@
       <button id="btn-build" type="button" title="Build / Decor Mode (B)" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
         <span>🏗️</span> <span class="hidden sm:inline">Build / Decor</span> <kbd class="bg-stone-200 px-1.5 py-0.5 rounded text-[10px] font-bold text-stone-700 hidden sm:inline">B</kbd>
       </button>
-      <button id="btn-profile" type="button" title="Player Profile" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
+      <button id="btn-profile" type="button" title="Player Profile & Level Rewards" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition relative">
         <span id="hud-profile-icon">👨</span> <span id="hud-profile-name" class="hidden sm:inline">Owner</span>
+        <span id="prof-reward-dot" class="hidden w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white"></span>
       </button>
       <button id="btn-logout" title="Sign Out" class="glass-panel rounded-xl px-3 py-2 text-stone-700 hover:bg-white font-semibold text-xs transition hidden">
         Sign Out
@@ -282,16 +314,13 @@
 
   <!-- Mobile Touch Controls (PUBG / MLBB Style — Auto-Hidden on Desktop) -->
   <div id="mobile-controls" class="fixed bottom-5 left-5 right-5 z-20 hidden items-end justify-between pointer-events-none">
-    <!-- Left: 360° Virtual Joystick -->
     <div id="joystick-zone" class="pointer-events-auto flex flex-col items-center gap-1">
       <div id="joystick-base" class="joystick-base">
         <div id="joystick-knob" class="joystick-knob"></div>
       </div>
     </div>
 
-    <!-- Right: Contextual Interaction Buttons -->
     <div class="pointer-events-auto flex flex-col items-end gap-2">
-      <!-- Contextual row (only visible when relevant) -->
       <div class="flex items-center gap-2">
         <button id="m-btn-rotate-item" type="button" class="mobile-action-btn hidden px-3.5 h-11 rounded-full font-extrabold text-xs items-center gap-1">
           <span>↻</span> Rotate
@@ -300,7 +329,6 @@
           <span>✕</span> Cancel
         </button>
       </div>
-      <!-- Primary contextual action row -->
       <div class="flex items-center gap-2">
         <button id="m-btn-context" type="button" class="mobile-action-btn primary hidden px-4 h-12 rounded-full font-extrabold text-xs items-center gap-1.5">
           <span id="m-btn-context-icon">✋</span>
@@ -313,7 +341,6 @@
     </div>
   </div>
 
-  <!-- Subtle Right-Side Camera Swipe Hint (Mobile Only, fades out after first swipe) -->
   <div id="mobile-cam-hint" class="fixed right-5 top-1/2 -translate-y-1/2 z-10 pointer-events-none hidden">
     <div class="bg-black/25 text-white/90 text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm">
       ⇆ Swipe to look
@@ -329,7 +356,6 @@
       <h1 class="text-4xl font-extrabold text-stone-900 tracking-tight mb-1">AHZ INDIE GAME</h1>
       <div class="text-xs font-bold uppercase tracking-widest text-emerald-700 mb-4">Chibi Boutique Edition</div>
 
-      <!-- Auth Card -->
       <div id="auth-box" class="bg-white/75 rounded-2xl p-4 border border-stone-200/80 mb-4 text-left">
         <div class="flex gap-1 bg-stone-200/70 p-1 rounded-xl mb-3">
           <button id="tab-login" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-stone-900 shadow-sm transition">Log In</button>
@@ -353,45 +379,71 @@
     </div>
   </div>
 
-  <!-- Player Profile Modal -->
+  <!-- Player Profile & Level 1–100 Rewards Modal -->
   <div id="profile-modal" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4 hidden">
-    <div class="glass-panel rounded-3xl max-w-sm w-full p-6">
-      <div class="flex items-center justify-between mb-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6 max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between mb-3 shrink-0">
         <div>
           <h2 class="text-xl font-extrabold text-stone-900">Player Profile</h2>
-          <p class="text-xs text-stone-500">Your boutique stats & owner settings.</p>
+          <p id="prof-tier-label" class="text-xs font-bold text-emerald-700">Beginner Boutique Owner</p>
         </div>
         <button id="btn-close-profile" type="button" class="w-8 h-8 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold">✕</button>
       </div>
-      <div class="grid grid-cols-3 gap-2 mb-4 text-center">
-        <div class="bg-white/80 rounded-2xl p-2.5 border border-stone-200">
-          <div class="text-[10px] uppercase font-bold text-stone-500">Level</div>
-          <div id="prof-level" class="text-lg font-extrabold text-emerald-700">1</div>
+
+      <div class="overflow-y-auto pr-1 space-y-3">
+        <!-- Level & XP Card -->
+        <div class="bg-gradient-to-br from-emerald-50 to-amber-50 rounded-2xl p-3.5 border border-emerald-200">
+          <div class="flex items-center justify-between mb-1.5">
+            <div class="flex items-center gap-2">
+              <span class="bg-emerald-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg">Lv <span id="prof-level">1</span> / 100</span>
+              <span id="prof-title-badge" class="text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-full">Starter Owner</span>
+            </div>
+            <span id="prof-xp-text" class="text-[11px] font-bold text-stone-600">0 / 100 XP</span>
+          </div>
+          <div class="w-full h-3 bg-white/90 rounded-full overflow-hidden border border-emerald-200">
+            <div id="prof-xp-bar" class="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all duration-300" style="width:0%"></div>
+          </div>
         </div>
-        <div class="bg-white/80 rounded-2xl p-2.5 border border-stone-200">
-          <div class="text-[10px] uppercase font-bold text-stone-500">Money</div>
-          <div id="prof-money" class="text-lg font-extrabold text-emerald-700">$180</div>
+
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-white/80 rounded-2xl p-2.5 border border-stone-200">
+            <div class="text-[10px] uppercase font-bold text-stone-500">Money</div>
+            <div id="prof-money" class="text-lg font-extrabold text-emerald-700">$180</div>
+          </div>
+          <div class="bg-white/80 rounded-2xl p-2.5 border border-stone-200">
+            <div class="text-[10px] uppercase font-bold text-stone-500">Served</div>
+            <div id="prof-served" class="text-lg font-extrabold text-stone-800">0</div>
+          </div>
+          <div class="bg-white/80 rounded-2xl p-2.5 border border-stone-200">
+            <div class="text-[10px] uppercase font-bold text-stone-500">Locations</div>
+            <div id="prof-locations" class="text-lg font-extrabold text-stone-800">1/10</div>
+          </div>
         </div>
-        <div class="bg-white/80 rounded-2xl p-2.5 border border-stone-200">
-          <div class="text-[10px] uppercase font-bold text-stone-500">Locations</div>
-          <div id="prof-locations" class="text-lg font-extrabold text-stone-800">1/10</div>
+
+        <!-- Milestone Rewards List -->
+        <div class="bg-white/75 rounded-2xl p-3 border border-stone-200">
+          <div class="text-xs font-extrabold text-stone-800 mb-2">🏆 Level 1–100 Milestone Rewards</div>
+          <div id="prof-milestones-list" class="space-y-1.5 max-h-44 overflow-y-auto pr-1"></div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-600 mb-1">Owner Name</label>
+          <input id="prof-name-input" type="text" maxlength="20" placeholder="Enter your name" class="w-full mb-2.5 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="block text-xs font-bold text-stone-600 mb-1">Shop Signboard Name</label>
+          <input id="prof-shop-name-input" type="text" maxlength="22" placeholder="e.g. AHZ INDIE GAME" class="w-full mb-2.5 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <label class="block text-xs font-bold text-stone-600 mb-1">Camera Sensitivity</label>
+          <div class="flex items-center gap-3 mb-2.5">
+            <input id="prof-cam-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0" class="flex-1 accent-emerald-600" />
+            <span id="prof-cam-sens-val" class="text-xs font-bold text-stone-700 w-9 text-right">1.0×</span>
+          </div>
+          <label class="block text-xs font-bold text-stone-600 mb-1">Gender</label>
+          <div class="flex gap-2 mb-3">
+            <button id="prof-gender-male" type="button" class="flex-1 py-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-sm font-bold flex items-center justify-center gap-2 transition">👨 Male</button>
+            <button id="prof-gender-female" type="button" class="flex-1 py-2 rounded-xl border border-stone-300 bg-white/80 text-stone-600 text-sm font-bold flex items-center justify-center gap-2 transition hover:bg-white">👩 Female</button>
+          </div>
+          <button id="btn-save-profile" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">Save Profile</button>
         </div>
       </div>
-      <label class="block text-xs font-bold text-stone-600 mb-1">Owner Name</label>
-      <input id="prof-name-input" type="text" maxlength="20" placeholder="Enter your name" class="w-full mb-3 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-      <label class="block text-xs font-bold text-stone-600 mb-1">Shop Signboard Name</label>
-      <input id="prof-shop-name-input" type="text" maxlength="22" placeholder="e.g. AHZ INDIE GAME" class="w-full mb-3 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
-      <label class="block text-xs font-bold text-stone-600 mb-1">Camera Sensitivity</label>
-      <div class="flex items-center gap-3 mb-3">
-        <input id="prof-cam-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0" class="flex-1 accent-emerald-600" />
-        <span id="prof-cam-sens-val" class="text-xs font-bold text-stone-700 w-9 text-right">1.0×</span>
-      </div>
-      <label class="block text-xs font-bold text-stone-600 mb-1">Gender</label>
-      <div class="flex gap-2 mb-4">
-        <button id="prof-gender-male" type="button" class="flex-1 py-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-sm font-bold flex items-center justify-center gap-2 transition">👨 Male</button>
-        <button id="prof-gender-female" type="button" class="flex-1 py-2.5 rounded-xl border border-stone-300 bg-white/80 text-stone-600 text-sm font-bold flex items-center justify-center gap-2 transition hover:bg-white">👩 Female</button>
-      </div>
-      <button id="btn-save-profile" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">Save Profile</button>
     </div>
   </div>
 
@@ -408,9 +460,7 @@
           <button id="btn-close-modal" type="button" class="w-9 h-9 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold transition">✕</button>
         </div>
       </div>
-      <div id="upgrade-list" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <!-- Populated dynamically -->
-      </div>
+      <div id="upgrade-list" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </div>
   </div>
 
@@ -436,7 +486,7 @@
         </div>
       </div>
       <button id="btn-next-day" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">
-        Start Next Day
+        Start Next Day (+100 XP)
       </button>
     </div>
   </div>
@@ -506,6 +556,133 @@
     // =========================================================================
 
     const FLOOR2_Y = 4.42;
+    const MAX_PLAYER_LEVEL = 100;
+
+    // --- Level 1–100 Milestone Rewards ---
+    const LEVEL_MILESTONES = [
+      { level: 1,  rewardText: 'Starting Boutique', cash: 0, title: 'Starter Owner' },
+      { level: 5,  rewardText: '$500 Cash Bonus', cash: 500 },
+      { level: 10, rewardText: 'New Furniture Collection + $400', cash: 400, title: 'Rising Owner' },
+      { level: 15, rewardText: '$1,000 Cash Bonus', cash: 1000 },
+      { level: 20, rewardText: 'Shop Decor Collection + $750', cash: 750 },
+      { level: 25, rewardText: 'Exclusive Clothing Display + $1,200', cash: 1200, title: 'Boutique Pro' },
+      { level: 30, rewardText: '$3,000 Cash Bonus', cash: 3000 },
+      { level: 40, rewardText: 'Premium Furniture Unlock + $2,000', cash: 2000 },
+      { level: 50, rewardText: 'Exclusive Design Collection + $3,500', cash: 3500, title: 'Style Director' },
+      { level: 60, rewardText: '$5,000 Cash Bonus', cash: 5000 },
+      { level: 70, rewardText: 'Luxury Decorations + $4,000', cash: 4000 },
+      { level: 80, rewardText: 'Exclusive VIP Boutique Theme + $6,000', cash: 6000, title: 'Luxury Icon' },
+      { level: 90, rewardText: 'Premium Furniture Collection + $8,000', cash: 8000 },
+      { level: 100, rewardText: 'Ultimate Boutique Owner Title + $25,000', cash: 25000, title: 'Ultimate Boutique Owner' }
+    ];
+
+    function getXpForLevel(lv) {
+      if (lv >= MAX_PLAYER_LEVEL) return 0;
+      return Math.round(100 + Math.pow(Math.max(0, lv - 1), 1.48) * 38);
+    }
+
+    function getTierName(lv) {
+      if (lv <= 10) return 'Beginner Boutique Owner';
+      if (lv <= 25) return 'Growing Business';
+      if (lv <= 50) return 'Established Boutique';
+      if (lv <= 75) return 'Luxury Boutique';
+      return 'Elite Boutique Owner';
+    }
+
+    function getUnclaimedMilestoneCount() {
+      const claimed = state.claimedMilestones || [1];
+      return LEVEL_MILESTONES.filter(m => m.level > 1 && state.playerLevel >= m.level && !claimed.includes(m.level)).length;
+    }
+
+    function showLevelUpToast(newLv) {
+      const toast = document.getElementById('levelup-toast');
+      const titleEl = document.getElementById('levelup-toast-title');
+      const subEl = document.getElementById('levelup-toast-sub');
+      if (!toast || !titleEl || !subEl) return;
+      titleEl.textContent = `Reached Level ${newLv}!`;
+      const ms = LEVEL_MILESTONES.find(m => m.level === newLv);
+      subEl.textContent = ms ? `Milestone Unlocked: ${ms.rewardText} (Claim in Profile!)` : getTierName(newLv);
+      toast.classList.remove('hidden', 'level-toast');
+      void toast.offsetWidth;
+      toast.classList.add('level-toast');
+      setTimeout(() => toast.classList.add('hidden'), 3300);
+    }
+
+    function addXP(amount, sourceLabel = '') {
+      if (!amount || amount <= 0 || state.playerLevel >= MAX_PLAYER_LEVEL) return;
+      state.xp = (state.xp || 0) + amount;
+      let leveled = false;
+      while (state.playerLevel < MAX_PLAYER_LEVEL) {
+        const needed = getXpForLevel(state.playerLevel);
+        if (state.xp >= needed) {
+          state.xp -= needed;
+          state.playerLevel += 1;
+          leveled = true;
+          sfx.upgrade();
+          showLevelUpToast(state.playerLevel);
+        } else {
+          break;
+        }
+      }
+      if (state.playerLevel >= MAX_PLAYER_LEVEL) {
+        state.playerLevel = MAX_PLAYER_LEVEL;
+        state.xp = 0;
+      }
+      if (sourceLabel && player) {
+        showFloatingText(player.position, `+${amount} XP`, '#7c3aed');
+      }
+      updateHUD();
+      if (leveled && window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function claimMilestoneReward(level) {
+      const ms = LEVEL_MILESTONES.find(m => m.level === level);
+      if (!ms) return;
+      if (!Array.isArray(state.claimedMilestones)) state.claimedMilestones = [1];
+      if (state.playerLevel < level || state.claimedMilestones.includes(level)) return;
+      state.claimedMilestones.push(level);
+      if (ms.cash > 0) state.cash += ms.cash;
+      if (ms.title) state.playerTitle = ms.title;
+      sfx.cash();
+      if (player) showFloatingText(player.position, `Claimed Lv ${level} Reward!`, '#059669');
+      updateHUD();
+      renderProfileMilestones();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function renderProfileMilestones() {
+      const list = document.getElementById('prof-milestones-list');
+      if (!list) return;
+      const claimed = state.claimedMilestones || [1];
+      list.innerHTML = '';
+      LEVEL_MILESTONES.forEach(m => {
+        const unlocked = state.playerLevel >= m.level;
+        const isClaimed = claimed.includes(m.level) || m.level === 1;
+        const row = document.createElement('div');
+        row.className = `flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl border text-[11px] ${
+          isClaimed ? 'bg-emerald-50/80 border-emerald-200 text-emerald-900' :
+          unlocked ? 'bg-amber-50 border-amber-300 text-amber-900' :
+          'bg-stone-100/80 border-stone-200 text-stone-500'
+        }`;
+        row.innerHTML = `
+          <div>
+            <span class="font-extrabold">Lv ${m.level}:</span>
+            <span class="font-semibold">${m.rewardText}</span>
+          </div>
+          ${isClaimed
+            ? '<span class="text-[10px] font-extrabold text-emerald-700 shrink-0">✓ Claimed</span>'
+            : unlocked
+              ? `<button data-claim-lv="${m.level}" type="button" class="btn-primary text-white text-[10px] font-extrabold px-2.5 py-1 rounded-lg shrink-0">Claim</button>`
+              : '<span class="text-[10px] font-bold text-stone-400 shrink-0">🔒 Locked</span>'
+          }
+        `;
+        const btn = row.querySelector('[data-claim-lv]');
+        if (btn) {
+          btn.addEventListener('click', () => claimMilestoneReward(m.level));
+        }
+        list.appendChild(row);
+      });
+    }
 
     // --- Sound System (Web Audio API) ---
     class SoundFX {
@@ -625,6 +802,10 @@
       day: 1,
       dayTimer: 0,
       dayDuration: 90,
+      playerLevel: 1,
+      xp: 0,
+      playerTitle: 'Starter Owner',
+      claimedMilestones: [1],
       priceLevel: 1,
       marketingLevel: 1,
       vipLevel: 0,
@@ -639,7 +820,7 @@
       floor2Unlocked: false,
       floor2Built: true,
       currentFloor: 1,
-      floorViewMode: '1f', // '1f' | '2f' | 'hide2f' | 'hide1f' | 'all'
+      floorViewMode: '1f',
       hasCashier: false,
       hasCashier2F: false,
       hasRestocker: false,
@@ -676,8 +857,8 @@
     const mobileInput = {
       joystickActive: false,
       joystickPointerId: null,
-      joystickX: 0, // -1 to 1
-      joystickY: 0, // -1 to 1 (negative = forward/up)
+      joystickX: 0,
+      joystickY: 0,
       camPointerId: null,
       camLastX: 0,
       camLastY: 0,
@@ -770,7 +951,6 @@
       if (!shouldShow) {
         resetJoystick();
       } else {
-        // Position mobile controls slightly higher when build toolbar is open
         mc.style.bottom = state.buildMode ? '138px' : '20px';
       }
       if (camHint) {
@@ -809,7 +989,6 @@
         return;
       }
 
-      // Normal Gameplay contextual buttons
       setFlexHidden(rotBtn, false);
       setFlexHidden(cancelBtn, false);
 
@@ -2029,6 +2208,7 @@
                 state.dailyProfit += soldPrice;
                 state.dailySalesByCat[soldProdId] = (state.dailySalesByCat[soldProdId] || 0) + 1;
                 showFloatingText(stockedShelf.group.position, `Sold ${soldSpec.icon} +$${soldPrice}`, '#059669');
+                addXP(12);
                 updateHUD();
               }
               c.bag.visible = true;
@@ -2137,6 +2317,7 @@
       spawnBurst(checkoutZone, customer.isVIP ? 0xf59e0b : 0xfbbf24, customer.isVIP ? 18 : 12);
       const label = customer.isVIP ? `👑 +$${total} (VIP Tip!)` : (speedTip > 0 ? `+$${total} (+$${speedTip} Tip)` : `+$${total}`);
       showFloatingText(checkoutZone, label, customer.isVIP ? '#b45309' : '#059669');
+      addXP(customer.isVIP ? 45 : 18);
       updateHUD();
       if (window.scheduleCloudSave) window.scheduleCloudSave();
     }
@@ -2224,6 +2405,7 @@
           const bonus = 24 + state.priceLevel * 8;
           state.cash += bonus;
           state.dailyProfit += bonus;
+          addXP(15);
           if (isFloor2Visible()) showFloatingText(cashier2FNPC.position, `2F Sale +$${bonus}`, '#059669');
           updateHUD();
         }
@@ -2334,14 +2516,12 @@
       if (!state.started) return;
 
       let ix = 0, iz = 0;
-      // Desktop Keyboard
       if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
       if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
       if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
       if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
       if (keys['KeyQ']) state.targetCameraAngle -= dt * 1.6;
 
-      // Mobile 360° Virtual Joystick (analog speed based on thumb distance)
       let analogScale = 1;
       if (mobileInput.joystickActive) {
         const mag = Math.hypot(mobileInput.joystickX, mobileInput.joystickY);
@@ -2447,6 +2627,7 @@
             sfx.restock();
             spawnBurst(foundObj.pos, CATEGORIES[foundObj.id].color, 10);
             showFloatingText(foundObj.pos, `+${added} ${CATEGORIES[foundObj.id].short}`, '#2563eb');
+            addXP(10);
             updateHUD();
           } else if (foundType === 'checkout') {
             completeCheckout(foundObj);
@@ -2466,6 +2647,19 @@
       const fullStars = Math.round(state.rating);
       document.getElementById('hud-stars').textContent = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
       document.getElementById('modal-cash').textContent = state.infiniteMoney ? '∞' : `$${state.cash}`;
+
+      // Update Level & XP Bar on HUD
+      const needed = getXpForLevel(state.playerLevel);
+      const pct = state.playerLevel >= MAX_PLAYER_LEVEL ? 100 : Math.min(100, Math.round(((state.xp || 0) / Math.max(1, needed)) * 100));
+      const hudLv = document.getElementById('hud-level');
+      const hudXpBar = document.getElementById('hud-xp-bar');
+      const hudXpPct = document.getElementById('hud-xp-pct');
+      if (hudLv) hudLv.textContent = `${state.playerLevel}`;
+      if (hudXpBar) hudXpBar.style.width = `${pct}%`;
+      if (hudXpPct) hudXpPct.textContent = state.playerLevel >= MAX_PLAYER_LEVEL ? 'MAX' : `${pct}%`;
+
+      const rewardDot = document.getElementById('prof-reward-dot');
+      if (rewardDot) rewardDot.classList.toggle('hidden', getUnclaimedMilestoneCount() === 0);
 
       const infBadge = document.getElementById('infinite-badge');
       if (infBadge) infBadge.classList.toggle('hidden', !state.infiniteMoney);
@@ -2496,7 +2690,7 @@
     }
 
     function getUpgrades() {
-      const playerLevel = Math.floor(state.served / 5) + 1;
+      const playerLevel = state.playerLevel || 1;
       const nextSizeLv = state.shopSizeLevel + 1;
       const reqLevel = state.shopSizeLevel + 1;
       const sizeCost = 250 * state.shopSizeLevel;
@@ -2504,14 +2698,14 @@
       const canSizeLevel = playerLevel >= reqLevel;
 
       return [
-        { id: 'hoodie', title: 'Unlock Hoodies Rack', desc: 'Add Hoodies ($42 base price) to boost shop variety & income.', icon: '🧥', cost: 120, owned: CATEGORIES.hoodie.unlocked, action: () => unlockCategory('hoodie') },
-        { id: 'jacket', title: 'Unlock Jackets Rack', desc: 'Add stylish Jackets ($65 base price) for high-margin sales.', icon: '🥼', cost: 240, owned: CATEGORIES.jacket.unlocked, action: () => unlockCategory('jacket') },
-        { id: 'sneaker', title: 'Unlock Sneakers Shelf', desc: 'Premium Sneakers ($80 base price) display table.', icon: '👟', cost: 360, owned: CATEGORIES.sneaker.unlocked, action: () => unlockCategory('sneaker') },
-        { id: 'cashier', title: 'Hire Cashier NPC (1F)', desc: 'Automatically rings up customers waiting at the 1F checkout counter.', icon: '🧑‍💼', cost: 220, owned: state.hasCashier, action: () => { state.hasCashier = true; hireCashier(); } },
-        { id: 'cashier2f', title: 'Hire Cashier NPC (2F)', desc: 'Assign a cashier to manage & generate passive sales on the 2nd floor.', icon: '🧑‍💼', cost: 260, owned: state.hasCashier2F, locked: !state.floor2Unlocked, lockText: 'Unlock 2F First', action: () => { state.hasCashier2F = true; hireCashier2F(); } },
-        { id: 'restocker', title: 'Hire Restocker NPC', desc: 'Automatically carries delivery boxes from stockroom to low racks.', icon: '🧑‍🔧', cost: 300, owned: state.hasRestocker, action: () => { state.hasRestocker = true; hireRestocker(); } },
-        { id: 'price', title: `Upgrade Prices (Lv ${state.priceLevel})`, desc: 'Increase clothing sale prices by +25% per level.', icon: '💎', cost: 140 * state.priceLevel, owned: state.priceLevel >= 5, action: () => { state.priceLevel += 1; } },
-        { id: 'marketing', title: `Marketing Boost (Lv ${state.marketingLevel})`, desc: 'Attract customers faster and raise max shop capacity.', icon: '📣', cost: 110 * state.marketingLevel, owned: state.marketingLevel >= 5, action: () => { state.marketingLevel += 1; } },
+        { id: 'hoodie', title: 'Unlock Hoodies Rack', desc: 'Add Hoodies ($42 base price) to boost shop variety & income.', icon: '🧥', cost: 120, owned: CATEGORIES.hoodie.unlocked, action: () => { unlockCategory('hoodie'); addXP(60); } },
+        { id: 'jacket', title: 'Unlock Jackets Rack', desc: 'Add stylish Jackets ($65 base price) for high-margin sales.', icon: '🥼', cost: 240, owned: CATEGORIES.jacket.unlocked, action: () => { unlockCategory('jacket'); addXP(80); } },
+        { id: 'sneaker', title: 'Unlock Sneakers Shelf', desc: 'Premium Sneakers ($80 base price) display table.', icon: '👟', cost: 360, owned: CATEGORIES.sneaker.unlocked, action: () => { unlockCategory('sneaker'); addXP(100); } },
+        { id: 'cashier', title: 'Hire Cashier NPC (1F)', desc: 'Automatically rings up customers waiting at the 1F checkout counter.', icon: '🧑‍💼', cost: 220, owned: state.hasCashier, action: () => { state.hasCashier = true; hireCashier(); addXP(70); } },
+        { id: 'cashier2f', title: 'Hire Cashier NPC (2F)', desc: 'Assign a cashier to manage & generate passive sales on the 2nd floor.', icon: '🧑‍💼', cost: 260, owned: state.hasCashier2F, locked: !state.floor2Unlocked, lockText: 'Unlock 2F First', action: () => { state.hasCashier2F = true; hireCashier2F(); addXP(80); } },
+        { id: 'restocker', title: 'Hire Restocker NPC', desc: 'Automatically carries delivery boxes from stockroom to low racks.', icon: '🧑‍🔧', cost: 300, owned: state.hasRestocker, action: () => { state.hasRestocker = true; hireRestocker(); addXP(75); } },
+        { id: 'price', title: `Upgrade Prices (Lv ${state.priceLevel})`, desc: 'Increase clothing sale prices by +25% per level.', icon: '💎', cost: 140 * state.priceLevel, owned: state.priceLevel >= 5, action: () => { state.priceLevel += 1; addXP(60); } },
+        { id: 'marketing', title: `Marketing Boost (Lv ${state.marketingLevel})`, desc: 'Attract customers faster and raise max shop capacity.', icon: '📣', cost: 110 * state.marketingLevel, owned: state.marketingLevel >= 5, action: () => { state.marketingLevel += 1; addXP(60); } },
         {
           id: 'vipcomein',
           title: `VIP Come-In (Lv ${state.vipLevel}/5)`,
@@ -2519,7 +2713,7 @@
           icon: '👑',
           cost: VIP_UPGRADE_COSTS[state.vipLevel] || 950,
           owned: state.vipLevel >= 5,
-          action: () => { state.vipLevel = Math.min(5, (state.vipLevel || 0) + 1); }
+          action: () => { state.vipLevel = Math.min(5, (state.vipLevel || 0) + 1); addXP(80); }
         },
         {
           id: 'shopsize',
@@ -2532,6 +2726,7 @@
           lockText: `Need Player Lv ${reqLevel}`,
           action: () => {
             applyShopSize(nextSizeLv);
+            addXP(120);
             showFloatingText(player.position, `Shop Expanded! Lv ${nextSizeLv}`, '#059669');
           }
         },
@@ -2555,6 +2750,7 @@
               state.floor2Built = true;
               rebuildFloor2();
               applyFloorVisibility('2f');
+              addXP(150);
               showFloatingText(player.position, '2nd Floor Unlocked!', '#059669');
             }
           }
@@ -2946,7 +3142,6 @@
         state.targetZoom = Math.min(36, state.targetZoom + 3);
       });
 
-      // Floor Visibility Switcher Buttons
       document.querySelectorAll('.floor-mode-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           applyFloorVisibility(btn.dataset.fmode);
@@ -2954,7 +3149,6 @@
         });
       });
 
-      // Mobile Contextual Action Buttons (Connected directly to existing functions)
       const mBtnContext = document.getElementById('m-btn-context');
       if (mBtnContext) mBtnContext.addEventListener('pointerdown', (e) => {
         e.preventDefault();
@@ -3080,6 +3274,7 @@
           if (!state.infiniteMoney) state.cash = Math.max(0, state.cash - cost);
           const item = spawnDecoration(type, Math.round(player.position.x), Math.round(player.position.z + 1), 0, '#f4ead5', state.currentFloor);
           sfx.upgrade();
+          addXP(15);
           updateHUD();
           state.selectedMovable = { kind: 'decor', obj: item, group: item.group };
           updateSelectionHighlight();
@@ -3089,13 +3284,10 @@
         });
       });
 
-      // Multi-Touch Canvas Camera Swipe + Desktop Mouse Drag/Click
       canvas.addEventListener('pointerdown', e => {
         sfx.init();
-        // Ignore if this pointer belongs to the left joystick
         if (e.pointerId === mobileInput.joystickPointerId) return;
 
-        // Track camera/world pointer independently for multi-touch
         mobileInput.camPointerId = e.pointerId;
         mobileInput.camLastX = e.clientX;
         mobileInput.camLastY = e.clientY;
@@ -3167,9 +3359,7 @@
         dragDistance += Math.hypot(dx, dy);
 
         const sens = state.cameraSensitivity || 1.0;
-        // Horizontal swipe rotates camera left/right
         state.targetCameraAngle -= dx * 0.0065 * sens;
-        // Vertical swipe adjusts camera pitch up/down smoothly within safe bounds
         state.targetCameraPitch = Math.max(0.38, Math.min(1.18, state.targetCameraPitch + dy * 0.0032 * sens));
 
         if (!mobileInput.hasSwipedCam && dragDistance > 14 && isTouchDevice()) {
@@ -3256,6 +3446,7 @@
         state.dailySalesByCat = {};
         state.dayPaused = false;
         document.getElementById('daily-report-modal').classList.add('hidden');
+        addXP(100, 'Day Complete');
         sfx.upgrade();
         updateHUD();
         spawnCustomer();
@@ -3284,14 +3475,21 @@
       const updateGenderButtons = () => {
         const maleBtn = document.getElementById('prof-gender-male');
         const femaleBtn = document.getElementById('prof-gender-female');
-        const activeCls = 'flex-1 py-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-sm font-bold flex items-center justify-center gap-2 transition';
-        const idleCls = 'flex-1 py-2.5 rounded-xl border border-stone-300 bg-white/80 text-stone-600 text-sm font-bold flex items-center justify-center gap-2 transition hover:bg-white';
+        const activeCls = 'flex-1 py-2 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-sm font-bold flex items-center justify-center gap-2 transition';
+        const idleCls = 'flex-1 py-2 rounded-xl border border-stone-300 bg-white/80 text-stone-600 text-sm font-bold flex items-center justify-center gap-2 transition hover:bg-white';
         maleBtn.className = selectedGender === 'male' ? activeCls : idleCls;
         femaleBtn.className = selectedGender === 'female' ? activeCls : idleCls;
       };
       document.getElementById('btn-profile').addEventListener('click', () => {
-        document.getElementById('prof-level').textContent = `${Math.floor(state.served / 5) + 1}`;
+        const needed = getXpForLevel(state.playerLevel);
+        const pct = state.playerLevel >= MAX_PLAYER_LEVEL ? 100 : Math.min(100, Math.round(((state.xp || 0) / Math.max(1, needed)) * 100));
+        document.getElementById('prof-level').textContent = `${state.playerLevel}`;
+        document.getElementById('prof-tier-label').textContent = getTierName(state.playerLevel);
+        document.getElementById('prof-title-badge').textContent = state.playerTitle || 'Starter Owner';
+        document.getElementById('prof-xp-text').textContent = state.playerLevel >= MAX_PLAYER_LEVEL ? 'MAX LEVEL' : `${state.xp || 0} / ${needed} XP`;
+        document.getElementById('prof-xp-bar').style.width = `${pct}%`;
         document.getElementById('prof-money').textContent = `$${state.cash}`;
+        document.getElementById('prof-served').textContent = `${state.served}`;
         document.getElementById('prof-locations').textContent = `${state.locationsUnlocked}/${state.maxLocations}`;
         document.getElementById('prof-name-input').value = state.playerName || 'Owner';
         document.getElementById('prof-shop-name-input').value = state.shopName || 'AHZ INDIE GAME';
@@ -3301,6 +3499,7 @@
         }
         selectedGender = state.playerGender || 'male';
         updateGenderButtons();
+        renderProfileMilestones();
         document.getElementById('profile-modal').classList.remove('hidden');
       });
       document.getElementById('btn-close-profile').addEventListener('click', () => {
@@ -3363,7 +3562,7 @@
 
       window.gameAPI = {
         state, CATEGORIES, racks, stockBoxes, decorations, rebuildShelfVisuals,
-        unlockCategory, hireCashier, hireCashier2F, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2, applyFloorVisibility, updateMobileControlsVisibility, toggleFloor2Built,
+        unlockCategory, hireCashier, hireCashier2F, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2, applyFloorVisibility, updateMobileControlsVisibility, toggleFloor2Built, addXP,
         clearDecorations: () => {
           decorations.forEach(d => { if (d.group) scene.remove(d.group); });
           decorations.length = 0;
@@ -3560,6 +3759,19 @@
         if (typeof d.cash === 'number') api.state.cash = d.cash;
         if (typeof d.served === 'number') api.state.served = d.served;
         if (typeof d.day === 'number') api.state.day = d.day;
+
+        // Safe Level 1–100 migration for existing players
+        if (typeof d.playerLevel === 'number') {
+          api.state.playerLevel = Math.max(1, Math.min(100, d.playerLevel));
+          api.state.xp = typeof d.xp === 'number' ? Math.max(0, d.xp) : 0;
+        } else {
+          const estLevel = Math.max(1, Math.min(100, Math.floor((api.state.served || 0) / 5) + (api.state.shopSizeLevel || 1)));
+          api.state.playerLevel = estLevel;
+          api.state.xp = 0;
+        }
+        if (typeof d.playerTitle === 'string' && d.playerTitle.trim()) api.state.playerTitle = d.playerTitle.trim();
+        if (Array.isArray(d.claimedMilestones)) api.state.claimedMilestones = d.claimedMilestones;
+
         if (typeof d.priceLevel === 'number') api.state.priceLevel = d.priceLevel;
         if (typeof d.marketingLevel === 'number') api.state.marketingLevel = d.marketingLevel;
         if (typeof d.vipLevel === 'number') api.state.vipLevel = d.vipLevel;
@@ -3672,6 +3884,10 @@
         cash: api.state.cash,
         served: api.state.served,
         day: api.state.day,
+        playerLevel: api.state.playerLevel || 1,
+        xp: api.state.xp || 0,
+        playerTitle: api.state.playerTitle || 'Starter Owner',
+        claimedMilestones: Array.isArray(api.state.claimedMilestones) ? api.state.claimedMilestones : [1],
         priceLevel: api.state.priceLevel,
         marketingLevel: api.state.marketingLevel,
         vipLevel: api.state.vipLevel || 0,
