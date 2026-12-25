@@ -1,0 +1,3759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AHZ INDIE GAME - Clothing Boutique Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      font-family: 'Inter', sans-serif;
+      background: #e8e2d9;
+      overscroll-behavior: none;
+      touch-action: none;
+    }
+    #game-canvas {
+      display: block; width: 100%; height: 100%;
+      touch-action: none;
+    }
+    .glass-panel {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      box-shadow: 0 10px 30px rgba(45, 35, 28, 0.12);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #2d6a4f, #40916c);
+      box-shadow: 0 6px 20px rgba(45, 106, 79, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(45, 106, 79, 0.45); }
+    .btn-primary:active:not(:disabled) { transform: translateY(1px); }
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+    @keyframes floatUp {
+      0% { transform: translate(-50%, -50%) scale(0.8); opacity: 0; }
+      20% { transform: translate(-50%, -80%) scale(1.15); opacity: 1; }
+      100% { transform: translate(-50%, -180%) scale(0.95); opacity: 0; }
+    }
+    .floating-text {
+      position: fixed;
+      pointer-events: none;
+      font-weight: 800;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.18);
+      animation: floatUp 1.2s ease-out forwards;
+      z-index: 30;
+    }
+    #progress-ring {
+      transition: opacity 0.15s ease;
+    }
+    .modal-backdrop {
+      background: rgba(28, 25, 23, 0.42);
+      backdrop-filter: blur(4px);
+    }
+
+    /* PUBG / MLBB Style Virtual Joystick & Mobile Touch Controls */
+    .joystick-base {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      border-radius: 9999px;
+      background: rgba(255, 255, 255, 0.22);
+      border: 2px solid rgba(255, 255, 255, 0.58);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), inset 0 0 18px rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      touch-action: none;
+    }
+    .joystick-base::after {
+      content: '';
+      position: absolute;
+      inset: 22px;
+      border-radius: 9999px;
+      border: 1px dashed rgba(255, 255, 255, 0.42);
+      pointer-events: none;
+    }
+    .joystick-knob {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 52px;
+      height: 52px;
+      margin-left: -26px;
+      margin-top: -26px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, 0.92), rgba(226, 232, 240, 0.72));
+      border: 2px solid rgba(45, 106, 79, 0.55);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.25);
+      pointer-events: none;
+      transition: transform 0.08s ease-out;
+      will-change: transform;
+    }
+    .joystick-knob.dragging {
+      transition: none;
+      border-color: rgba(16, 185, 129, 0.9);
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22), 0 6px 16px rgba(15, 23, 42, 0.28);
+    }
+    .mobile-action-btn {
+      background: rgba(255, 255, 255, 0.62);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(255, 255, 255, 0.8);
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.16);
+      color: #1c1917;
+      touch-action: none;
+      transition: transform 0.1s ease, background 0.1s ease;
+    }
+    .mobile-action-btn:active {
+      transform: scale(0.92);
+      background: rgba(255, 255, 255, 0.88);
+    }
+    .mobile-action-btn.primary {
+      background: rgba(45, 106, 79, 0.84);
+      border-color: rgba(167, 243, 208, 0.8);
+      color: #ffffff;
+    }
+    .mobile-action-btn.danger {
+      background: rgba(220, 38, 38, 0.82);
+      border-color: rgba(254, 202, 202, 0.85);
+      color: #ffffff;
+    }
+    @media (max-width: 480px) {
+      .joystick-base { width: 108px; height: 108px; }
+      .joystick-knob { width: 46px; height: 46px; margin-left: -23px; margin-top: -23px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Canvas Container -->
+  <canvas id="game-canvas"></canvas>
+
+  <!-- Floating 2D Popups Container -->
+  <div id="floating-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-20"></div>
+
+  <!-- Radial Interaction Progress Ring (projected onto screen) -->
+  <div id="progress-ring" class="fixed pointer-events-none opacity-0 z-20" style="transform: translate(-50%, -50%);">
+    <svg width="64" height="64" viewBox="0 0 64 64">
+      <circle cx="32" cy="32" r="24" fill="rgba(255,255,255,0.85)" stroke="#e5e7eb" stroke-width="6" />
+      <circle id="progress-circle" cx="32" cy="32" r="24" fill="none" stroke="#2d6a4f" stroke-width="6"
+        stroke-linecap="round" stroke-dasharray="150.796" stroke-dashoffset="150.796"
+        transform="rotate(-90 32 32)" />
+    </svg>
+    <div id="progress-label" class="text-[10px] font-bold text-emerald-900 bg-white/90 px-2 py-0.5 rounded-full shadow text-center mt-1 whitespace-nowrap">
+      Working...
+    </div>
+  </div>
+
+  <!-- Top HUD -->
+  <div id="hud" class="fixed top-3 left-3 right-3 flex flex-wrap items-start justify-between gap-2 z-10 pointer-events-none hidden">
+    <!-- Left Stats -->
+    <div class="glass-panel rounded-2xl px-4 py-2.5 flex items-center gap-4 pointer-events-auto">
+      <div>
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-500">Cash</div>
+        <div id="hud-cash" class="text-xl font-extrabold text-emerald-700 leading-none">$180</div>
+      </div>
+      <div class="w-px h-8 bg-stone-300/70"></div>
+      <div>
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-500">Served</div>
+        <div id="hud-served" class="text-lg font-bold text-stone-800 leading-none">0</div>
+      </div>
+      <div class="w-px h-8 bg-stone-300/70 hidden sm:block"></div>
+      <div class="hidden sm:block">
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-500">Day</div>
+        <div id="hud-day" class="text-lg font-bold text-stone-800 leading-none">1</div>
+      </div>
+      <div class="w-px h-8 bg-stone-300/70 hidden md:block"></div>
+      <div class="hidden md:block">
+        <div class="text-[10px] uppercase tracking-wider font-semibold text-stone-500">Rating</div>
+        <div id="hud-stars" class="text-sm font-bold text-amber-500 leading-none tracking-tight">★★★☆☆</div>
+      </div>
+    </div>
+
+    <!-- Center Held Item Indicator -->
+    <div id="held-badge" class="glass-panel rounded-full px-4 py-2 flex items-center gap-2 pointer-events-auto">
+      <span id="held-dot" class="w-3 h-3 rounded-full bg-stone-300 inline-block"></span>
+      <span id="held-text" class="text-xs font-bold text-stone-700">Hands Free</span>
+      <button id="btn-drop-item" type="button" title="Drop held item (E)" class="hidden ml-1 bg-red-100 hover:bg-red-200 text-red-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full transition">
+        Drop [E]
+      </button>
+    </div>
+
+    <!-- Right Actions -->
+    <div class="flex items-center flex-wrap gap-2 pointer-events-auto">
+      <div id="infinite-badge" class="hidden glass-panel rounded-xl px-3 py-2 text-[11px] font-extrabold text-amber-700 bg-amber-50/90 border border-amber-300 flex items-center gap-1">
+        <span>∞</span> INFINITE MONEY
+      </div>
+      <div id="cloud-status" class="glass-panel rounded-xl px-3 py-2 text-[11px] font-bold text-stone-600 hidden sm:flex items-center gap-1.5">
+        <span id="cloud-dot" class="w-2 h-2 rounded-full bg-stone-400"></span>
+        <span id="cloud-text">Guest</span>
+      </div>
+      <button id="btn-admin-open" type="button" class="hidden glass-panel rounded-xl px-3 py-2 text-amber-800 bg-amber-100/90 hover:bg-amber-200 border border-amber-300 font-extrabold text-xs flex items-center gap-1.5 transition">
+        <span>🛡️</span> <span class="hidden sm:inline">Admin</span>
+      </button>
+      <div class="glass-panel rounded-xl flex items-center overflow-hidden">
+        <button id="btn-zoom-in" type="button" title="Zoom In" class="px-2.5 py-2 text-stone-700 hover:bg-white font-extrabold text-sm transition">+</button>
+        <div class="w-px h-5 bg-stone-300/70"></div>
+        <button id="btn-zoom-out" type="button" title="Zoom Out" class="px-2.5 py-2 text-stone-700 hover:bg-white font-extrabold text-sm transition">−</button>
+      </div>
+      <!-- Multi-Floor Visibility Switcher -->
+      <div id="floor-switcher" class="glass-panel rounded-xl items-center overflow-hidden hidden">
+        <button type="button" data-fmode="1f" class="floor-mode-btn px-2 py-2 text-[11px] font-extrabold bg-emerald-600 text-white transition">1F</button>
+        <button type="button" data-fmode="2f" class="floor-mode-btn px-2 py-2 text-[11px] font-extrabold text-stone-700 hover:bg-white transition">2F</button>
+        <button type="button" data-fmode="hide2f" class="floor-mode-btn px-2 py-2 text-[11px] font-bold text-stone-700 hover:bg-white transition">Hide 2F</button>
+        <button type="button" data-fmode="hide1f" class="floor-mode-btn px-2 py-2 text-[11px] font-bold text-stone-700 hover:bg-white transition">Hide 1F</button>
+        <button type="button" data-fmode="all" class="floor-mode-btn px-2 py-2 text-[11px] font-bold text-stone-700 hover:bg-white transition">All</button>
+      </div>
+      <button id="btn-build" type="button" title="Build / Decor Mode (B)" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
+        <span>🏗️</span> <span class="hidden sm:inline">Build / Decor</span> <kbd class="bg-stone-200 px-1.5 py-0.5 rounded text-[10px] font-bold text-stone-700 hidden sm:inline">B</kbd>
+      </button>
+      <button id="btn-profile" type="button" title="Player Profile" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
+        <span id="hud-profile-icon">👨</span> <span id="hud-profile-name" class="hidden sm:inline">Owner</span>
+      </button>
+      <button id="btn-logout" title="Sign Out" class="glass-panel rounded-xl px-3 py-2 text-stone-700 hover:bg-white font-semibold text-xs transition hidden">
+        Sign Out
+      </button>
+      <button id="btn-sound" title="Toggle Sound" class="glass-panel rounded-xl px-3 py-2 text-stone-700 hover:bg-white font-semibold text-sm transition">
+        🔊
+      </button>
+      <button id="btn-music" type="button" title="Toggle Lo-Fi Music" class="glass-panel rounded-xl px-3 py-2 text-stone-700 hover:bg-white font-semibold text-sm transition">
+        🎵
+      </button>
+      <button id="btn-manage" class="btn-primary text-white rounded-xl px-4 py-2 font-bold text-sm flex items-center gap-2">
+        <span>✨</span> <span class="hidden sm:inline">Manage / Upgrade</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Build / Decor Toolbar -->
+  <div id="build-toolbar" class="fixed bottom-4 left-1/2 -translate-x-1/2 glass-panel rounded-2xl p-3 z-20 hidden max-w-[96vw]">
+    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+      <div class="flex gap-1 bg-stone-200/80 p-1 rounded-xl">
+        <button id="tab-build-items" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-stone-900 shadow-sm transition">🛋️ Buy Item</button>
+        <button id="tab-build-walls" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold text-stone-600 transition">🧱 Wall / Design / Color</button>
+      </div>
+      <div class="flex items-center gap-1.5 flex-wrap">
+        <span id="build-floor-badge" class="text-[11px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-1 rounded-lg">Floor: 1F</span>
+        <button id="btn-grid-toggle" type="button" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition">Grid [T]: ON</button>
+        <span id="build-status" class="text-[11px] font-bold text-stone-700 bg-white/80 px-2 py-1 rounded-lg">Drag to move</span>
+        <button id="btn-build-redo" type="button" class="hidden bg-sky-100 hover:bg-sky-200 text-sky-800 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">↺ Redo [R]</button>
+        <button id="btn-build-copy" type="button" class="hidden bg-violet-100 hover:bg-violet-200 text-violet-800 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">⧉ Copy [C]</button>
+        <button id="btn-build-eyedrop" type="button" class="hidden bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">🎨 Copy Color [Ctrl+E]</button>
+        <button id="btn-build-rotate" type="button" class="hidden bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">↻ Rotate</button>
+        <label id="build-color-wrap" class="hidden items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-stone-300 text-[10px] font-bold text-stone-700">
+          Color <input id="build-color-picker" type="color" value="#f4ead5" class="w-5 h-5 border-0 p-0 bg-transparent cursor-pointer" />
+        </label>
+        <button id="btn-build-remove" type="button" class="hidden bg-red-100 hover:bg-red-200 text-red-700 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">🗑 Remove</button>
+        <button id="btn-build-place-e" type="button" title="Place / Confirm Item (E)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition">⬇ Put [E]</button>
+        <button id="btn-build-done" type="button" class="btn-primary text-white text-[11px] font-bold px-3 py-1 rounded-lg">Done</button>
+      </div>
+    </div>
+
+    <!-- Category 1: Buy Item -->
+    <div id="build-panel-items" class="flex flex-wrap items-center justify-center gap-2">
+      <button data-buy="table" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🪑 Table ($40)</button>
+      <button data-buy="chair" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">💺 Chair ($25)</button>
+      <button data-buy="shelf" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🗄️ Extra Shelf ($60)</button>
+      <button data-buy="counter" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🖥️ Cashier Counter ($120)</button>
+      <button data-buy="plant" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🪴 Flower Pot ($20)</button>
+      <button data-buy="lamp" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🛋 Floor Lamp ($35)</button>
+    </div>
+
+    <!-- Category 2: Wall / Design / Color -->
+    <div id="build-panel-walls" class="hidden flex-wrap items-center justify-center gap-2">
+      <button data-buy="wall" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🧱 1×1 Wall ($15)</button>
+      <button data-buy="frame" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🖼️ Frame Art ($25)</button>
+      <button data-buy="window" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🪟 Window ($35)</button>
+      <button data-buy="door" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🚪 Door ($40)</button>
+    </div>
+  </div>
+
+  <!-- Bottom Subtle Controls Hint (Desktop Only) -->
+  <div id="controls-hint" class="fixed bottom-3 left-1/2 -translate-x-1/2 glass-panel rounded-full px-4 py-1.5 text-[11px] font-medium text-stone-600 z-10 hidden items-center gap-3 pointer-events-none">
+    <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">WASD</kbd> Move</span>
+    <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">Click</kbd> Walk To</span>
+    <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">Q / Drag</kbd> Rotate</span>
+    <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">Scroll / ±</kbd> Zoom</span>
+    <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">E</kbd> Put / Drop</span>
+  </div>
+
+  <!-- Mobile Touch Controls (PUBG / MLBB Style — Auto-Hidden on Desktop) -->
+  <div id="mobile-controls" class="fixed bottom-5 left-5 right-5 z-20 hidden items-end justify-between pointer-events-none">
+    <!-- Left: 360° Virtual Joystick -->
+    <div id="joystick-zone" class="pointer-events-auto flex flex-col items-center gap-1">
+      <div id="joystick-base" class="joystick-base">
+        <div id="joystick-knob" class="joystick-knob"></div>
+      </div>
+    </div>
+
+    <!-- Right: Contextual Interaction Buttons -->
+    <div class="pointer-events-auto flex flex-col items-end gap-2">
+      <!-- Contextual row (only visible when relevant) -->
+      <div class="flex items-center gap-2">
+        <button id="m-btn-rotate-item" type="button" class="mobile-action-btn hidden px-3.5 h-11 rounded-full font-extrabold text-xs items-center gap-1">
+          <span>↻</span> Rotate
+        </button>
+        <button id="m-btn-cancel" type="button" class="mobile-action-btn danger hidden px-3.5 h-11 rounded-full font-extrabold text-xs items-center gap-1">
+          <span>✕</span> Cancel
+        </button>
+      </div>
+      <!-- Primary contextual action row -->
+      <div class="flex items-center gap-2">
+        <button id="m-btn-context" type="button" class="mobile-action-btn primary hidden px-4 h-12 rounded-full font-extrabold text-xs items-center gap-1.5">
+          <span id="m-btn-context-icon">✋</span>
+          <span id="m-btn-context-label">Interact</span>
+        </button>
+        <button id="m-btn-build" type="button" class="mobile-action-btn w-12 h-12 rounded-full font-extrabold text-base flex items-center justify-center" title="Build Mode">
+          🏗️
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Right-Side Camera Swipe Hint (Mobile Only, fades out after first swipe) -->
+  <div id="mobile-cam-hint" class="fixed right-5 top-1/2 -translate-y-1/2 z-10 pointer-events-none hidden">
+    <div class="bg-black/25 text-white/90 text-[10px] font-bold px-2.5 py-1 rounded-full backdrop-blur-sm">
+      ⇆ Swipe to look
+    </div>
+  </div>
+
+  <!-- Start Screen Overlay -->
+  <div id="start-screen" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-7 text-center">
+      <div class="inline-flex items-center gap-2 bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full text-xs font-bold mb-3">
+        <span>🛍️</span> 3D Boutique Simulator
+      </div>
+      <h1 class="text-4xl font-extrabold text-stone-900 tracking-tight mb-1">AHZ INDIE GAME</h1>
+      <div class="text-xs font-bold uppercase tracking-widest text-emerald-700 mb-4">Chibi Boutique Edition</div>
+
+      <!-- Auth Card -->
+      <div id="auth-box" class="bg-white/75 rounded-2xl p-4 border border-stone-200/80 mb-4 text-left">
+        <div class="flex gap-1 bg-stone-200/70 p-1 rounded-xl mb-3">
+          <button id="tab-login" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-stone-900 shadow-sm transition">Log In</button>
+          <button id="tab-register" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition">Register</button>
+          <button id="tab-admin" type="button" class="flex-1 py-1.5 rounded-lg text-xs font-bold text-amber-700 transition">Admin</button>
+        </div>
+        <input id="auth-email" type="email" placeholder="Email address" class="w-full mb-2 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <input id="auth-password" type="password" placeholder="Password (min 6 chars)" class="w-full mb-2.5 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        <div id="auth-error" class="text-[11px] font-semibold text-red-600 mb-2 hidden"></div>
+        <button id="btn-auth-submit" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">
+          Log In & Play
+        </button>
+      </div>
+
+      <button id="btn-play" type="button" class="w-full py-2.5 rounded-xl font-bold text-xs text-stone-700 bg-white/80 hover:bg-white border border-stone-300 transition">
+        Play as Guest (No Cloud Save)
+      </button>
+      <div class="mt-3 text-[11px] text-stone-500">
+        Move with <b>WASD / Arrows</b> (Desktop) or <b>Virtual Joystick</b> (Mobile) • Drag/Swipe to rotate camera
+      </div>
+    </div>
+  </div>
+
+  <!-- Player Profile Modal -->
+  <div id="profile-modal" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4 hidden">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-stone-900">Player Profile</h2>
+          <p class="text-xs text-stone-500">Your boutique stats & owner settings.</p>
+        </div>
+        <button id="btn-close-profile" type="button" class="w-8 h-8 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold">✕</button>
+      </div>
+      <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+        <div class="bg-white/80 rounded-2xl p-2.5 border border-stone-200">
+          <div class="text-[10px] uppercase font-bold text-stone-500">Level</div>
+          <div id="prof-level" class="text-lg font-extrabold text-emerald-700">1</div>
+        </div>
+        <div class="bg-white/80 rounded-2xl p-2.5 border border-stone-200">
+          <div class="text-[10px] uppercase font-bold text-stone-500">Money</div>
+          <div id="prof-money" class="text-lg font-extrabold text-emerald-700">$180</div>
+        </div>
+        <div class="bg-white/80 rounded-2xl p-2.5 border border-stone-200">
+          <div class="text-[10px] uppercase font-bold text-stone-500">Locations</div>
+          <div id="prof-locations" class="text-lg font-extrabold text-stone-800">1/10</div>
+        </div>
+      </div>
+      <label class="block text-xs font-bold text-stone-600 mb-1">Owner Name</label>
+      <input id="prof-name-input" type="text" maxlength="20" placeholder="Enter your name" class="w-full mb-3 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <label class="block text-xs font-bold text-stone-600 mb-1">Shop Signboard Name</label>
+      <input id="prof-shop-name-input" type="text" maxlength="22" placeholder="e.g. AHZ INDIE GAME" class="w-full mb-3 px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      <label class="block text-xs font-bold text-stone-600 mb-1">Camera Sensitivity</label>
+      <div class="flex items-center gap-3 mb-3">
+        <input id="prof-cam-sens" type="range" min="0.4" max="2.0" step="0.1" value="1.0" class="flex-1 accent-emerald-600" />
+        <span id="prof-cam-sens-val" class="text-xs font-bold text-stone-700 w-9 text-right">1.0×</span>
+      </div>
+      <label class="block text-xs font-bold text-stone-600 mb-1">Gender</label>
+      <div class="flex gap-2 mb-4">
+        <button id="prof-gender-male" type="button" class="flex-1 py-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-sm font-bold flex items-center justify-center gap-2 transition">👨 Male</button>
+        <button id="prof-gender-female" type="button" class="flex-1 py-2.5 rounded-xl border border-stone-300 bg-white/80 text-stone-600 text-sm font-bold flex items-center justify-center gap-2 transition hover:bg-white">👩 Female</button>
+      </div>
+      <button id="btn-save-profile" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">Save Profile</button>
+    </div>
+  </div>
+
+  <!-- Manage / Upgrade Modal -->
+  <div id="manage-modal" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4 hidden">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-6 py-4 border-b border-stone-200/80">
+        <div>
+          <h2 class="text-xl font-extrabold text-stone-900">Manage & Upgrade Shop</h2>
+          <p class="text-xs text-stone-500">Expand your boutique, hire staff, and boost profits.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="modal-cash" class="text-base font-extrabold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl border border-emerald-200">$180</span>
+          <button id="btn-close-modal" type="button" class="w-9 h-9 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold transition">✕</button>
+        </div>
+      </div>
+      <div id="upgrade-list" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Closing Report Modal -->
+  <div id="daily-report-modal" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4 hidden">
+    <div class="glass-panel rounded-3xl max-w-sm w-full p-6 text-center">
+      <div class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-bold mb-2">
+        <span>🌙</span> Daily Closing Report
+      </div>
+      <h2 id="report-title" class="text-2xl font-extrabold text-stone-900 mb-4">Day 1 Complete</h2>
+      <div class="space-y-2.5 text-left mb-5">
+        <div class="bg-white/85 rounded-2xl p-3.5 border border-stone-200 flex items-center justify-between">
+          <span class="text-xs font-bold text-stone-500 uppercase">Profit Today</span>
+          <span id="report-profit" class="text-lg font-extrabold text-emerald-700">$0</span>
+        </div>
+        <div class="bg-white/85 rounded-2xl p-3.5 border border-stone-200 flex items-center justify-between">
+          <span class="text-xs font-bold text-stone-500 uppercase">Customers Served</span>
+          <span id="report-served" class="text-lg font-extrabold text-stone-800">0</span>
+        </div>
+        <div class="bg-white/85 rounded-2xl p-3.5 border border-stone-200 flex items-center justify-between">
+          <span class="text-xs font-bold text-stone-500 uppercase">Best-Selling Item</span>
+          <span id="report-best" class="text-sm font-extrabold text-violet-700">None yet</span>
+        </div>
+      </div>
+      <button id="btn-next-day" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">
+        Start Next Day
+      </button>
+    </div>
+  </div>
+
+  <!-- Admin Dashboard Modal -->
+  <div id="admin-modal" class="fixed inset-0 flex items-center justify-center z-50 modal-backdrop p-4 hidden">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-6">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <div class="inline-flex items-center gap-1 bg-amber-100 text-amber-800 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase mb-1">🛡️ Admin Mode</div>
+          <h2 class="text-xl font-extrabold text-stone-900">Admin Dashboard</h2>
+        </div>
+        <button id="btn-close-admin" type="button" class="w-8 h-8 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold">✕</button>
+      </div>
+
+      <div class="bg-white/80 rounded-2xl p-4 border border-stone-200 mb-3">
+        <div class="text-xs font-extrabold text-stone-700 mb-2">A. Add Money</div>
+        <div class="flex gap-2 mb-2">
+          <input id="admin-money-input" type="number" min="1" placeholder="Custom amount" class="flex-1 px-3 py-1.5 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <button id="btn-admin-add-custom" type="button" class="btn-primary text-white px-4 py-1.5 rounded-xl text-xs font-bold">Add</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <button data-admin-add="1000" type="button" class="admin-quick-add bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 py-1.5 rounded-xl text-xs font-bold transition">+$1,000</button>
+          <button data-admin-add="10000" type="button" class="admin-quick-add bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 py-1.5 rounded-xl text-xs font-bold transition">+$10,000</button>
+          <button data-admin-add="100000" type="button" class="admin-quick-add bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 py-1.5 rounded-xl text-xs font-bold transition">+$100,000</button>
+        </div>
+      </div>
+
+      <div class="bg-white/80 rounded-2xl p-4 border border-stone-200 mb-3 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-extrabold text-stone-700">B. Infinite Money</div>
+          <div class="text-[11px] text-stone-500">Purchase items & upgrades without losing cash.</div>
+        </div>
+        <button id="btn-admin-infinite" type="button" class="px-4 py-1.5 rounded-xl text-xs font-extrabold bg-stone-200 text-stone-700 transition">OFF</button>
+      </div>
+
+      <div class="bg-white/80 rounded-2xl p-4 border border-stone-200 mb-4 flex items-center justify-between">
+        <div>
+          <div class="text-xs font-extrabold text-stone-700">C. Skip Day</div>
+          <div class="text-[11px] text-stone-500">Finish today & open Daily Closing Report.</div>
+        </div>
+        <button id="btn-admin-skip-day" type="button" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-1.5 rounded-xl text-xs font-extrabold transition">SKIP DAY</button>
+      </div>
+
+      <button id="btn-admin-return" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">Return to Game</button>
+    </div>
+  </div>
+
+  <!-- Shelf Inventory & Product Placement Modal -->
+  <div id="shelf-modal" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4 hidden">
+    <div class="glass-panel rounded-3xl max-w-lg w-full p-6 max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-stone-900">Shelf Product Display</h2>
+          <p class="text-xs text-stone-500">Buy stock & place realistic 3D Hoodies, T-Shirts, and Caps on this shelf.</p>
+        </div>
+        <button id="btn-close-shelf" type="button" class="w-8 h-8 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold">✕</button>
+      </div>
+      <div id="shelf-product-list" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // AHZ INDIE GAME - Clothing Boutique Simulator
+    // Complete Self-Contained Single-File Edition (Three.js r128)
+    // =========================================================================
+
+    const FLOOR2_Y = 4.42;
+
+    // --- Sound System (Web Audio API) ---
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+        } catch (e) {}
+      }
+      playTone(freq, duration = 0.12, type = 'sine', vol = 0.12, slide = 0) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+      pickup() { this.playTone(340, 0.09, 'triangle', 0.12, 160); }
+      restock() { this.playTone(520, 0.1, 'sine', 0.1, 140); }
+      cash() {
+        this.playTone(784, 0.1, 'sine', 0.12);
+        setTimeout(() => this.playTone(1046, 0.22, 'sine', 0.14), 70);
+      }
+      upgrade() {
+        this.playTone(523, 0.1, 'triangle', 0.12);
+        setTimeout(() => this.playTone(659, 0.1, 'triangle', 0.12), 80);
+        setTimeout(() => this.playTone(784, 0.18, 'triangle', 0.14), 160);
+      }
+      door() { this.playTone(660, 0.14, 'sine', 0.06, -40); }
+    }
+    const sfx = new SoundFX();
+
+    // --- Soft Lo-Fi Boutique Music (Web Audio API) ---
+    class LofiMusic {
+      constructor() {
+        this.enabled = true;
+        this.timer = null;
+        this.step = 0;
+        this.chords = [
+          [261.63, 329.63, 392.00, 493.88],
+          [220.00, 261.63, 329.63, 392.00],
+          [174.61, 220.00, 261.63, 349.23],
+          [196.00, 246.94, 293.66, 392.00]
+        ];
+      }
+      start() {
+        if (this.timer) return;
+        this.timer = setInterval(() => {
+          if (!this.enabled || !sfx.ctx || !state.started || state.dayPaused) return;
+          const chord = this.chords[Math.floor(this.step / 4) % this.chords.length];
+          const note = chord[this.step % chord.length];
+          sfx.playTone(note, 0.85, 'sine', 0.025);
+          this.step += 1;
+        }, 550);
+      }
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.enabled) {
+          sfx.init();
+          this.start();
+        }
+        return this.enabled;
+      }
+    }
+    const lofiMusic = new LofiMusic();
+
+    // --- Clothing Categories Definition ---
+    const CATEGORIES = {
+      tshirt: { id: 'tshirt', name: 'T-Shirts', short: 'T-Shirt', icon: '👕', color: 0x3b82f6, boxColor: 0x93c5fd, basePrice: 22, unlocked: true, maxStock: 6 },
+      cap:    { id: 'cap',    name: 'Caps',     short: 'Cap',     icon: '🧢', color: 0xf59e0b, boxColor: 0xfcd34d, basePrice: 18, unlocked: true, maxStock: 6 },
+      hoodie: { id: 'hoodie', name: 'Hoodies',  short: 'Hoodie',  icon: '🧥', color: 0x8b5cf6, boxColor: 0xc4b5fd, basePrice: 42, unlocked: false, maxStock: 6 },
+      jacket: { id: 'jacket', name: 'Jackets',  short: 'Jacket',  icon: '🥼', color: 0xef4444, boxColor: 0xfca5a5, basePrice: 65, unlocked: false, maxStock: 6 },
+      sneaker:{ id: 'sneaker',name: 'Sneakers', short: 'Sneaker', icon: '👟', color: 0x10b981, boxColor: 0x6ee7b7, basePrice: 80, unlocked: false, maxStock: 6 }
+    };
+
+    const DECOR_PRICES = {
+      table: 40,
+      chair: 25,
+      shelf: 60,
+      counter: 120,
+      plant: 20,
+      lamp: 35,
+      wall: 15,
+      frame: 25,
+      window: 35,
+      door: 40
+    };
+
+    const SHELF_PRODUCTS = {
+      hoodie: { id: 'hoodie', name: 'Hoodie', icon: '🧥', color: 0x8b5cf6, cost: 18, price: 42 },
+      tshirt: { id: 'tshirt', name: 'T-Shirt', icon: '👕', color: 0x3b82f6, cost: 10, price: 22 },
+      cap:    { id: 'cap',    name: 'Cap',     icon: '🧢', color: 0xf59e0b, cost: 8,  price: 18 }
+    };
+
+    const VIP_CHANCES = [0.03, 0.05, 0.075, 0.10, 0.12, 0.14];
+    const VIP_UPGRADE_COSTS = [150, 280, 450, 680, 950];
+
+    // --- Global Game State ---
+    const state = {
+      started: false,
+      cash: 180,
+      served: 0,
+      day: 1,
+      dayTimer: 0,
+      dayDuration: 90,
+      priceLevel: 1,
+      marketingLevel: 1,
+      vipLevel: 0,
+      shopSizeLevel: 1,
+      isAdmin: false,
+      infiniteMoney: false,
+      shelfInventory: {
+        hoodie: { stock: 4, price: 42 },
+        tshirt: { stock: 6, price: 22 },
+        cap:    { stock: 6, price: 18 }
+      },
+      floor2Unlocked: false,
+      floor2Built: true,
+      currentFloor: 1,
+      floorViewMode: '1f', // '1f' | '2f' | 'hide2f' | 'hide1f' | 'all'
+      hasCashier: false,
+      hasCashier2F: false,
+      hasRestocker: false,
+      heldItem: null,
+      rating: 3.5,
+      dayPaused: false,
+      dailyProfit: 0,
+      dailyServed: 0,
+      dailySalesByCat: {},
+      playerName: 'Owner',
+      shopName: 'AHZ INDIE GAME',
+      playerGender: 'male',
+      locationsUnlocked: 1,
+      maxLocations: 10,
+      cameraAngle: Math.PI * 0.25,
+      targetCameraAngle: Math.PI * 0.25,
+      cameraPitch: 0.72,
+      targetCameraPitch: 0.72,
+      cameraSensitivity: 1.0,
+      zoom: 22.5,
+      targetZoom: 22.5,
+      buildMode: false,
+      snapToGrid: true,
+      selectedMovable: null,
+      copiedColor: null,
+      spawnTimer: 2.0,
+      playerTarget: null,
+      interactTarget: null,
+      interactProgress: 0,
+      interactLabel: ''
+    };
+
+    // --- Multi-Touch Mobile Control State ---
+    const mobileInput = {
+      joystickActive: false,
+      joystickPointerId: null,
+      joystickX: 0, // -1 to 1
+      joystickY: 0, // -1 to 1 (negative = forward/up)
+      camPointerId: null,
+      camLastX: 0,
+      camLastY: 0,
+      camDragDist: 0,
+      hasSwipedCam: false
+    };
+
+    // --- Three.js Core Variables ---
+    let scene, camera, renderer, raycaster, mouse;
+    let floorMesh, floor2SlabMesh, stockFloorMesh, counterGroup, checkRingMesh, checkLabelSprite, shopSignMesh, buildGrid, selectionHighlight;
+    let floor2Group;
+    let player, playerHeldBox;
+    let outerWallGroup;
+    let racks = [];
+    let stockBoxes = [];
+    let decorations = [];
+    let customers = [];
+    let particles = [];
+    let cashierNPC = null;
+    let cashier2FNPC = null;
+    let restockerNPC = null;
+    let pedestrians = [];
+    let checkoutZone = new THREE.Vector3(-4.8, 0, 2.5);
+    let checkoutFrontQueue = new THREE.Vector3(-4.8, 0, 4.7);
+    let fittingBoothPos = new THREE.Vector3(-6.8, 0, -1.2);
+    let clock = new THREE.Clock();
+
+    let SHOP_W = 18;
+    let SHOP_D = 16;
+    let HALF_W = SHOP_W / 2;
+    let HALF_D = SHOP_D / 2;
+
+    const keys = {};
+    let isDragging = false;
+    let isDraggingBuildItem = false;
+    let lastMouseX = 0;
+    let lastMouseY = 0;
+    let dragDistance = 0;
+
+    function getShopDimensions(level = state.shopSizeLevel) {
+      const extra = Math.max(0, (level || 1) - 1);
+      return { w: 18 + extra * 4, d: 16 + extra * 2 };
+    }
+
+    function getFloorY(floorId) {
+      return floorId === 2 ? FLOOR2_Y : 0;
+    }
+
+    function isFloor1Visible() {
+      return state.floorViewMode !== '2f' && state.floorViewMode !== 'hide1f';
+    }
+
+    function isFloor2Visible() {
+      if (!state.floor2Unlocked || !state.floor2Built) return false;
+      return state.floorViewMode === '2f' || state.floorViewMode === 'hide1f' || state.floorViewMode === 'all';
+    }
+
+    function isTouchDevice() {
+      return ('ontouchstart' in window) || navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
+    }
+
+    function resetJoystick() {
+      mobileInput.joystickActive = false;
+      mobileInput.joystickPointerId = null;
+      mobileInput.joystickX = 0;
+      mobileInput.joystickY = 0;
+      const knob = document.getElementById('joystick-knob');
+      if (knob) {
+        knob.style.transform = 'translate3d(0px, 0px, 0px)';
+        knob.classList.remove('dragging');
+      }
+    }
+
+    function updateMobileControlsVisibility() {
+      const mc = document.getElementById('mobile-controls');
+      const hint = document.getElementById('controls-hint');
+      const camHint = document.getElementById('mobile-cam-hint');
+      const touch = isTouchDevice();
+
+      if (hint) {
+        const showDesktopHint = state.started && !touch && window.innerWidth >= 640;
+        hint.classList.toggle('hidden', !showDesktopHint);
+        hint.classList.toggle('flex', showDesktopHint);
+      }
+
+      if (!mc) return;
+      const shouldShow = state.started && touch;
+      mc.classList.toggle('hidden', !shouldShow);
+      mc.classList.toggle('flex', shouldShow);
+      if (!shouldShow) {
+        resetJoystick();
+      } else {
+        // Position mobile controls slightly higher when build toolbar is open
+        mc.style.bottom = state.buildMode ? '138px' : '20px';
+      }
+      if (camHint) {
+        camHint.classList.toggle('hidden', !(shouldShow && !mobileInput.hasSwipedCam && !state.buildMode));
+      }
+      updateMobileContextButtons();
+    }
+
+    function updateMobileContextButtons() {
+      const ctxBtn = document.getElementById('m-btn-context');
+      const ctxIcon = document.getElementById('m-btn-context-icon');
+      const ctxLabel = document.getElementById('m-btn-context-label');
+      const rotBtn = document.getElementById('m-btn-rotate-item');
+      const cancelBtn = document.getElementById('m-btn-cancel');
+      if (!ctxBtn || !rotBtn || !cancelBtn) return;
+
+      const setFlexHidden = (el, show) => {
+        el.classList.toggle('hidden', !show);
+        el.classList.toggle('flex', show);
+      };
+
+      if (state.buildMode) {
+        if (state.selectedMovable) {
+          ctxIcon.textContent = '✓';
+          ctxLabel.textContent = 'Confirm';
+          setFlexHidden(ctxBtn, true);
+          setFlexHidden(rotBtn, true);
+          setFlexHidden(cancelBtn, true);
+        } else {
+          ctxIcon.textContent = '⬇';
+          ctxLabel.textContent = 'Place';
+          setFlexHidden(ctxBtn, true);
+          setFlexHidden(rotBtn, false);
+          setFlexHidden(cancelBtn, false);
+        }
+        return;
+      }
+
+      // Normal Gameplay contextual buttons
+      setFlexHidden(rotBtn, false);
+      setFlexHidden(cancelBtn, false);
+
+      if (state.heldItem) {
+        ctxIcon.textContent = '⬇';
+        ctxLabel.textContent = 'Drop';
+        setFlexHidden(ctxBtn, true);
+      } else if (state.interactTarget) {
+        ctxIcon.textContent = '✋';
+        ctxLabel.textContent = 'Interact';
+        setFlexHidden(ctxBtn, true);
+      } else {
+        setFlexHidden(ctxBtn, false);
+      }
+    }
+
+    function applyFloorVisibility(mode) {
+      state.floorViewMode = mode || '1f';
+      if (state.floorViewMode === '2f' || state.floorViewMode === 'hide1f') {
+        state.currentFloor = 2;
+      } else {
+        state.currentFloor = 1;
+      }
+
+      const show1 = isFloor1Visible();
+      const show2 = isFloor2Visible();
+
+      if (floorMesh) floorMesh.visible = show1;
+      if (stockFloorMesh) stockFloorMesh.visible = show1;
+      if (outerWallGroup) outerWallGroup.visible = show1;
+      if (counterGroup) counterGroup.visible = show1;
+      if (checkRingMesh) checkRingMesh.visible = show1;
+      if (checkLabelSprite) checkLabelSprite.visible = show1;
+      racks.forEach(r => { if (r.group) r.group.visible = show1 && CATEGORIES[r.id].unlocked; });
+      stockBoxes.forEach(b => { if (b.group) b.group.visible = show1 && CATEGORIES[b.id].unlocked; });
+      if (cashierNPC) cashierNPC.visible = show1;
+      if (restockerNPC) restockerNPC.visible = show1;
+
+      if (floor2Group) floor2Group.visible = show2;
+      if (cashier2FNPC) cashier2FNPC.visible = show2;
+
+      decorations.forEach(d => {
+        if (!d.group) return;
+        d.group.visible = (d.floorId === 2) ? show2 : show1;
+      });
+
+      if (buildGrid) {
+        buildGrid.position.y = state.currentFloor === 2 ? FLOOR2_Y + 0.03 : 0.03;
+        buildGrid.visible = state.buildMode && state.snapToGrid;
+      }
+
+      const badge = document.getElementById('build-floor-badge');
+      if (badge) badge.textContent = `Floor: ${state.currentFloor}F`;
+
+      document.querySelectorAll('.floor-mode-btn').forEach(btn => {
+        const active = btn.dataset.fmode === state.floorViewMode;
+        btn.className = active
+          ? 'floor-mode-btn px-2 py-2 text-[11px] font-extrabold bg-emerald-600 text-white transition'
+          : 'floor-mode-btn px-2 py-2 text-[11px] font-bold text-stone-700 hover:bg-white transition';
+      });
+
+      state.selectedMovable = null;
+      updateSelectionHighlight();
+      updateMobileContextButtons();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function toggleFloor2Built() {
+      if (!state.floor2Unlocked) return;
+      state.floor2Built = !state.floor2Built;
+      if (!state.floor2Built) {
+        if (state.currentFloor === 2) state.currentFloor = 1;
+        state.floorViewMode = '1f';
+        showFloatingText(player.position, '2nd Floor Removed (Saved)', '#d97706');
+      } else {
+        state.floorViewMode = '2f';
+        showFloatingText(player.position, '2nd Floor Rebuilt!', '#059669');
+      }
+      rebuildFloor2();
+      applyFloorVisibility(state.floorViewMode);
+      sfx.upgrade();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function createWoodTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#c8a27c';
+      ctx.fillRect(0, 0, 512, 512);
+      const plankH = 32;
+      for (let y = 0; y < 512; y += plankH) {
+        const shade = (Math.random() - 0.5) * 18;
+        ctx.fillStyle = `rgb(${200 + shade}, ${160 + shade}, ${120 + shade})`;
+        ctx.fillRect(0, y, 512, plankH - 1);
+        ctx.strokeStyle = 'rgba(110, 75, 45, 0.22)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+        const splitX = ((y * 13) % 420) + 40;
+        ctx.beginPath(); ctx.moveTo(splitX, y); ctx.lineTo(splitX, y + plankH); ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(3, 3);
+      return tex;
+    }
+
+    function createTileTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d6d3d1';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.fillStyle = '#e7e5e4';
+      ctx.fillRect(2, 2, 124, 124);
+      ctx.fillRect(130, 130, 124, 124);
+      ctx.fillStyle = '#dedbd8';
+      ctx.fillRect(130, 2, 124, 124);
+      ctx.fillRect(2, 130, 124, 124);
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(6, 2);
+      return tex;
+    }
+
+    function createSignTexture(text, bg = '#2d6a4f', fg = '#ffffff') {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 128;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, 512, 128);
+      ctx.strokeStyle = 'rgba(255,255,255,0.4)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(8, 8, 496, 112);
+      ctx.fillStyle = fg;
+      const fontSize = text.length > 16 ? 38 : 48;
+      ctx.font = `bold ${fontSize}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 66);
+      return new THREE.CanvasTexture(c);
+    }
+
+    function updateShopSignTexture(newName) {
+      if (!shopSignMesh || !shopSignMesh.material) return;
+      const tex = createSignTexture(newName || 'AHZ INDIE GAME', '#2d6a4f', '#ffffff');
+      if (shopSignMesh.material.map) shopSignMesh.material.map.dispose();
+      shopSignMesh.material.map = tex;
+      shopSignMesh.material.needsUpdate = true;
+    }
+
+    function createLabelSprite(text, bgColor = '#1f2937') {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 64;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = bgColor;
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 240, 48, 24);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 26px Inter, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 33);
+      const tex = new THREE.CanvasTexture(c);
+      const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      const sprite = new THREE.Sprite(mat);
+      sprite.scale.set(2.0, 0.5, 1);
+      return sprite;
+    }
+
+    function createChibiFace(group, eyeColor = 0x4b2e1f, blushColor = 0xff9eb5) {
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xfde2cf, roughness: 0.42, metalness: 0.02 });
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 20), skinMat);
+      head.scale.set(1.06, 0.94, 0.98);
+      head.position.set(0, 1.38, 0);
+      head.castShadow = true;
+      group.add(head);
+
+      const earGeo = new THREE.SphereGeometry(0.085, 12, 12);
+      const earL = new THREE.Mesh(earGeo, skinMat);
+      earL.position.set(-0.43, 1.36, -0.02);
+      const earR = new THREE.Mesh(earGeo, skinMat);
+      earR.position.set(0.43, 1.36, -0.02);
+      group.add(earL, earR);
+
+      const eyeMat = new THREE.MeshStandardMaterial({ color: eyeColor, roughness: 0.08, metalness: 0.15 });
+      const catchMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      [-0.165, 0.165].forEach(ex => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), eyeMat);
+        eye.scale.set(0.85, 1.15, 0.5);
+        eye.position.set(ex, 1.36, 0.36);
+        const catchBig = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), catchMat);
+        catchBig.position.set(ex + 0.025, 1.41, 0.405);
+        const catchSmall = new THREE.Mesh(new THREE.SphereGeometry(0.016, 8, 8), catchMat);
+        catchSmall.position.set(ex - 0.022, 1.32, 0.405);
+        group.add(eye, catchBig, catchSmall);
+      });
+
+      const blushMat = new THREE.MeshBasicMaterial({ color: blushColor, transparent: true, opacity: 0.58 });
+      [-0.25, 0.25].forEach(bx => {
+        const blush = new THREE.Mesh(new THREE.SphereGeometry(0.075, 12, 10), blushMat);
+        blush.scale.set(1.2, 0.65, 0.35);
+        blush.position.set(bx, 1.25, 0.35);
+        group.add(blush);
+      });
+    }
+
+    function createShoppingBagMesh(bagColor = 0xfbcfe8, ribbonColor = 0xf472b6) {
+      const g = new THREE.Group();
+      const bag = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.34, 0.14),
+        new THREE.MeshStandardMaterial({ color: bagColor, roughness: 0.6 })
+      );
+      bag.castShadow = true;
+      const handleMat = new THREE.MeshStandardMaterial({ color: ribbonColor, roughness: 0.5 });
+      const handle = new THREE.Mesh(new THREE.TorusGeometry(0.09, 0.018, 8, 12, Math.PI), handleMat);
+      handle.position.y = 0.17;
+      g.add(bag, handle);
+      return g;
+    }
+
+    function createCharacter(shirtColor = 0xf5f0e6, hairColor = 0x3b2618, pantsColor = 0x6b4c35, skinColor = 0xfde2cf, variant = 'owner') {
+      const group = new THREE.Group();
+      const bodyPivot = new THREE.Group();
+      group.add(bodyPivot);
+
+      const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.72 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.65 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: hairColor, roughness: 0.5 });
+
+      const legGeo = new THREE.BoxGeometry(0.18, 0.36, 0.18);
+      const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+      leftLeg.position.set(-0.13, 0.18, 0);
+      leftLeg.castShadow = true;
+      const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+      rightLeg.position.set(0.13, 0.18, 0);
+      rightLeg.castShadow = true;
+      bodyPivot.add(leftLeg, rightLeg);
+
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.56, 0.32), shirtMat);
+      torso.position.set(0, 0.64, 0);
+      torso.castShadow = true;
+      bodyPivot.add(torso);
+
+      if (variant === 'owner') {
+        const apron = new THREE.Mesh(
+          new THREE.BoxGeometry(0.42, 0.48, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.65 })
+        );
+        apron.position.set(0, 0.58, 0.01);
+        bodyPivot.add(apron);
+      }
+
+      const armGeo = new THREE.BoxGeometry(0.15, 0.42, 0.15);
+      const leftArm = new THREE.Mesh(armGeo, shirtMat);
+      leftArm.position.set(-0.33, 0.64, 0);
+      leftArm.castShadow = true;
+      const rightArm = new THREE.Mesh(armGeo, shirtMat);
+      rightArm.position.set(0.33, 0.64, 0);
+      rightArm.castShadow = true;
+      bodyPivot.add(leftArm, rightArm);
+
+      createChibiFace(bodyPivot);
+
+      const hair = new THREE.Mesh(new THREE.SphereGeometry(0.44, 18, 16, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+      hair.scale.set(1.08, 0.98, 1.02);
+      hair.position.set(0, 1.44, -0.04);
+      hair.castShadow = true;
+      bodyPivot.add(hair);
+
+      if (variant === 'female') {
+        const beret = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.34, 0.38, 0.12, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf4ece1, roughness: 0.7 })
+        );
+        beret.position.set(0.06, 1.78, -0.04);
+        beret.rotation.z = -0.18;
+        bodyPivot.add(beret);
+      } else if (variant === 'streetwear') {
+        const shades = new THREE.Mesh(
+          new THREE.BoxGeometry(0.56, 0.14, 0.14),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.2, metalness: 0.4 })
+        );
+        shades.position.set(0, 1.62, 0.34);
+        bodyPivot.add(shades);
+      }
+
+      group.userData = { leftLeg, rightLeg, leftArm, rightArm, body: bodyPivot, walkPhase: 0, idlePhase: Math.random() * Math.PI * 2, vel: new THREE.Vector3(), speed: 0 };
+      return group;
+    }
+
+    function addEdgeLines(mesh, color = 0x3a2e28, opacity = 0.42) {
+      const edges = new THREE.EdgesGeometry(mesh.geometry, 28);
+      const line = new THREE.LineSegments(
+        edges,
+        new THREE.LineBasicMaterial({ color, transparent: true, opacity })
+      );
+      mesh.add(line);
+      return line;
+    }
+
+    function createAwningTexture(colorA = '#2d6a4f', colorB = '#faf3e8') {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 128;
+      const ctx = c.getContext('2d');
+      const stripeW = 32;
+      for (let x = 0; x < 256; x += stripeW) {
+        ctx.fillStyle = (Math.floor(x / stripeW) % 2 === 0) ? colorA : colorB;
+        ctx.fillRect(x, 0, stripeW, 128);
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 1);
+      return tex;
+    }
+
+    function createStreetBuilding(x, z, w, h, d, bodyColor, trimColor, awningA, awningB, rotY = 0) {
+      const g = new THREE.Group();
+      const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.85 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: trimColor, roughness: 0.72 });
+      const winGlassMat = new THREE.MeshStandardMaterial({ color: 0xbfe3f5, roughness: 0.15, metalness: 0.25 });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bodyMat);
+      body.position.y = h / 2;
+      body.castShadow = true;
+      body.receiveShadow = true;
+      addEdgeLines(body, 0x3a2e28, 0.38);
+      g.add(body);
+
+      const cornice = new THREE.Mesh(new THREE.BoxGeometry(w + 0.36, 0.36, d + 0.36), trimMat);
+      cornice.position.y = h + 0.12;
+      cornice.castShadow = true;
+      addEdgeLines(cornice, 0x3a2e28, 0.45);
+      g.add(cornice);
+
+      const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.22, d + 0.16), trimMat);
+      band.position.y = 3.2;
+      addEdgeLines(band, 0x3a2e28, 0.35);
+      g.add(band);
+
+      [-w / 2 + 0.22, w / 2 - 0.22].forEach(px => {
+        const pilaster = new THREE.Mesh(new THREE.BoxGeometry(0.36, h, 0.2), trimMat);
+        pilaster.position.set(px, h / 2, d / 2 + 0.08);
+        addEdgeLines(pilaster, 0x3a2e28, 0.35);
+        g.add(pilaster);
+      });
+
+      const cols = Math.max(2, Math.floor(w / 2.6));
+      for (let i = 0; i < cols; i++) {
+        const wx = -((cols - 1) * 2.1) / 2 + i * 2.1;
+        const winFrame = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.55, 0.12), trimMat);
+        winFrame.position.set(wx, 5.1, d / 2 + 0.06);
+        addEdgeLines(winFrame, 0x2c221e, 0.5);
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.32, 0.14), winGlassMat);
+        glass.position.set(wx, 5.1, d / 2 + 0.065);
+        const mullionV = new THREE.Mesh(new THREE.BoxGeometry(0.07, 1.34, 0.16), trimMat);
+        mullionV.position.set(wx, 5.1, d / 2 + 0.07);
+        const mullionH = new THREE.Mesh(new THREE.BoxGeometry(1.04, 0.07, 0.16), trimMat);
+        mullionH.position.set(wx, 5.1, d / 2 + 0.07);
+        g.add(winFrame, glass, mullionV, mullionH);
+      }
+
+      const shopWin = new THREE.Mesh(new THREE.BoxGeometry(w * 0.62, 2.0, 0.12), winGlassMat);
+      shopWin.position.set(0, 1.35, d / 2 + 0.05);
+      addEdgeLines(shopWin, 0x2c221e, 0.55);
+      g.add(shopWin);
+
+      const awning = new THREE.Mesh(
+        new THREE.BoxGeometry(w * 0.88, 0.18, 1.35),
+        new THREE.MeshStandardMaterial({ map: createAwningTexture(awningA, awningB), roughness: 0.78 })
+      );
+      awning.position.set(0, 2.75, d / 2 + 0.55);
+      awning.rotation.x = 0.28;
+      awning.castShadow = true;
+      addEdgeLines(awning, 0x2c221e, 0.35);
+      g.add(awning);
+
+      g.position.set(x, 0, z);
+      g.rotation.y = rotY;
+      scene.add(g);
+    }
+
+    function syncCheckoutPositions() {
+      if (!counterGroup) return;
+      checkoutZone.set(counterGroup.position.x, 0, counterGroup.position.z - 1.1);
+      checkoutFrontQueue.set(counterGroup.position.x, 0, counterGroup.position.z + 1.1);
+      if (checkRingMesh) checkRingMesh.position.set(checkoutZone.x, 0.03, checkoutZone.z);
+      if (checkLabelSprite) checkLabelSprite.position.set(counterGroup.position.x, 2.35, counterGroup.position.z);
+    }
+
+    function spawnDecoration(type, x = 0, z = 0, rotY = 0, colorHex = '#f4ead5', floorId = state.currentFloor || 1, displayedProducts = []) {
+      const g = new THREE.Group();
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0xb07d4f, roughness: 0.65 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.3 });
+
+      if (type === 'table') {
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.0), woodMat);
+        top.position.y = 0.75; top.castShadow = true; top.receiveShadow = true;
+        addEdgeLines(top, 0x3a2e28, 0.35);
+        g.add(top);
+        [[-0.6, -0.35], [0.6, -0.35], [-0.6, 0.35], [0.6, 0.35]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.75, 0.1), darkMat);
+          leg.position.set(lx, 0.375, lz); leg.castShadow = true;
+          g.add(leg);
+        });
+      } else if (type === 'chair') {
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.1, 0.65), woodMat);
+        seat.position.y = 0.45; seat.castShadow = true;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.5, 0.1), woodMat);
+        back.position.set(0, 0.72, -0.28); back.castShadow = true;
+        g.add(seat, back);
+        [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.08), darkMat);
+          leg.position.set(lx, 0.225, lz);
+          g.add(leg);
+        });
+        g.userData.occupied = false;
+      } else if (type === 'shelf') {
+        const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.55), darkMat);
+        leftPost.position.set(-0.95, 0.95, 0); leftPost.castShadow = true;
+        const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.55), darkMat);
+        rightPost.position.set(0.95, 0.95, 0); rightPost.castShadow = true;
+        g.add(leftPost, rightPost);
+        [0.35, 0.95, 1.55].forEach(sy => {
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.1, 0.62), woodMat);
+          plank.position.set(0, sy, 0); plank.castShadow = true; plank.receiveShadow = true;
+          addEdgeLines(plank, 0x3a2e28, 0.35);
+          g.add(plank);
+        });
+        g.userData.displayedProducts = Array.isArray(displayedProducts) ? [...displayedProducts] : [];
+        g.userData.productGroup = new THREE.Group();
+        g.add(g.userData.productGroup);
+      } else if (type === 'counter') {
+        const base = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 1.05, 1.05),
+          new THREE.MeshStandardMaterial({ color: colorHex || '#f8fafc', roughness: 0.45 })
+        );
+        base.position.y = 0.525; base.castShadow = true; base.receiveShadow = true;
+        addEdgeLines(base, 0x3a2e28, 0.35);
+        const top = new THREE.Mesh(
+          new THREE.BoxGeometry(3.35, 0.12, 1.18),
+          new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.55 })
+        );
+        top.position.y = 1.11; top.castShadow = true;
+        const posScreen = new THREE.Mesh(
+          new THREE.BoxGeometry(0.55, 0.36, 0.08),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0f766e, emissiveIntensity: 0.35 })
+        );
+        posScreen.position.set(0.6, 1.38, 0); posScreen.rotation.y = -0.35;
+        g.add(base, top, posScreen);
+        g.userData.colorTarget = base;
+      } else if (type === 'plant') {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.26, 0.5, 14), new THREE.MeshStandardMaterial({ color: 0xd97757, roughness: 0.8 }));
+        pot.position.y = 0.25; pot.castShadow = true;
+        const f1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.42, 0), new THREE.MeshStandardMaterial({ color: 0x3a7d44, roughness: 0.7 }));
+        f1.position.y = 0.85; f1.castShadow = true;
+        const f2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28, 0), new THREE.MeshStandardMaterial({ color: 0x52b788 }));
+        f2.position.set(0.2, 1.15, 0.1);
+        g.add(pot, f1, f2);
+      } else if (type === 'lamp') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.1, 14), darkMat);
+        base.position.y = 0.05;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.85, 10), darkMat);
+        pole.position.y = 0.95; pole.castShadow = true;
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.42, 14, 1, true), new THREE.MeshStandardMaterial({ color: 0xfef3c7, side: THREE.DoubleSide, emissive: 0xfde68a, emissiveIntensity: 0.25 }));
+        shade.position.y = 1.9;
+        g.add(base, pole, shade);
+      } else if (type === 'wall') {
+        const wallMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.0, 3.0, 1.0),
+          new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.85 })
+        );
+        wallMesh.position.y = 1.5;
+        wallMesh.castShadow = true;
+        wallMesh.receiveShadow = true;
+        addEdgeLines(wallMesh, 0x4a3f35, 0.35);
+        g.add(wallMesh);
+        g.userData.colorTarget = wallMesh;
+      } else if (type === 'frame') {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.2, 1.0, 0.1), woodMat);
+        frame.position.y = 1.75; frame.castShadow = true;
+        const art = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.75), new THREE.MeshStandardMaterial({ color: colorHex || '#60a5fa', roughness: 0.5 }));
+        art.position.set(0, 1.75, 0.06);
+        g.add(frame, art);
+        g.userData.colorTarget = art;
+      } else if (type === 'window') {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.5, 0.16), woodMat);
+        frame.position.y = 1.65;
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(1.36, 1.26, 0.18), new THREE.MeshStandardMaterial({ color: 0xbfe3f5, transparent: true, opacity: 0.55, roughness: 0.1 }));
+        glass.position.y = 1.65;
+        g.add(frame, glass);
+        g.userData.colorTarget = frame;
+      } else if (type === 'door') {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.3, 0.18), darkMat);
+        frame.position.y = 1.15;
+        const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.15, 0.2), new THREE.MeshStandardMaterial({ color: colorHex || '#92400e', roughness: 0.6 }));
+        doorLeaf.position.y = 1.08; doorLeaf.castShadow = true;
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7 }));
+        knob.position.set(0.32, 1.05, 0.12);
+        g.add(frame, doorLeaf, knob);
+        g.userData.colorTarget = doorLeaf;
+      }
+
+      const fy = getFloorY(floorId);
+      g.position.set(x, fy, z);
+      g.rotation.y = rotY;
+      g.userData.origPos = new THREE.Vector3(x, fy, z);
+      g.userData.origRotY = rotY;
+      g.userData.floorId = floorId;
+      g.visible = (floorId === 2) ? isFloor2Visible() : isFloor1Visible();
+      scene.add(g);
+      const item = { type, floorId, group: g, color: colorHex, displayedProducts: Array.isArray(displayedProducts) ? [...displayedProducts] : [] };
+      if (type === 'shelf') rebuildShelfVisuals(item);
+      decorations.push(item);
+      return item;
+    }
+
+    function buildEnvironment() {
+      const extGround = new THREE.Mesh(
+        new THREE.PlaneGeometry(120, 120),
+        new THREE.MeshStandardMaterial({ color: 0xe6dfd3, roughness: 0.96 })
+      );
+      extGround.rotation.x = -Math.PI / 2;
+      extGround.position.y = -0.08;
+      extGround.receiveShadow = true;
+      scene.add(extGround);
+
+      const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xd9d2c7, roughness: 0.9 });
+      const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(58, 0.12, 5.2), sidewalkMat);
+      sidewalk.position.set(0, -0.05, HALF_D + 2.6);
+      sidewalk.receiveShadow = true;
+      addEdgeLines(sidewalk, 0x6b6259, 0.28);
+      scene.add(sidewalk);
+
+      const curb = new THREE.Mesh(
+        new THREE.BoxGeometry(58, 0.18, 0.35),
+        new THREE.MeshStandardMaterial({ color: 0xc2b9ac, roughness: 0.85 })
+      );
+      curb.position.set(0, -0.02, HALF_D + 5.2);
+      addEdgeLines(curb, 0x5c534a, 0.35);
+      scene.add(curb);
+
+      const road = new THREE.Mesh(
+        new THREE.BoxGeometry(70, 0.08, 7.2),
+        new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.92 })
+      );
+      road.position.set(0, -0.08, HALF_D + 8.9);
+      road.receiveShadow = true;
+      scene.add(road);
+
+      const dashMat = new THREE.MeshBasicMaterial({ color: 0xf8fafc });
+      for (let dx = -28; dx <= 28; dx += 4.2) {
+        const dash = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 0.22), dashMat);
+        dash.rotation.x = -Math.PI / 2;
+        dash.position.set(dx, -0.03, HALF_D + 8.9);
+        scene.add(dash);
+      }
+
+      const oppSidewalk = new THREE.Mesh(new THREE.BoxGeometry(58, 0.12, 4.0), sidewalkMat);
+      oppSidewalk.position.set(0, -0.05, HALF_D + 14.5);
+      oppSidewalk.receiveShadow = true;
+      addEdgeLines(oppSidewalk, 0x6b6259, 0.25);
+      scene.add(oppSidewalk);
+
+      createStreetBuilding(-14.2, -0.5, 9.2, 7.4, 15.6, 0xd47a5e, 0xf3e5d0, '#9a3412', '#fef3c7');
+      createStreetBuilding(14.2, -0.5, 9.2, 6.8, 15.6, 0xe9d8a6, 0x5c4738, '#b45309', '#faf3e8');
+      createStreetBuilding(-24.2, -0.8, 9.6, 8.1, 15.0, 0x8eaeb8, 0xf5efe6, '#1d4ed8', '#eff6ff');
+      createStreetBuilding(24.2, -0.8, 9.6, 7.6, 15.0, 0xa3b18a, 0xf5efe6, '#2d6a4f', '#faf3e8');
+
+      createStreetBuilding(-13.5, HALF_D + 20.5, 10.2, 7.8, 7.5, 0xa3b18a, 0x4b3b30, '#3a5a40', '#fefae0', Math.PI);
+      createStreetBuilding(-1.5, HALF_D + 20.5, 11.4, 8.4, 7.5, 0xd98a6c, 0x4b3b30, '#9a3412', '#fff7ed', Math.PI);
+      createStreetBuilding(11.0, HALF_D + 20.5, 10.8, 7.2, 7.5, 0x8eaeb8, 0xf5efe6, '#334155', '#e2e8f0', Math.PI);
+
+      const createStreetLamp = (lx, lz) => {
+        const lg = new THREE.Group();
+        const poleMat = new THREE.MeshStandardMaterial({ color: 0x2f3640, metalness: 0.6, roughness: 0.35 });
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 0.45, 10), poleMat);
+        base.position.y = 0.225;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.11, 4.2, 10), poleMat);
+        pole.position.y = 2.3;
+        pole.castShadow = true;
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }));
+        globe.position.y = 4.55;
+        const cap = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.22, 10), poleMat);
+        cap.position.y = 4.82;
+        lg.add(base, pole, globe, cap);
+        lg.position.set(lx, 0, lz);
+        scene.add(lg);
+      };
+      createStreetLamp(-7.6, HALF_D + 4.4);
+      createStreetLamp(7.6, HALF_D + 4.4);
+      createStreetLamp(-18.5, HALF_D + 4.4);
+      createStreetLamp(18.5, HALF_D + 4.4);
+
+      const bench = new THREE.Group();
+      const bWood = new THREE.MeshStandardMaterial({ color: 0xb07d4f, roughness: 0.75 });
+      const bIron = new THREE.MeshStandardMaterial({ color: 0x2d3748, metalness: 0.5, roughness: 0.4 });
+      const seat = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.12, 0.65), bWood);
+      seat.position.y = 0.5; seat.castShadow = true; addEdgeLines(seat, 0x3a2e28, 0.4);
+      const back = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.55, 0.1), bWood);
+      back.position.set(0, 0.85, -0.26); back.rotation.x = -0.15; addEdgeLines(back, 0x3a2e28, 0.4);
+      [-0.85, 0.85].forEach(bx => {
+        const leg = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.5, 0.6), bIron);
+        leg.position.set(bx, 0.25, 0);
+        bench.add(leg);
+      });
+      bench.add(seat, back);
+      bench.position.set(5.4, 0, HALF_D + 3.8);
+      scene.add(bench);
+
+      floorMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(SHOP_W, SHOP_D),
+        new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.65, metalness: 0.05 })
+      );
+      floorMesh.rotation.x = -Math.PI / 2;
+      floorMesh.receiveShadow = true;
+      scene.add(floorMesh);
+
+      buildGrid = new THREE.GridHelper(Math.max(SHOP_W, SHOP_D), Math.max(SHOP_W, SHOP_D), 0x10b981, 0x475569);
+      buildGrid.position.y = 0.03;
+      buildGrid.visible = false;
+      scene.add(buildGrid);
+
+      stockFloorMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(SHOP_W, 4),
+        new THREE.MeshStandardMaterial({ map: createTileTexture(), roughness: 0.85 })
+      );
+      stockFloorMesh.rotation.x = -Math.PI / 2;
+      stockFloorMesh.position.set(0, 0.01, -HALF_D + 2);
+      stockFloorMesh.receiveShadow = true;
+      scene.add(stockFloorMesh);
+
+      const rug = new THREE.Mesh(
+        new THREE.BoxGeometry(6.5, 0.03, 5.2),
+        new THREE.MeshStandardMaterial({ color: 0xf4ece1, roughness: 0.95 })
+      );
+      rug.position.set(1.8, 0.015, 0.9);
+      rug.receiveShadow = true;
+      scene.add(rug);
+
+      outerWallGroup = new THREE.Group();
+      scene.add(outerWallGroup);
+      rebuildOuterWalls();
+
+      floor2Group = new THREE.Group();
+      floor2Group.visible = false;
+      scene.add(floor2Group);
+      rebuildFloor2();
+
+      const glassMat = new THREE.MeshStandardMaterial({
+        color: 0xcbe8f6, transparent: true, opacity: 0.22, roughness: 0.1, metalness: 0.2
+      });
+      const glassLeft = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.6, 0.12), glassMat);
+      glassLeft.position.set(-5.6, 1.3, HALF_D);
+      const glassRight = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.6, 0.12), glassMat);
+      glassRight.position.set(5.6, 1.3, HALF_D);
+      scene.add(glassLeft, glassRight);
+
+      const mainAwning = new THREE.Mesh(
+        new THREE.BoxGeometry(SHOP_W - 0.8, 0.2, 1.85),
+        new THREE.MeshStandardMaterial({ map: createAwningTexture('#2d6a4f', '#faf3e8'), roughness: 0.75 })
+      );
+      mainAwning.position.set(0, 2.85, HALF_D + 0.9);
+      mainAwning.rotation.x = 0.26;
+      mainAwning.castShadow = true;
+      addEdgeLines(mainAwning, 0x2c221e, 0.4);
+      scene.add(mainAwning);
+
+      shopSignMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(6.8, 0.95, 0.26),
+        new THREE.MeshStandardMaterial({
+          map: createSignTexture(state.shopName || 'AHZ INDIE GAME', '#2d6a4f', '#ffffff'),
+          emissive: 0x1b4332,
+          emissiveIntensity: 0.45
+        })
+      );
+      shopSignMesh.position.set(0, 3.65, HALF_D + 0.08);
+      addEdgeLines(shopSignMesh, 0x1b4332, 0.55);
+      scene.add(shopSignMesh);
+
+      counterGroup = new THREE.Group();
+      const counterBase = new THREE.Mesh(
+        new THREE.BoxGeometry(3.6, 1.05, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 })
+      );
+      counterBase.position.y = 0.525;
+      counterBase.castShadow = true;
+      counterBase.receiveShadow = true;
+      addEdgeLines(counterBase, 0x3a2e28, 0.35);
+
+      const counterTop = new THREE.Mesh(
+        new THREE.BoxGeometry(3.75, 0.12, 1.25),
+        new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.55 })
+      );
+      counterTop.position.y = 1.11;
+      counterTop.castShadow = true;
+
+      const posScreen = new THREE.Mesh(
+        new THREE.BoxGeometry(0.55, 0.36, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0f766e, emissiveIntensity: 0.35 })
+      );
+      posScreen.position.set(0.7, 1.38, 0);
+      posScreen.rotation.y = -0.35;
+
+      counterGroup.add(counterBase, counterTop, posScreen);
+      counterGroup.position.set(-4.8, 0, 3.6);
+      scene.add(counterGroup);
+
+      checkRingMesh = new THREE.Mesh(
+        new THREE.RingGeometry(0.85, 1.05, 32),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+      );
+      checkRingMesh.rotation.x = -Math.PI / 2;
+      scene.add(checkRingMesh);
+
+      checkLabelSprite = createLabelSprite('CHECKOUT', '#2d6a4f');
+      scene.add(checkLabelSprite);
+      syncCheckoutPositions();
+    }
+
+    function rebuildOuterWalls() {
+      if (!outerWallGroup) return;
+      while (outerWallGroup.children.length > 0) outerWallGroup.remove(outerWallGroup.children[0]);
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf0e4cd, roughness: 0.88 });
+      const sageMat = new THREE.MeshStandardMaterial({ color: 0xb2c8ad, roughness: 0.86 });
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W + 0.4, 4.2, 0.4), wallMat);
+      backWall.position.set(0, 2.1, -HALF_D - 0.2);
+      backWall.receiveShadow = true;
+      addEdgeLines(backWall, 0x3a2e28, 0.32);
+
+      const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, SHOP_D + 0.4), sageMat);
+      leftWall.position.set(-HALF_W - 0.2, 2.1, 0);
+      leftWall.receiveShadow = true;
+      addEdgeLines(leftWall, 0x3a2e28, 0.32);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, SHOP_D + 0.4), wallMat);
+      rightWall.position.set(HALF_W + 0.2, 0.9, 0);
+      rightWall.receiveShadow = true;
+      addEdgeLines(rightWall, 0x3a2e28, 0.32);
+
+      outerWallGroup.add(backWall, leftWall, rightWall);
+    }
+
+    function rebuildFloor2() {
+      if (!floor2Group) return;
+      while (floor2Group.children.length > 0) floor2Group.remove(floor2Group.children[0]);
+      floor2SlabMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(SHOP_W, 0.24, SHOP_D),
+        new THREE.MeshStandardMaterial({ map: createWoodTexture(), roughness: 0.72 })
+      );
+      floor2SlabMesh.position.set(0, 4.3, 0);
+      floor2SlabMesh.receiveShadow = true;
+      floor2SlabMesh.castShadow = true;
+      floor2Group.add(floor2SlabMesh);
+
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4ede0, roughness: 0.88 });
+      const b2 = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W + 0.3, 2.6, 0.3), wallMat);
+      b2.position.set(0, FLOOR2_Y + 1.3, -HALF_D - 0.15);
+      addEdgeLines(b2, 0x3a2e28, 0.28);
+      const l2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.6, SHOP_D + 0.3), wallMat);
+      l2.position.set(-HALF_W - 0.15, FLOOR2_Y + 1.3, 0);
+      addEdgeLines(l2, 0x3a2e28, 0.28);
+      floor2Group.add(b2, l2);
+
+      const fs = document.getElementById('floor-switcher');
+      if (fs) {
+        const showSwitcher = Boolean(state.floor2Unlocked && state.floor2Built);
+        fs.classList.toggle('hidden', !showSwitcher);
+        fs.classList.toggle('flex', showSwitcher);
+      }
+      applyFloorVisibility(state.floorViewMode || '1f');
+    }
+
+    function createShelfProduct3D(prodId) {
+      const spec = SHELF_PRODUCTS[prodId];
+      const g = new THREE.Group();
+      const mat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.62 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.7 });
+
+      if (prodId === 'cap') {
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), mat);
+        dome.position.y = 0.01; dome.castShadow = true;
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.03, 12, 1, false, -Math.PI * 0.35, Math.PI * 0.7), mat);
+        brim.position.set(0, 0.015, 0.13); brim.scale.set(1.05, 1, 0.9);
+        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), darkMat);
+        btn.position.y = 0.175;
+        g.add(dome, brim, btn);
+      } else if (prodId === 'hoodie') {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.32), mat);
+        body.position.y = 0.07; body.castShadow = true;
+        const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.08, 10), mat);
+        hood.position.set(0, 0.16, -0.06); hood.scale.set(1.2, 0.8, 1.0);
+        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.12), mat);
+        pocket.position.set(0, 0.145, 0.08);
+        g.add(body, hood, pocket);
+      } else {
+        const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.10, 0.30), mat);
+        body.position.y = 0.05; body.castShadow = true;
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.018, 8, 12), darkMat);
+        collar.rotation.x = Math.PI / 2;
+        collar.position.set(0, 0.105, -0.05);
+        g.add(body, collar);
+      }
+      return g;
+    }
+
+    function rebuildShelfVisuals(decorItem) {
+      if (!decorItem || decorItem.type !== 'shelf' || !decorItem.group) return;
+      const pg = decorItem.group.userData.productGroup;
+      if (!pg) return;
+      while (pg.children.length > 0) pg.remove(pg.children[0]);
+      const items = decorItem.displayedProducts || [];
+      decorItem.group.userData.displayedProducts = items;
+      const shelfYs = [0.40, 1.00, 1.60];
+      const slotXs = [-0.62, 0, 0.62];
+      items.slice(0, 9).forEach((prodId, idx) => {
+        const row = Math.floor(idx / 3);
+        const col = idx % 3;
+        const mesh = createShelfProduct3D(prodId);
+        mesh.position.set(slotXs[col], shelfYs[row], 0);
+        pg.add(mesh);
+      });
+    }
+
+    let activeShelfDecor = null;
+    function openShelfModal(decorItem) {
+      activeShelfDecor = decorItem;
+      renderShelfModal();
+      document.getElementById('shelf-modal').classList.remove('hidden');
+    }
+
+    function renderShelfModal() {
+      if (!activeShelfDecor) return;
+      const container = document.getElementById('shelf-product-list');
+      container.innerHTML = '';
+      const displayed = activeShelfDecor.displayedProducts || [];
+      Object.values(SHELF_PRODUCTS).forEach(prod => {
+        const inv = state.shelfInventory[prod.id] || { stock: 0, price: prod.price };
+        const dispCount = displayed.filter(id => id === prod.id).length;
+        const row = document.createElement('div');
+        row.className = 'bg-white/85 rounded-2xl p-4 border border-stone-200 flex flex-col gap-2';
+        row.innerHTML = `
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">${prod.icon}</span>
+              <div>
+                <div class="font-bold text-sm text-stone-900">${prod.name}</div>
+                <div class="text-[11px] text-stone-500">Cost: $${prod.cost} • Stock: <b class="${inv.stock === 0 ? 'text-red-600' : 'text-emerald-700'}">${inv.stock === 0 ? 'Out of Stock' : inv.stock}</b> • On Shelf: <b>${dispCount}</b></div>
+              </div>
+            </div>
+            <label class="text-[10px] font-bold text-stone-600 flex items-center gap-1">
+              Price $ <input data-price="${prod.id}" type="number" min="1" value="${inv.price}" class="w-16 px-2 py-1 rounded-lg border border-stone-300 text-xs bg-white" />
+            </label>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button data-buy-stock="${prod.id}" type="button" class="bg-sky-100 hover:bg-sky-200 text-sky-900 text-[11px] font-bold px-3 py-1.5 rounded-xl transition">Buy +3 Stock ($${prod.cost * 3})</button>
+            <button data-place="${prod.id}" type="button" class="btn-primary text-white text-[11px] font-bold px-3 py-1.5 rounded-xl" ${(inv.stock <= 0 || displayed.length >= 9) ? 'disabled' : ''}>Place on Shelf</button>
+            <button data-remove="${prod.id}" type="button" class="bg-red-100 hover:bg-red-200 text-red-700 text-[11px] font-bold px-3 py-1.5 rounded-xl transition" ${dispCount <= 0 ? 'disabled' : ''}>Remove 1</button>
+          </div>
+        `;
+        row.querySelector('[data-price]').addEventListener('change', e => {
+          const val = Math.max(1, parseInt(e.target.value, 10) || prod.price);
+          state.shelfInventory[prod.id].price = val;
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        });
+        row.querySelector('[data-buy-stock]').addEventListener('click', () => {
+          const totalCost = prod.cost * 3;
+          if (!state.infiniteMoney && state.cash < totalCost) return;
+          if (!state.infiniteMoney) state.cash = Math.max(0, state.cash - totalCost);
+          state.shelfInventory[prod.id].stock += 3;
+          sfx.restock();
+          updateHUD();
+          renderShelfModal();
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        });
+        row.querySelector('[data-place]').addEventListener('click', () => {
+          if (state.shelfInventory[prod.id].stock <= 0 || displayed.length >= 9) return;
+          state.shelfInventory[prod.id].stock -= 1;
+          displayed.push(prod.id);
+          activeShelfDecor.displayedProducts = displayed;
+          rebuildShelfVisuals(activeShelfDecor);
+          sfx.pickup();
+          renderShelfModal();
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        });
+        row.querySelector('[data-remove]').addEventListener('click', () => {
+          const idx = displayed.lastIndexOf(prod.id);
+          if (idx === -1) return;
+          displayed.splice(idx, 1);
+          state.shelfInventory[prod.id].stock += 1;
+          activeShelfDecor.displayedProducts = displayed;
+          rebuildShelfVisuals(activeShelfDecor);
+          sfx.pickup();
+          renderShelfModal();
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        });
+        container.appendChild(row);
+      });
+    }
+
+    function applyShopSize(level) {
+      state.shopSizeLevel = Math.max(1, Math.min(5, level || 1));
+      const dims = getShopDimensions(state.shopSizeLevel);
+      SHOP_W = dims.w;
+      SHOP_D = dims.d;
+      HALF_W = SHOP_W / 2;
+      HALF_D = SHOP_D / 2;
+
+      if (floorMesh) {
+        floorMesh.geometry.dispose();
+        floorMesh.geometry = new THREE.PlaneGeometry(SHOP_W, SHOP_D);
+      }
+      if (stockFloorMesh) {
+        stockFloorMesh.geometry.dispose();
+        stockFloorMesh.geometry = new THREE.PlaneGeometry(SHOP_W, 4);
+        stockFloorMesh.position.set(0, 0.01, -HALF_D + 2);
+      }
+      if (buildGrid) {
+        const wasVisible = buildGrid.visible;
+        scene.remove(buildGrid);
+        const gridSize = Math.max(SHOP_W, SHOP_D);
+        buildGrid = new THREE.GridHelper(gridSize, gridSize, 0x10b981, 0x475569);
+        buildGrid.position.y = state.currentFloor === 2 ? FLOOR2_Y + 0.03 : 0.03;
+        buildGrid.visible = wasVisible;
+        scene.add(buildGrid);
+      }
+      const clampX = x => Math.max(-HALF_W + 0.8, Math.min(HALF_W - 0.8, x));
+      const clampZ = z => Math.max(-HALF_D + 0.8, Math.min(HALF_D - 0.8, z));
+      decorations.forEach(d => {
+        if (d.group) {
+          d.group.position.x = clampX(d.group.position.x);
+          d.group.position.z = clampZ(d.group.position.z);
+        }
+      });
+      racks.forEach(r => {
+        if (r.group) {
+          r.group.position.x = clampX(r.group.position.x);
+          r.group.position.z = clampZ(r.group.position.z);
+          r.pos.copy(r.group.position);
+        }
+      });
+      stockBoxes.forEach(b => {
+        if (b.group) {
+          b.group.position.x = clampX(b.group.position.x);
+          b.group.position.z = clampZ(b.group.position.z);
+          b.pos.copy(b.group.position);
+        }
+      });
+      if (counterGroup) {
+        counterGroup.position.x = clampX(counterGroup.position.x);
+        counterGroup.position.z = clampZ(counterGroup.position.z);
+        syncCheckoutPositions();
+      }
+      state.targetZoom = Math.max(state.targetZoom, 22.5 + (state.shopSizeLevel - 1) * 3.5);
+      rebuildOuterWalls();
+      rebuildFloor2();
+    }
+
+    function buildStockBoxes() {
+      const coords = {
+        tshirt: { x: -5.8, z: -6.2 },
+        cap: { x: -2.9, z: -6.2 },
+        hoodie: { x: 0.0, z: -6.2 },
+        jacket: { x: 2.9, z: -6.2 },
+        sneaker: { x: 5.8, z: -6.2 }
+      };
+      Object.values(CATEGORIES).forEach(cat => {
+        const pos = coords[cat.id];
+        const group = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color: cat.boxColor, roughness: 0.7 });
+        const box1 = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.7, 1.1), mat);
+        box1.position.set(0, 0.35, 0);
+        box1.castShadow = true; box1.receiveShadow = true;
+        const box2 = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.58, 0.85), mat);
+        box2.position.set(0.05, 0.99, -0.05);
+        box2.rotation.y = 0.25;
+        box2.castShadow = true;
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(1.14, 0.14, 1.14), new THREE.MeshStandardMaterial({ color: cat.color }));
+        stripe.position.set(0, 0.5, 0);
+
+        const label = createLabelSprite(`${cat.icon} ${cat.short}`, '#334155');
+        label.position.set(0, 1.75, 0);
+
+        group.add(box1, box2, stripe, label);
+        group.position.set(pos.x, 0, pos.z);
+        group.visible = cat.unlocked;
+        scene.add(group);
+        stockBoxes.push({ id: cat.id, group, pos: new THREE.Vector3(pos.x, 0, pos.z) });
+      });
+    }
+
+    function createRack(catId, x, z) {
+      const cat = CATEGORIES[catId];
+      const group = new THREE.Group();
+      const itemMeshes = [];
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.6 });
+
+      if (catId === 'cap' || catId === 'sneaker') {
+        const table = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.8, 1.2), woodMat);
+        table.position.y = 0.4; table.castShadow = true; table.receiveShadow = true;
+        group.add(table);
+        for (let i = 0; i < cat.maxStock; i++) {
+          const col = i % 3;
+          const row = Math.floor(i / 3);
+          const item = new THREE.Mesh(
+            catId === 'cap'
+              ? new THREE.SphereGeometry(0.22, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6)
+              : new THREE.BoxGeometry(0.42, 0.22, 0.28),
+            new THREE.MeshStandardMaterial({ color: cat.color, roughness: 0.55 })
+          );
+          item.position.set(-0.7 + col * 0.7, 0.88 + (catId === 'cap' ? 0 : 0.05), -0.25 + row * 0.5);
+          item.castShadow = true;
+          group.add(item);
+          itemMeshes.push(item);
+        }
+      } else {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.12, 0.9), woodMat);
+        base.position.y = 0.06; base.receiveShadow = true;
+        const leftPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.75), frameMat);
+        leftPole.position.set(-1.2, 0.9, 0);
+        const rightPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.75), frameMat);
+        rightPole.position.set(1.2, 0.9, 0);
+        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.45), frameMat);
+        bar.rotation.z = Math.PI / 2; bar.position.y = 1.65;
+        group.add(base, leftPole, rightPole, bar);
+        for (let i = 0; i < cat.maxStock; i++) {
+          const item = new THREE.Mesh(
+            new THREE.BoxGeometry(0.24, 0.72, 0.58),
+            new THREE.MeshStandardMaterial({ color: cat.color, roughness: 0.6 })
+          );
+          item.position.set(-0.85 + i * 0.34, 1.24, 0);
+          item.castShadow = true;
+          group.add(item);
+          itemMeshes.push(item);
+        }
+      }
+
+      const label = createLabelSprite(`${cat.icon} ${cat.name}`, '#1e293b');
+      label.position.set(0, 2.3, 0);
+      group.add(label);
+
+      group.position.set(x, 0, z);
+      group.visible = cat.unlocked;
+      scene.add(group);
+
+      const rackObj = {
+        id: catId, group, pos: new THREE.Vector3(x, 0, z),
+        stock: cat.unlocked ? 4 : 0, maxStock: cat.maxStock, itemMeshes, label
+      };
+      updateRackVisuals(rackObj);
+      racks.push(rackObj);
+      return rackObj;
+    }
+
+    function updateRackVisuals(rack) {
+      rack.itemMeshes.forEach((m, idx) => { m.visible = idx < rack.stock; });
+      const cat = CATEGORIES[rack.id];
+      const bg = rack.stock === 0 ? '#dc2626' : (rack.stock <= 2 ? '#d97706' : '#1e293b');
+      const newSprite = createLabelSprite(`${cat.icon} ${rack.stock}/${rack.maxStock}`, bg);
+      newSprite.position.copy(rack.label.position);
+      rack.group.remove(rack.label);
+      rack.label.material.map.dispose();
+      rack.label.material.dispose();
+      rack.label = newSprite;
+      rack.group.add(newSprite);
+    }
+
+    function buildRacks() {
+      createRack('tshirt', 0.2, -0.8);
+      createRack('cap', 4.2, -0.8);
+      createRack('hoodie', 0.2, 2.6);
+      createRack('jacket', 4.2, 2.6);
+      createRack('sneaker', -3.6, -1.0);
+    }
+
+    function spawnBurst(pos, colorHex = 0xfbbf24, count = 10) {
+      const geo = new THREE.OctahedronGeometry(0.12, 0);
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+      for (let i = 0; i < count; i++) {
+        const m = new THREE.Mesh(geo, mat);
+        m.position.set(pos.x, pos.y + 1.2, pos.z);
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.5 + Math.random() * 2.5;
+        m.userData = {
+          vel: new THREE.Vector3(Math.cos(angle) * speed, 2.5 + Math.random() * 2.5, Math.sin(angle) * speed),
+          life: 0.65 + Math.random() * 0.35
+        };
+        scene.add(m);
+        particles.push(m);
+      }
+    }
+
+    function showFloatingText(pos, text, color = '#059669') {
+      const layer = document.getElementById('floating-layer');
+      if (!layer) return;
+      const proj = pos.clone().add(new THREE.Vector3(0, 2.4, 0)).project(camera);
+      const el = document.createElement('div');
+      el.className = 'floating-text text-lg';
+      el.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
+      el.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+      el.style.color = color;
+      el.textContent = text;
+      layer.appendChild(el);
+      setTimeout(() => el.remove(), 1200);
+    }
+
+    const CUSTOMER_PRESETS = [
+      { variant: 'female', shirt: 0xf9e5e5, hair: 0xf4a8c3, pants: 0xd9a7b8, bag: 0xfbcfe8, ribbon: 0xf472b6 },
+      { variant: 'streetwear', shirt: 0x8b2635, hair: 0x7c4a2d, pants: 0x4b5d3f, bag: 0xffffff, ribbon: 0x94a3b8 },
+      { variant: 'female', shirt: 0xe0e7ff, hair: 0xc4b5fd, pants: 0xa5b4fc, bag: 0xe9d5ff, ribbon: 0xa855f7 },
+      { variant: 'streetwear', shirt: 0x1e3a5f, hair: 0x3b2f2f, pants: 0x475569, bag: 0xf8fafc, ribbon: 0x38bdf8 }
+    ];
+
+    function spawnPedestrian() {
+      const dir = Math.random() > 0.5 ? 1 : -1;
+      const preset = CUSTOMER_PRESETS[Math.floor(Math.random() * CUSTOMER_PRESETS.length)];
+      const mesh = createCharacter(preset.shirt, preset.hair, preset.pants, 0xfde2cf, preset.variant);
+      mesh.position.set(dir === 1 ? -24 : 24, 0, HALF_D + 2.5 + (Math.random() - 0.5) * 1.4);
+      mesh.rotation.y = dir === 1 ? Math.PI / 2 : -Math.PI / 2;
+      scene.add(mesh);
+      pedestrians.push({ mesh, dir, speed: 1.55 + Math.random() * 0.55 });
+    }
+
+    function updatePedestrians(dt) {
+      for (let i = pedestrians.length - 1; i >= 0; i--) {
+        const p = pedestrians[i];
+        p.mesh.position.x += p.dir * p.speed * dt;
+        p.mesh.userData.speed = p.speed;
+        animateWalk(p.mesh, true, dt);
+        if (Math.abs(p.mesh.position.x) > 26) {
+          scene.remove(p.mesh);
+          pedestrians.splice(i, 1);
+        }
+      }
+      if (pedestrians.length < 4 && Math.random() < dt * 0.6) spawnPedestrian();
+    }
+
+    function spawnCustomer() {
+      const availableRacks = racks.filter(r => CATEGORIES[r.id].unlocked && r.stock > 0);
+      if (availableRacks.length === 0 || customers.length >= 6 + state.marketingLevel * 2) return;
+
+      const targetRack = availableRacks[Math.floor(Math.random() * availableRacks.length)];
+      const preset = CUSTOMER_PRESETS[Math.floor(Math.random() * CUSTOMER_PRESETS.length)];
+      const vipChance = VIP_CHANCES[Math.min(VIP_CHANCES.length - 1, state.vipLevel || 0)];
+      const isVIP = Math.random() < vipChance;
+      const mesh = createCharacter(
+        isVIP ? 0xfef08a : preset.shirt,
+        isVIP ? 0xd97706 : preset.hair,
+        isVIP ? 0x78350f : preset.pants,
+        0xfde2cf,
+        preset.variant
+      );
+      if (isVIP) {
+        const crown = new THREE.Mesh(
+          new THREE.ConeGeometry(0.24, 0.34, 6),
+          new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.7, roughness: 0.2 })
+        );
+        crown.position.set(0, 1.98, 0);
+        mesh.add(crown);
+        const vipBadge = createLabelSprite('👑 VIP 2×', '#b45309');
+        vipBadge.position.set(0, 2.42, 0);
+        mesh.add(vipBadge);
+      }
+      mesh.position.set((Math.random() - 0.5) * 2.5, 0, HALF_D + 2.8);
+      scene.add(mesh);
+
+      const bag = createShoppingBagMesh(isVIP ? 0xfde68a : preset.bag, isVIP ? 0xd97706 : preset.ribbon);
+      bag.position.set(0.45, 0.58, 0.22);
+      bag.visible = false;
+      mesh.add(bag);
+
+      customers.push({
+        mesh, bag, state: 'entering', targetRack, desiredCat: targetRack.id,
+        isVIP, waitTime: 0, fittingTimer: 0, restTimer: 0, targetChair: null,
+        wantsFitting: Math.random() < 0.35,
+        browseTimer: 1.5, speed: isVIP ? 2.8 : 2.3 + Math.random() * 0.5, queueIndex: -1
+      });
+      sfx.door();
+    }
+
+    function updateCustomers(dt) {
+      const queuing = customers.filter(c => c.state === 'queuing');
+      queuing.forEach((c, idx) => { c.queueIndex = idx; });
+
+      const show1 = isFloor1Visible();
+      for (let i = customers.length - 1; i >= 0; i--) {
+        const c = customers[i];
+        c.mesh.visible = show1;
+        c.waitTime += dt;
+        let dest = null;
+        if (c.state === 'entering') {
+          dest = new THREE.Vector3(c.targetRack.pos.x, 0, c.targetRack.pos.z + 1.4);
+          if (moveCharacterToward(c.mesh, dest, c.speed, dt)) {
+            c.state = 'browsing';
+            c.browseTimer = 1.2 + Math.random() * 1.1;
+          }
+        } else if (c.state === 'browsing') {
+          c.browseTimer -= dt;
+          animateWalk(c.mesh, false, dt);
+          const baseYaw = Math.atan2(c.targetRack.pos.x - c.mesh.position.x, c.targetRack.pos.z - c.mesh.position.z);
+          c.mesh.rotation.y = lerpAngle(c.mesh.rotation.y, baseYaw + Math.sin(c.browseTimer * 2.8) * 0.28, dt * 6);
+          if (c.mesh.userData.rightArm) c.mesh.userData.rightArm.rotation.x = -0.85 + Math.sin(c.browseTimer * 4) * 0.12;
+          if (c.browseTimer <= 0) {
+            if (c.targetRack.stock > 0) {
+              c.targetRack.stock -= 1;
+              updateRackVisuals(c.targetRack);
+              const stockedShelf = decorations.find(d => d.type === 'shelf' && d.displayedProducts && d.displayedProducts.length > 0);
+              if (stockedShelf && Math.random() < 0.35) {
+                const soldProdId = stockedShelf.displayedProducts.pop();
+                rebuildShelfVisuals(stockedShelf);
+                const soldSpec = SHELF_PRODUCTS[soldProdId];
+                const soldPrice = (state.shelfInventory[soldProdId]?.price) || soldSpec.price;
+                state.cash += soldPrice;
+                state.dailyProfit += soldPrice;
+                state.dailySalesByCat[soldProdId] = (state.dailySalesByCat[soldProdId] || 0) + 1;
+                showFloatingText(stockedShelf.group.position, `Sold ${soldSpec.icon} +$${soldPrice}`, '#059669');
+                updateHUD();
+              }
+              c.bag.visible = true;
+              const openChair = decorations.find(d => d.type === 'chair' && d.floorId === 1 && d.group && !d.group.userData.occupied);
+              if (openChair && Math.random() < 0.45) {
+                openChair.group.userData.occupied = true;
+                c.targetChair = openChair;
+                c.state = 'sitting_walk';
+              } else {
+                c.state = c.wantsFitting ? 'fitting_walk' : 'queuing';
+                c.fittingTimer = 2.2;
+              }
+            } else {
+              c.state = 'leaving';
+            }
+          }
+        } else if (c.state === 'sitting_walk') {
+          const chair = c.targetChair;
+          if (!chair || !decorations.includes(chair)) {
+            c.state = 'queuing';
+          } else if (moveCharacterToward(c.mesh, chair.group.position, c.speed, dt)) {
+            c.mesh.position.set(chair.group.position.x, 0.28, chair.group.position.z);
+            c.mesh.rotation.y = chair.group.rotation.y;
+            c.restTimer = 3.2;
+            c.state = 'resting';
+          }
+        } else if (c.state === 'resting') {
+          c.restTimer -= dt;
+          animateWalk(c.mesh, false, dt);
+          if (c.mesh.userData.leftLeg && c.mesh.userData.rightLeg) {
+            c.mesh.userData.leftLeg.rotation.x = -Math.PI * 0.42;
+            c.mesh.userData.rightLeg.rotation.x = -Math.PI * 0.42;
+          }
+          if (c.restTimer <= 0) {
+            c.mesh.position.y = 0;
+            if (c.mesh.userData.leftLeg && c.mesh.userData.rightLeg) {
+              c.mesh.userData.leftLeg.rotation.x = 0;
+              c.mesh.userData.rightLeg.rotation.x = 0;
+            }
+            if (c.targetChair && c.targetChair.group) c.targetChair.group.userData.occupied = false;
+            c.targetChair = null;
+            c.state = 'queuing';
+          }
+        } else if (c.state === 'fitting_walk') {
+          if (moveCharacterToward(c.mesh, fittingBoothPos, c.speed, dt)) {
+            c.state = 'fitting';
+          }
+        } else if (c.state === 'fitting') {
+          c.fittingTimer -= dt;
+          animateWalk(c.mesh, false, dt);
+          const pct = Math.max(0, Math.min(1, 1 - c.fittingTimer / 2.2));
+          const ringEl = document.getElementById('progress-ring');
+          const circleEl = document.getElementById('progress-circle');
+          const labelEl = document.getElementById('progress-label');
+          if (ringEl && circleEl && labelEl && (!state.interactTarget) && show1) {
+            const proj = c.mesh.position.clone().add(new THREE.Vector3(0, 2.35, 0)).project(camera);
+            ringEl.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
+            ringEl.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+            circleEl.style.strokeDashoffset = `${150.796 * (1 - pct)}`;
+            labelEl.textContent = 'Trying On...';
+            ringEl.style.opacity = '1';
+          }
+          if (c.fittingTimer <= 0) {
+            c.state = 'queuing';
+            if (ringEl && !state.interactTarget) ringEl.style.opacity = '0';
+          }
+        } else if (c.state === 'queuing') {
+          const staggerX = (c.queueIndex % 2 === 0 ? -0.18 : 0.18);
+          dest = new THREE.Vector3(checkoutFrontQueue.x + staggerX, 0, checkoutFrontQueue.z + c.queueIndex * 1.18);
+          if (moveCharacterToward(c.mesh, dest, c.speed, dt)) {
+            c.mesh.rotation.y = lerpAngle(c.mesh.rotation.y, Math.PI, dt * 6);
+            animateWalk(c.mesh, false, dt);
+          }
+        } else if (c.state === 'leaving') {
+          const doorway = new THREE.Vector3(0, 0, HALF_D + 1.8);
+          if (c.mesh.position.z < HALF_D + 0.8) {
+            moveCharacterToward(c.mesh, doorway, c.speed * 1.05, dt);
+          } else {
+            dest = new THREE.Vector3(c.exitDir || 22, 0, HALF_D + 2.4);
+            if (!c.exitDir) c.exitDir = Math.random() > 0.5 ? 24 : -24;
+            if (moveCharacterToward(c.mesh, dest, c.speed * 1.05, dt)) {
+              scene.remove(c.mesh);
+              customers.splice(i, 1);
+            }
+          }
+        }
+      }
+    }
+
+    function completeCheckout(customer) {
+      const cat = CATEGORIES[customer.desiredCat];
+      const base = Math.round(cat.basePrice * (1 + (state.priceLevel - 1) * 0.25));
+      const mult = customer.isVIP ? 2 : 1;
+      const speedTip = customer.waitTime < 14 ? (customer.isVIP ? 35 : 12) : 0;
+      const total = base * mult + speedTip;
+
+      state.cash += total;
+      state.served += 1;
+      state.dailyProfit += total;
+      state.dailyServed += 1;
+      state.dailySalesByCat[cat.id] = (state.dailySalesByCat[cat.id] || 0) + 1;
+      state.rating = Math.min(5, 3.5 + state.served * 0.05);
+
+      customer.state = 'leaving';
+      sfx.cash();
+      spawnBurst(checkoutZone, customer.isVIP ? 0xf59e0b : 0xfbbf24, customer.isVIP ? 18 : 12);
+      const label = customer.isVIP ? `👑 +$${total} (VIP Tip!)` : (speedTip > 0 ? `+$${total} (+$${speedTip} Tip)` : `+$${total}`);
+      showFloatingText(checkoutZone, label, customer.isVIP ? '#b45309' : '#059669');
+      updateHUD();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function openDailyReport() {
+      state.dayPaused = true;
+      document.getElementById('report-title').textContent = `Day ${state.day} Complete`;
+      document.getElementById('report-profit').textContent = `$${state.dailyProfit}`;
+      document.getElementById('report-served').textContent = `${state.dailyServed}`;
+
+      let bestCat = null;
+      let bestCount = 0;
+      Object.entries(state.dailySalesByCat).forEach(([id, count]) => {
+        if (count > bestCount) { bestCount = count; bestCat = CATEGORIES[id]; }
+      });
+      document.getElementById('report-best').textContent = bestCat ? `${bestCat.icon} ${bestCat.name} (${bestCount})` : 'None yet';
+      document.getElementById('daily-report-modal').classList.remove('hidden');
+    }
+
+    function hireCashier() {
+      if (cashierNPC) return;
+      cashierNPC = createCharacter(0xf8fafc, 0x2c1e16, 0x1e293b, 0xfde2cf, 'cashier');
+      cashierNPC.position.set(checkoutZone.x + 0.5, 0, checkoutZone.z);
+      const badge = createLabelSprite('Cashier 1F', '#0f766e');
+      badge.position.set(0, 2.25, 0);
+      cashierNPC.add(badge);
+      cashierNPC.visible = isFloor1Visible();
+      scene.add(cashierNPC);
+      cashierNPC.userData.timer = 0;
+    }
+
+    function hireCashier2F() {
+      if (cashier2FNPC) return;
+      cashier2FNPC = createCharacter(0xfef9c3, 0x3b2618, 0x334155, 0xfde2cf, 'cashier');
+      cashier2FNPC.position.set(0, FLOOR2_Y, 0);
+      const badge = createLabelSprite('Cashier 2F', '#b45309');
+      badge.position.set(0, 2.25, 0);
+      cashier2FNPC.add(badge);
+      cashier2FNPC.visible = isFloor2Visible();
+      scene.add(cashier2FNPC);
+      cashier2FNPC.userData.timer = 0;
+    }
+
+    function hireRestocker() {
+      if (restockerNPC) return;
+      restockerNPC = createCharacter(0xfef3c7, 0x451a03, 0x334155, 0xfde2cf, 'restocker');
+      restockerNPC.position.set(0, 0, -4.8);
+      const badge = createLabelSprite('Restocker', '#b45309');
+      badge.position.set(0, 2.25, 0);
+      const box = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.55), new THREE.MeshStandardMaterial({ color: 0xfcd34d }));
+      box.position.set(0, 0.95, 0.45);
+      box.visible = false;
+      restockerNPC.add(badge, box);
+      restockerNPC.visible = isFloor1Visible();
+      scene.add(restockerNPC);
+      restockerNPC.userData.state = 'idle';
+      restockerNPC.userData.heldCat = null;
+      restockerNPC.userData.targetRack = null;
+      restockerNPC.userData.boxMesh = box;
+    }
+
+    function updateNPCs(dt) {
+      if (cashierNPC) {
+        const waiting = customers.find(c => c.state === 'queuing' && c.queueIndex === 0);
+        if (waiting && waiting.mesh.position.distanceTo(checkoutFrontQueue) < 1.35) {
+          cashierNPC.userData.timer += dt;
+          if (cashierNPC.userData.timer >= 1.4) {
+            cashierNPC.userData.timer = 0;
+            completeCheckout(waiting);
+          }
+        } else {
+          cashierNPC.userData.timer = 0;
+        }
+        animateWalk(cashierNPC, false, dt);
+      }
+
+      if (cashier2FNPC) {
+        const counter2F = decorations.find(d => d.type === 'counter' && d.floorId === 2);
+        if (counter2F) {
+          cashier2FNPC.position.set(counter2F.group.position.x, FLOOR2_Y, counter2F.group.position.z - 0.9);
+        }
+        cashier2FNPC.userData.timer = (cashier2FNPC.userData.timer || 0) + dt;
+        if (cashier2FNPC.userData.timer >= 8.0 && state.floor2Unlocked && state.floor2Built) {
+          cashier2FNPC.userData.timer = 0;
+          const bonus = 24 + state.priceLevel * 8;
+          state.cash += bonus;
+          state.dailyProfit += bonus;
+          if (isFloor2Visible()) showFloatingText(cashier2FNPC.position, `2F Sale +$${bonus}`, '#059669');
+          updateHUD();
+        }
+        animateWalk(cashier2FNPC, false, dt);
+      }
+
+      if (restockerNPC) {
+        const ud = restockerNPC.userData;
+        if (ud.state === 'idle') {
+          const lowRack = racks.find(r => CATEGORIES[r.id].unlocked && r.stock <= 2);
+          if (lowRack) {
+            ud.targetRack = lowRack;
+            ud.heldCat = lowRack.id;
+            ud.state = 'toBox';
+          } else {
+            animateWalk(restockerNPC, false, dt);
+          }
+        } else if (ud.state === 'toBox') {
+          const box = stockBoxes.find(b => b.id === ud.heldCat);
+          if (box && moveCharacterToward(restockerNPC, box.pos, 3.2, dt)) {
+            ud.boxMesh.material.color.setHex(CATEGORIES[ud.heldCat].boxColor);
+            ud.boxMesh.visible = true;
+            ud.state = 'toRack';
+          }
+        } else if (ud.state === 'toRack') {
+          if (ud.targetRack && moveCharacterToward(restockerNPC, ud.targetRack.pos, 3.0, dt)) {
+            ud.targetRack.stock = ud.targetRack.maxStock;
+            updateRackVisuals(ud.targetRack);
+            ud.boxMesh.visible = false;
+            ud.targetRack = null;
+            ud.heldCat = null;
+            ud.state = 'idle';
+          }
+        }
+      }
+    }
+
+    function lerpAngle(current, target, alpha) {
+      let diff = ((target - current + Math.PI) % (Math.PI * 2)) - Math.PI;
+      if (diff < -Math.PI) diff += Math.PI * 2;
+      return current + diff * Math.min(1, alpha);
+    }
+
+    function animateWalk(mesh, moving, dt) {
+      const ud = mesh.userData;
+      if (!ud || !ud.leftLeg) return;
+      const spd = ud.speed || (moving ? 2.5 : 0);
+      const speedRatio = Math.min(1.4, spd / 2.6);
+
+      if (moving && speedRatio > 0.08) {
+        ud.walkPhase += dt * (7.5 + speedRatio * 5.2);
+        const swing = Math.sin(ud.walkPhase) * 0.52 * speedRatio;
+        ud.leftLeg.rotation.x = swing;
+        ud.rightLeg.rotation.x = -swing;
+        ud.leftArm.rotation.x = -swing * 0.72;
+        ud.rightArm.rotation.x = swing * 0.72;
+        if (ud.body) {
+          ud.body.position.y = Math.abs(Math.sin(ud.walkPhase)) * 0.095 * speedRatio;
+          ud.body.rotation.x = 0.06 * speedRatio;
+        }
+      } else {
+        ud.idlePhase = (ud.idlePhase || 0) + dt * 2.2;
+        ud.leftLeg.rotation.x *= 0.82;
+        ud.rightLeg.rotation.x *= 0.82;
+        ud.leftArm.rotation.x *= 0.82;
+        ud.rightArm.rotation.x *= 0.82;
+        if (ud.body) {
+          ud.body.position.y = Math.sin(ud.idlePhase) * 0.022;
+          ud.body.rotation.x *= 0.82;
+        }
+      }
+    }
+
+    function moveCharacterToward(mesh, target, maxSpeed, dt) {
+      const ud = mesh.userData;
+      if (!ud.vel) ud.vel = new THREE.Vector3();
+      const dx = target.x - mesh.position.x;
+      const dz = target.z - mesh.position.z;
+      const dist = Math.hypot(dx, dz);
+      if (dist < 0.22) {
+        ud.vel.lerp(new THREE.Vector3(0, 0, 0), Math.min(1, dt * 10));
+        ud.speed = ud.vel.length();
+        animateWalk(mesh, false, dt);
+        return true;
+      }
+      const desiredSpeed = maxSpeed * Math.min(1, dist / 1.25);
+      const desiredVel = new THREE.Vector3((dx / dist) * desiredSpeed, 0, (dz / dist) * desiredSpeed);
+      ud.vel.lerp(desiredVel, Math.min(1, dt * 6.5));
+      ud.speed = ud.vel.length();
+      mesh.position.x += ud.vel.x * dt;
+      mesh.position.z += ud.vel.z * dt;
+      if (ud.speed > 0.12) mesh.rotation.y = lerpAngle(mesh.rotation.y, Math.atan2(ud.vel.x, ud.vel.z), dt * 9);
+      animateWalk(mesh, true, dt);
+      return false;
+    }
+
+    function dropHeldItem() {
+      if (!state.heldItem) return;
+      const cat = CATEGORIES[state.heldItem];
+      state.heldItem = null;
+      sfx.pickup();
+      showFloatingText(player.position, `Dropped ${cat.short}`, '#dc2626');
+      updateHUD();
+      updateMobileContextButtons();
+    }
+
+    function updatePlayer(dt) {
+      if (!state.started) return;
+
+      let ix = 0, iz = 0;
+      // Desktop Keyboard
+      if (keys['KeyW'] || keys['ArrowUp']) iz -= 1;
+      if (keys['KeyS'] || keys['ArrowDown']) iz += 1;
+      if (keys['KeyA'] || keys['ArrowLeft']) ix -= 1;
+      if (keys['KeyD'] || keys['ArrowRight']) ix += 1;
+      if (keys['KeyQ']) state.targetCameraAngle -= dt * 1.6;
+
+      // Mobile 360° Virtual Joystick (analog speed based on thumb distance)
+      let analogScale = 1;
+      if (mobileInput.joystickActive) {
+        const mag = Math.hypot(mobileInput.joystickX, mobileInput.joystickY);
+        if (mag > 0.08) {
+          ix = mobileInput.joystickX;
+          iz = mobileInput.joystickY;
+          analogScale = Math.min(1, mag);
+        }
+      }
+
+      let moving = false;
+      const baseSpeed = 5.4;
+
+      if (ix !== 0 || iz !== 0) {
+        state.playerTarget = null;
+        const len = Math.hypot(ix, iz);
+        ix /= len; iz /= len;
+        const sin = Math.sin(state.cameraAngle);
+        const cos = Math.cos(state.cameraAngle);
+        const wx = ix * cos + iz * sin;
+        const wz = -ix * sin + iz * cos;
+        const speed = baseSpeed * analogScale;
+        player.position.x += wx * speed * dt;
+        player.position.z += wz * speed * dt;
+        player.rotation.y = lerpAngle(player.rotation.y, Math.atan2(wx, wz), dt * 12);
+        player.userData.speed = speed;
+        moving = true;
+      } else if (state.playerTarget) {
+        const reached = moveCharacterToward(player, state.playerTarget, baseSpeed, dt);
+        moving = !reached;
+        if (reached) state.playerTarget = null;
+      } else {
+        player.userData.speed = 0;
+      }
+
+      player.position.x = Math.max(-HALF_W + 0.7, Math.min(HALF_W - 0.7, player.position.x));
+      player.position.z = Math.max(-HALF_D + 0.7, Math.min(HALF_D - 0.7, player.position.z));
+      player.position.y = getFloorY(state.currentFloor);
+      animateWalk(player, moving, dt);
+
+      playerHeldBox.visible = Boolean(state.heldItem);
+      if (state.heldItem) playerHeldBox.material.color.setHex(CATEGORIES[state.heldItem].boxColor);
+
+      if (state.currentFloor === 1) handlePlayerInteractions(dt);
+      updateMobileContextButtons();
+    }
+
+    function handlePlayerInteractions(dt) {
+      let foundType = null;
+      let foundObj = null;
+      let label = '';
+      let requiredTime = 0.55;
+
+      const waiting = customers.find(c => c.state === 'queuing' && c.queueIndex === 0);
+      if (waiting && player.position.distanceTo(checkoutZone) < 2.2 && waiting.mesh.position.distanceTo(checkoutFrontQueue) < 1.6) {
+        foundType = 'checkout'; foundObj = waiting; label = 'Ring Up Customer'; requiredTime = 0.85;
+      }
+
+      if (!foundType && state.heldItem) {
+        const rack = racks.find(r => r.id === state.heldItem && CATEGORIES[r.id].unlocked && r.stock < r.maxStock && player.position.distanceTo(r.pos) < 2.3);
+        if (rack) {
+          foundType = 'restock'; foundObj = rack; label = `Restock ${CATEGORIES[rack.id].short}`; requiredTime = 0.55;
+        }
+      }
+
+      if (!foundType && !state.heldItem) {
+        const box = stockBoxes.find(b => CATEGORIES[b.id].unlocked && player.position.distanceTo(b.pos) < 2.0);
+        if (box) {
+          foundType = 'pickup'; foundObj = box; label = `Grab ${CATEGORIES[box.id].short} Box`; requiredTime = 0.45;
+        }
+      }
+
+      const ringEl = document.getElementById('progress-ring');
+      const circleEl = document.getElementById('progress-circle');
+      const labelEl = document.getElementById('progress-label');
+
+      if (foundType) {
+        if (state.interactTarget !== foundObj) {
+          state.interactTarget = foundObj;
+          state.interactProgress = 0;
+        }
+        state.interactProgress += dt / requiredTime;
+        const pct = Math.min(1, state.interactProgress);
+        circleEl.style.strokeDashoffset = `${150.796 * (1 - pct)}`;
+        labelEl.textContent = label;
+
+        const proj = player.position.clone().add(new THREE.Vector3(0, 2.35, 0)).project(camera);
+        ringEl.style.left = `${(proj.x * 0.5 + 0.5) * window.innerWidth}px`;
+        ringEl.style.top = `${(-proj.y * 0.5 + 0.5) * window.innerHeight}px`;
+        ringEl.style.opacity = '1';
+
+        if (state.interactProgress >= 1) {
+          state.interactProgress = 0;
+          if (foundType === 'pickup') {
+            state.heldItem = foundObj.id;
+            sfx.pickup();
+            updateHUD();
+          } else if (foundType === 'restock') {
+            const added = foundObj.maxStock - foundObj.stock;
+            foundObj.stock = foundObj.maxStock;
+            updateRackVisuals(foundObj);
+            state.heldItem = null;
+            sfx.restock();
+            spawnBurst(foundObj.pos, CATEGORIES[foundObj.id].color, 10);
+            showFloatingText(foundObj.pos, `+${added} ${CATEGORIES[foundObj.id].short}`, '#2563eb');
+            updateHUD();
+          } else if (foundType === 'checkout') {
+            completeCheckout(foundObj);
+          }
+        }
+      } else {
+        state.interactTarget = null;
+        state.interactProgress = 0;
+        ringEl.style.opacity = '0';
+      }
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-cash').textContent = state.infiniteMoney ? '∞' : `$${state.cash}`;
+      document.getElementById('hud-served').textContent = `${state.served}`;
+      document.getElementById('hud-day').textContent = `${state.day}`;
+      const fullStars = Math.round(state.rating);
+      document.getElementById('hud-stars').textContent = '★'.repeat(fullStars) + '☆'.repeat(5 - fullStars);
+      document.getElementById('modal-cash').textContent = state.infiniteMoney ? '∞' : `$${state.cash}`;
+
+      const infBadge = document.getElementById('infinite-badge');
+      if (infBadge) infBadge.classList.toggle('hidden', !state.infiniteMoney);
+      const adminBtn = document.getElementById('btn-admin-open');
+      if (adminBtn) adminBtn.classList.toggle('hidden', !state.isAdmin);
+      const adminInfBtn = document.getElementById('btn-admin-infinite');
+      if (adminInfBtn) {
+        adminInfBtn.textContent = state.infiniteMoney ? 'ON' : 'OFF';
+        adminInfBtn.className = state.infiniteMoney
+          ? 'px-4 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition'
+          : 'px-4 py-1.5 rounded-xl text-xs font-extrabold bg-stone-200 text-stone-700 transition';
+      }
+
+      const dot = document.getElementById('held-dot');
+      const txt = document.getElementById('held-text');
+      const dropBtn = document.getElementById('btn-drop-item');
+      if (state.heldItem) {
+        const cat = CATEGORIES[state.heldItem];
+        dot.style.backgroundColor = `#${cat.color.toString(16).padStart(6, '0')}`;
+        txt.textContent = `Holding: ${cat.icon} ${cat.short} Box`;
+        if (dropBtn) dropBtn.classList.remove('hidden');
+      } else {
+        dot.style.backgroundColor = '#d6d3d1';
+        txt.textContent = 'Hands Free';
+        if (dropBtn) dropBtn.classList.add('hidden');
+      }
+      updateMobileContextButtons();
+    }
+
+    function getUpgrades() {
+      const playerLevel = Math.floor(state.served / 5) + 1;
+      const nextSizeLv = state.shopSizeLevel + 1;
+      const reqLevel = state.shopSizeLevel + 1;
+      const sizeCost = 250 * state.shopSizeLevel;
+      const sizeMaxed = state.shopSizeLevel >= 5;
+      const canSizeLevel = playerLevel >= reqLevel;
+
+      return [
+        { id: 'hoodie', title: 'Unlock Hoodies Rack', desc: 'Add Hoodies ($42 base price) to boost shop variety & income.', icon: '🧥', cost: 120, owned: CATEGORIES.hoodie.unlocked, action: () => unlockCategory('hoodie') },
+        { id: 'jacket', title: 'Unlock Jackets Rack', desc: 'Add stylish Jackets ($65 base price) for high-margin sales.', icon: '🥼', cost: 240, owned: CATEGORIES.jacket.unlocked, action: () => unlockCategory('jacket') },
+        { id: 'sneaker', title: 'Unlock Sneakers Shelf', desc: 'Premium Sneakers ($80 base price) display table.', icon: '👟', cost: 360, owned: CATEGORIES.sneaker.unlocked, action: () => unlockCategory('sneaker') },
+        { id: 'cashier', title: 'Hire Cashier NPC (1F)', desc: 'Automatically rings up customers waiting at the 1F checkout counter.', icon: '🧑‍💼', cost: 220, owned: state.hasCashier, action: () => { state.hasCashier = true; hireCashier(); } },
+        { id: 'cashier2f', title: 'Hire Cashier NPC (2F)', desc: 'Assign a cashier to manage & generate passive sales on the 2nd floor.', icon: '🧑‍💼', cost: 260, owned: state.hasCashier2F, locked: !state.floor2Unlocked, lockText: 'Unlock 2F First', action: () => { state.hasCashier2F = true; hireCashier2F(); } },
+        { id: 'restocker', title: 'Hire Restocker NPC', desc: 'Automatically carries delivery boxes from stockroom to low racks.', icon: '🧑‍🔧', cost: 300, owned: state.hasRestocker, action: () => { state.hasRestocker = true; hireRestocker(); } },
+        { id: 'price', title: `Upgrade Prices (Lv ${state.priceLevel})`, desc: 'Increase clothing sale prices by +25% per level.', icon: '💎', cost: 140 * state.priceLevel, owned: state.priceLevel >= 5, action: () => { state.priceLevel += 1; } },
+        { id: 'marketing', title: `Marketing Boost (Lv ${state.marketingLevel})`, desc: 'Attract customers faster and raise max shop capacity.', icon: '📣', cost: 110 * state.marketingLevel, owned: state.marketingLevel >= 5, action: () => { state.marketingLevel += 1; } },
+        {
+          id: 'vipcomein',
+          title: `VIP Come-In (Lv ${state.vipLevel}/5)`,
+          desc: state.vipLevel >= 5 ? 'Maximum VIP attraction reached (still rare & special!).' : 'Improve your boutique reputation and attract more VIP customers.',
+          icon: '👑',
+          cost: VIP_UPGRADE_COSTS[state.vipLevel] || 950,
+          owned: state.vipLevel >= 5,
+          action: () => { state.vipLevel = Math.min(5, (state.vipLevel || 0) + 1); }
+        },
+        {
+          id: 'shopsize',
+          title: `Expand Shop Size (Lv ${state.shopSizeLevel}/5)`,
+          desc: sizeMaxed ? 'Maximum shop size reached!' : `Widen shop floor (+4W, +2D) on both 1F & 2F. Requires Player Lv ${reqLevel}.`,
+          icon: '📐',
+          cost: sizeCost,
+          owned: sizeMaxed,
+          locked: !sizeMaxed && !canSizeLevel,
+          lockText: `Need Player Lv ${reqLevel}`,
+          action: () => {
+            applyShopSize(nextSizeLv);
+            showFloatingText(player.position, `Shop Expanded! Lv ${nextSizeLv}`, '#059669');
+          }
+        },
+        {
+          id: 'floor2',
+          title: state.floor2Unlocked ? (state.floor2Built ? '2nd Floor (Built)' : '2nd Floor (Removed)') : 'Extend 2nd Floor',
+          desc: state.floor2Unlocked
+            ? (state.floor2Built ? 'Remove 2F temporarily without losing any furniture or staff.' : 'Rebuild your 2nd floor for free! All saved furniture & staff will return.')
+            : 'Build a full 2nd floor matching your 1st floor size. Expands together with 1F!',
+          icon: '🏢',
+          cost: state.floor2Unlocked ? 0 : 400,
+          owned: false,
+          locked: !state.floor2Unlocked && playerLevel < 2,
+          lockText: 'Need Player Lv 2',
+          buttonText: state.floor2Unlocked ? (state.floor2Built ? 'Remove 2F (Free)' : 'Rebuild 2F (Free)') : null,
+          action: () => {
+            if (state.floor2Unlocked) {
+              toggleFloor2Built();
+            } else {
+              state.floor2Unlocked = true;
+              state.floor2Built = true;
+              rebuildFloor2();
+              applyFloorVisibility('2f');
+              showFloatingText(player.position, '2nd Floor Unlocked!', '#059669');
+            }
+          }
+        }
+      ];
+    }
+
+    function unlockCategory(catId) {
+      CATEGORIES[catId].unlocked = true;
+      const box = stockBoxes.find(b => b.id === catId);
+      if (box) box.group.visible = isFloor1Visible();
+      const rack = racks.find(r => r.id === catId);
+      if (rack) {
+        rack.group.visible = isFloor1Visible();
+        rack.stock = 3;
+        updateRackVisuals(rack);
+        spawnBurst(rack.pos, CATEGORIES[catId].color, 16);
+      }
+    }
+
+    function renderUpgradeModal() {
+      updateHUD();
+      const container = document.getElementById('upgrade-list');
+      container.innerHTML = '';
+      getUpgrades().forEach(u => {
+        const card = document.createElement('div');
+        card.className = 'bg-white/85 rounded-2xl p-4 border border-stone-200/80 flex flex-col justify-between gap-3';
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="text-2xl bg-stone-100 rounded-xl w-11 h-11 flex items-center justify-center shrink-0">${u.icon}</div>
+            <div>
+              <div class="font-bold text-stone-900 text-sm">${u.title}</div>
+              <div class="text-xs text-stone-500 mt-0.5 leading-snug">${u.desc}</div>
+            </div>
+          </div>
+          <button class="w-full py-2 rounded-xl font-bold text-xs ${u.owned || u.locked ? 'bg-stone-200 text-stone-500 cursor-default' : (u.id === 'floor2' && state.floor2Unlocked && state.floor2Built ? 'bg-amber-100 hover:bg-amber-200 text-amber-900' : 'btn-primary text-white')}" ${u.owned || u.locked || (!state.infiniteMoney && state.cash < u.cost) ? 'disabled' : ''}>
+            ${u.buttonText ? u.buttonText : (u.owned ? 'Unlocked / Maxed' : (u.locked ? u.lockText : (state.infiniteMoney ? `Buy (Free ∞)` : `Buy for $${u.cost}`)))}
+          </button>
+        `;
+        const btn = card.querySelector('button');
+        if (!u.owned && !u.locked) {
+          btn.addEventListener('click', () => {
+            if (state.infiniteMoney || state.cash >= u.cost) {
+              if (!state.infiniteMoney) state.cash = Math.max(0, state.cash - u.cost);
+              u.action();
+              sfx.upgrade();
+              renderUpgradeModal();
+              if (window.scheduleCloudSave) window.scheduleCloudSave();
+            }
+          });
+        }
+        container.appendChild(card);
+      });
+    }
+
+    function updateGridToggleUI() {
+      const btn = document.getElementById('btn-grid-toggle');
+      if (btn) {
+        btn.textContent = `Grid [T]: ${state.snapToGrid ? 'ON' : 'OFF'}`;
+        btn.className = state.snapToGrid
+          ? 'text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition'
+          : 'text-[11px] font-bold text-stone-600 bg-stone-200/80 hover:bg-stone-200 border border-stone-300 px-2.5 py-1 rounded-lg transition';
+      }
+      if (buildGrid) {
+        buildGrid.position.y = state.currentFloor === 2 ? FLOOR2_Y + 0.03 : 0.03;
+        buildGrid.visible = state.buildMode && state.snapToGrid;
+      }
+    }
+
+    function snapCoord(val) {
+      return state.snapToGrid ? Math.floor(val) + 0.5 : val;
+    }
+
+    function updateSelectionHighlight() {
+      if (selectionHighlight) {
+        scene.remove(selectionHighlight);
+        selectionHighlight = null;
+      }
+      if (state.buildMode && state.selectedMovable && state.selectedMovable.group) {
+        selectionHighlight = new THREE.BoxHelper(state.selectedMovable.group, 0x10b981);
+        selectionHighlight.material.linewidth = 2;
+        scene.add(selectionHighlight);
+      }
+    }
+
+    function setBuildMode(active) {
+      state.buildMode = active;
+      state.selectedMovable = null;
+      state.copiedColor = null;
+      updateSelectionHighlight();
+      updateGridToggleUI();
+      document.getElementById('build-toolbar').classList.toggle('hidden', !active);
+      document.getElementById('btn-build-remove').classList.add('hidden');
+      document.getElementById('btn-build-rotate').classList.add('hidden');
+      document.getElementById('btn-build-redo').classList.add('hidden');
+      document.getElementById('btn-build-copy').classList.add('hidden');
+      document.getElementById('btn-build-eyedrop').classList.add('hidden');
+      document.getElementById('build-color-wrap').classList.add('hidden');
+      document.getElementById('build-status').textContent = 'Drag to move';
+      updateMobileControlsVisibility();
+    }
+
+    function updateBuildSelectionButtons(hitItem) {
+      const hasSel = Boolean(hitItem);
+      const isDecor = hitItem && hitItem.kind === 'decor';
+      const hasColor = Boolean(isDecor && hitItem.group.userData.colorTarget);
+      document.getElementById('btn-build-rotate').classList.toggle('hidden', !hasSel);
+      document.getElementById('btn-build-redo').classList.toggle('hidden', !hasSel);
+      document.getElementById('btn-build-copy').classList.toggle('hidden', !isDecor);
+      document.getElementById('btn-build-eyedrop').classList.toggle('hidden', !hasColor);
+      document.getElementById('btn-build-remove').classList.toggle('hidden', !isDecor);
+      document.getElementById('build-color-wrap').classList.toggle('hidden', !hasColor);
+      if (hasColor && hitItem.obj.color) {
+        document.getElementById('build-color-picker').value = hitItem.obj.color;
+      }
+      updateMobileContextButtons();
+    }
+
+    function redoSelectedToOriginal() {
+      if (!state.selectedMovable || !state.selectedMovable.group) return;
+      const g = state.selectedMovable.group;
+      if (g.userData.origPos) {
+        g.position.copy(g.userData.origPos);
+        g.rotation.y = g.userData.origRotY || 0;
+        if (state.selectedMovable.kind === 'rack' || state.selectedMovable.kind === 'stock') {
+          state.selectedMovable.obj.pos.copy(g.position);
+        } else if (state.selectedMovable.kind === 'counter') {
+          syncCheckoutPositions();
+        }
+        updateSelectionHighlight();
+        document.getElementById('build-status').textContent = 'Reset to original place';
+        sfx.pickup();
+        if (window.scheduleCloudSave) window.scheduleCloudSave();
+      }
+    }
+
+    function copySelectedItem() {
+      if (!state.selectedMovable || state.selectedMovable.kind !== 'decor') return;
+      const src = state.selectedMovable.obj;
+      const cost = DECOR_PRICES[src.type] || 25;
+      if (!state.infiniteMoney && state.cash < cost) {
+        document.getElementById('build-status').textContent = `Need $${cost} to copy!`;
+        return;
+      }
+      if (!state.infiniteMoney) state.cash -= cost;
+      const nx = Math.max(-HALF_W + 0.5, Math.min(HALF_W - 0.5, src.group.position.x + 1));
+      const nz = Math.max(-HALF_D + 0.5, Math.min(HALF_D - 0.5, src.group.position.z));
+      const clone = spawnDecoration(src.type, nx, nz, src.group.rotation.y, src.color || '#f4ead5', src.floorId || state.currentFloor);
+      state.selectedMovable = { kind: 'decor', obj: clone, group: clone.group };
+      updateSelectionHighlight();
+      updateBuildSelectionButtons(state.selectedMovable);
+      document.getElementById('build-status').textContent = `Copied ${src.type} (-$${cost})`;
+      updateHUD();
+      sfx.upgrade();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function copySelectedColor() {
+      if (!state.selectedMovable || state.selectedMovable.kind !== 'decor') return;
+      const col = state.selectedMovable.obj.color;
+      if (!col) return;
+      state.copiedColor = col;
+      document.getElementById('build-status').textContent = `Color copied (${col})! Click another item to paste`;
+      sfx.pickup();
+    }
+
+    function placeBuildItemWithE() {
+      if (!state.buildMode || !state.started) return;
+
+      if (state.selectedMovable && state.selectedMovable.group) {
+        const g = state.selectedMovable.group;
+        const nx = Math.max(-HALF_W + 0.5, Math.min(HALF_W - 0.5, snapCoord(g.position.x)));
+        const nz = Math.max(-HALF_D + 0.5, Math.min(HALF_D - 0.5, snapCoord(g.position.z)));
+        const fy = state.selectedMovable.kind === 'decor' ? getFloorY(state.selectedMovable.obj.floorId) : 0;
+        g.position.set(nx, fy, nz);
+        updateSelectionHighlight();
+        if (state.selectedMovable.kind === 'rack' || state.selectedMovable.kind === 'stock') {
+          state.selectedMovable.obj.pos.set(nx, fy, nz);
+        } else if (state.selectedMovable.kind === 'counter') {
+          syncCheckoutPositions();
+        }
+        isDraggingBuildItem = false;
+        isDragging = false;
+        sfx.restock();
+        spawnBurst(g.position, 0x10b981, 8);
+        showFloatingText(g.position, `Placed ${state.selectedMovable.kind}!`, '#059669');
+        document.getElementById('build-status').textContent = `Placed ${state.selectedMovable.kind} [E]`;
+        updateMobileContextButtons();
+        if (window.scheduleCloudSave) window.scheduleCloudSave();
+        return;
+      }
+
+      const wallsVisible = !document.getElementById('build-panel-walls').classList.contains('hidden');
+      const type = wallsVisible ? 'wall' : 'table';
+      const cost = DECOR_PRICES[type] || 25;
+      if (!state.infiniteMoney && state.cash < cost) {
+        document.getElementById('build-status').textContent = `Need $${cost} to place ${type}!`;
+        return;
+      }
+      if (!state.infiniteMoney) state.cash -= cost;
+      const px = Math.max(-HALF_W + 0.5, Math.min(HALF_W - 0.5, snapCoord(player.position.x + Math.sin(player.rotation.y) * 1.2)));
+      const pz = Math.max(-HALF_D + 0.5, Math.min(HALF_D - 0.5, snapCoord(player.position.z + Math.cos(player.rotation.y) * 1.2)));
+      const item = spawnDecoration(type, px, pz, player.rotation.y, '#f4ead5', state.currentFloor);
+      state.selectedMovable = { kind: 'decor', obj: item, group: item.group };
+      updateSelectionHighlight();
+      updateBuildSelectionButtons(state.selectedMovable);
+      sfx.upgrade();
+      spawnBurst(item.group.position, 0x10b981, 8);
+      showFloatingText(item.group.position, `Placed ${type}! (-$${cost})`, '#059669');
+      document.getElementById('build-status').textContent = `Placed ${type} [E]`;
+      updateHUD();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function getActiveFloorSurface() {
+      if (state.currentFloor === 2 && floor2SlabMesh && floor2Group && floor2Group.visible) {
+        return floor2SlabMesh;
+      }
+      return floorMesh;
+    }
+
+    function getMovableHit() {
+      const candidates = [];
+      if (isFloor1Visible() && state.currentFloor === 1) {
+        if (counterGroup && counterGroup.visible) candidates.push({ kind: 'counter', obj: counterGroup, group: counterGroup });
+        racks.forEach(r => { if (r.group.visible) candidates.push({ kind: 'rack', obj: r, group: r.group }); });
+        stockBoxes.forEach(b => { if (b.group.visible) candidates.push({ kind: 'stock', obj: b, group: b.group }); });
+      }
+      decorations.forEach(d => {
+        if (d.group && d.group.visible && d.floorId === state.currentFloor) {
+          candidates.push({ kind: 'decor', obj: d, group: d.group });
+        }
+      });
+
+      for (const c of candidates) {
+        if (raycaster.intersectObject(c.group, true).length > 0) return c;
+      }
+      return null;
+    }
+
+    function setupVirtualJoystick() {
+      const base = document.getElementById('joystick-base');
+      const knob = document.getElementById('joystick-knob');
+      if (!base || !knob) return;
+
+      const maxRadius = () => (base.getBoundingClientRect().width / 2) - 18;
+
+      const updateKnob = (clientX, clientY) => {
+        const rect = base.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let dx = clientX - cx;
+        let dy = clientY - cy;
+        const dist = Math.hypot(dx, dy);
+        const maxR = Math.max(24, maxRadius());
+        if (dist > maxR) {
+          dx = (dx / dist) * maxR;
+          dy = (dy / dist) * maxR;
+        }
+        knob.style.transform = `translate3d(${dx}px, ${dy}px, 0px)`;
+        mobileInput.joystickX = dx / maxR;
+        mobileInput.joystickY = dy / maxR;
+      };
+
+      base.addEventListener('pointerdown', (e) => {
+        if (mobileInput.joystickPointerId !== null) return;
+        e.preventDefault();
+        e.stopPropagation();
+        sfx.init();
+        mobileInput.joystickPointerId = e.pointerId;
+        mobileInput.joystickActive = true;
+        knob.classList.add('dragging');
+        if (base.setPointerCapture) base.setPointerCapture(e.pointerId);
+        updateKnob(e.clientX, e.clientY);
+      });
+
+      base.addEventListener('pointermove', (e) => {
+        if (e.pointerId !== mobileInput.joystickPointerId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        updateKnob(e.clientX, e.clientY);
+      });
+
+      const endStick = (e) => {
+        if (e.pointerId !== mobileInput.joystickPointerId) return;
+        e.preventDefault();
+        e.stopPropagation();
+        resetJoystick();
+      };
+      base.addEventListener('pointerup', endStick);
+      base.addEventListener('pointercancel', endStick);
+    }
+
+    function init() {
+      const canvas = document.getElementById('game-canvas');
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0xded6ca);
+      scene.fog = new THREE.Fog(0xded6ca, 28, 62);
+
+      camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.outputEncoding = THREE.sRGBEncoding;
+
+      scene.add(new THREE.HemisphereLight(0xfff8eb, 0xa89b89, 0.58));
+      const dirLight = new THREE.DirectionalLight(0xffe8c2, 0.65);
+      dirLight.position.set(14, 24, 16);
+      dirLight.castShadow = true;
+      dirLight.shadow.mapSize.set(2048, 2048);
+      dirLight.shadow.camera.near = 5; dirLight.shadow.camera.far = 55;
+      const d = 14;
+      dirLight.shadow.camera.left = -d; dirLight.shadow.camera.right = d;
+      dirLight.shadow.camera.top = d; dirLight.shadow.camera.bottom = -d;
+      dirLight.shadow.bias = -0.0005;
+      scene.add(dirLight);
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+
+      buildEnvironment();
+      buildStockBoxes();
+      buildRacks();
+      setupVirtualJoystick();
+
+      player = createCharacter(0xf5f0e6, 0x3b2618, 0x6b4c35, 0xfde2cf, 'owner');
+      player.position.set(0, 0, 1.5);
+      scene.add(player);
+
+      playerHeldBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.62, 0.48, 0.62),
+        new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.7 })
+      );
+      playerHeldBox.position.set(0, 0.95, 0.52);
+      playerHeldBox.castShadow = true;
+      playerHeldBox.visible = false;
+      player.add(playerHeldBox);
+
+      window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        updateMobileControlsVisibility();
+      });
+
+      window.addEventListener('keydown', e => {
+        keys[e.code] = true;
+        if (e.code === 'KeyB' && state.started && !e.ctrlKey && !e.metaKey) {
+          setBuildMode(!state.buildMode);
+          sfx.pickup();
+        }
+        if (e.ctrlKey && e.code === 'KeyE' && state.buildMode && state.selectedMovable) {
+          e.preventDefault();
+          copySelectedColor();
+          return;
+        }
+        if (e.code === 'KeyE' && !e.ctrlKey && state.started) {
+          if (state.buildMode) {
+            placeBuildItemWithE();
+          } else if (state.heldItem) {
+            dropHeldItem();
+          }
+        }
+        if (e.code === 'KeyT' && state.buildMode) {
+          state.snapToGrid = !state.snapToGrid;
+          updateGridToggleUI();
+          sfx.pickup();
+        }
+        if (e.code === 'KeyR' && state.buildMode && state.selectedMovable) {
+          redoSelectedToOriginal();
+        }
+        if (e.code === 'KeyC' && state.buildMode && state.selectedMovable) {
+          copySelectedItem();
+        }
+      });
+      window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+      window.addEventListener('wheel', e => {
+        if (!state.started) return;
+        state.targetZoom = Math.max(10, Math.min(36, state.targetZoom + e.deltaY * 0.015));
+      }, { passive: true });
+
+      document.getElementById('btn-zoom-in').addEventListener('click', () => {
+        state.targetZoom = Math.max(10, state.targetZoom - 3);
+      });
+      document.getElementById('btn-zoom-out').addEventListener('click', () => {
+        state.targetZoom = Math.min(36, state.targetZoom + 3);
+      });
+
+      // Floor Visibility Switcher Buttons
+      document.querySelectorAll('.floor-mode-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          applyFloorVisibility(btn.dataset.fmode);
+          sfx.pickup();
+        });
+      });
+
+      // Mobile Contextual Action Buttons (Connected directly to existing functions)
+      const mBtnContext = document.getElementById('m-btn-context');
+      if (mBtnContext) mBtnContext.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        sfx.init();
+        if (state.buildMode) {
+          placeBuildItemWithE();
+        } else if (state.heldItem) {
+          dropHeldItem();
+        } else if (state.interactTarget) {
+          state.interactProgress = 1;
+        }
+      });
+
+      const mBtnRotItem = document.getElementById('m-btn-rotate-item');
+      if (mBtnRotItem) mBtnRotItem.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        sfx.init();
+        if (state.buildMode && state.selectedMovable) {
+          state.selectedMovable.group.rotation.y += Math.PI / 2;
+          updateSelectionHighlight();
+          sfx.pickup();
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        }
+      });
+
+      const mBtnCancel = document.getElementById('m-btn-cancel');
+      if (mBtnCancel) mBtnCancel.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        sfx.init();
+        if (state.buildMode && state.selectedMovable) {
+          redoSelectedToOriginal();
+          state.selectedMovable = null;
+          updateSelectionHighlight();
+          updateMobileContextButtons();
+        }
+      });
+
+      const mBuild = document.getElementById('m-btn-build');
+      if (mBuild) mBuild.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        sfx.init();
+        setBuildMode(!state.buildMode);
+      });
+
+      document.getElementById('btn-drop-item').addEventListener('click', dropHeldItem);
+
+      const tabItems = document.getElementById('tab-build-items');
+      const tabWalls = document.getElementById('tab-build-walls');
+      const panelItems = document.getElementById('build-panel-items');
+      const panelWalls = document.getElementById('build-panel-walls');
+      tabItems.addEventListener('click', () => {
+        tabItems.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-stone-900 shadow-sm transition';
+        tabWalls.className = 'px-3 py-1 rounded-lg text-[11px] font-bold text-stone-600 transition';
+        panelItems.classList.remove('hidden'); panelItems.classList.add('flex');
+        panelWalls.classList.add('hidden'); panelWalls.classList.remove('flex');
+      });
+      tabWalls.addEventListener('click', () => {
+        tabWalls.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-stone-900 shadow-sm transition';
+        tabItems.className = 'px-3 py-1 rounded-lg text-[11px] font-bold text-stone-600 transition';
+        panelWalls.classList.remove('hidden'); panelWalls.classList.add('flex');
+        panelItems.classList.add('hidden'); panelItems.classList.remove('flex');
+      });
+
+      document.getElementById('btn-build').addEventListener('click', () => setBuildMode(!state.buildMode));
+      document.getElementById('btn-build-place-e').addEventListener('click', placeBuildItemWithE);
+      document.getElementById('btn-build-done').addEventListener('click', () => setBuildMode(false));
+      document.getElementById('btn-build-redo').addEventListener('click', redoSelectedToOriginal);
+      document.getElementById('btn-build-copy').addEventListener('click', copySelectedItem);
+      document.getElementById('btn-build-eyedrop').addEventListener('click', copySelectedColor);
+      document.getElementById('btn-build-rotate').addEventListener('click', () => {
+        if (!state.selectedMovable) return;
+        state.selectedMovable.group.rotation.y += Math.PI / 2;
+        updateSelectionHighlight();
+        sfx.pickup();
+        if (window.scheduleCloudSave) window.scheduleCloudSave();
+      });
+      document.getElementById('btn-grid-toggle').addEventListener('click', () => {
+        state.snapToGrid = !state.snapToGrid;
+        updateGridToggleUI();
+        sfx.pickup();
+      });
+
+      document.getElementById('build-color-picker').addEventListener('input', (e) => {
+        if (!state.selectedMovable || state.selectedMovable.kind !== 'decor') return;
+        const target = state.selectedMovable.group.userData.colorTarget;
+        if (target && target.material && target.material.color) {
+          target.material.color.set(e.target.value);
+          state.selectedMovable.obj.color = e.target.value;
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        }
+      });
+
+      document.getElementById('btn-build-remove').addEventListener('click', () => {
+        if (state.selectedMovable && state.selectedMovable.kind === 'decor') {
+          const idx = decorations.indexOf(state.selectedMovable.obj);
+          if (idx > -1) {
+            scene.remove(decorations[idx].group);
+            decorations.splice(idx, 1);
+          }
+          state.selectedMovable = null;
+          updateSelectionHighlight();
+          document.getElementById('btn-build-remove').classList.add('hidden');
+          document.getElementById('btn-build-rotate').classList.add('hidden');
+          document.getElementById('build-color-wrap').classList.add('hidden');
+          document.getElementById('build-status').textContent = 'Item removed';
+          updateMobileContextButtons();
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        }
+      });
+
+      document.querySelectorAll('.build-buy-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.buy;
+          const cost = DECOR_PRICES[type] || 25;
+          if (!state.infiniteMoney && state.cash < cost) {
+            document.getElementById('build-status').textContent = `Need $${cost}!`;
+            return;
+          }
+          if (!state.infiniteMoney) state.cash = Math.max(0, state.cash - cost);
+          const item = spawnDecoration(type, Math.round(player.position.x), Math.round(player.position.z + 1), 0, '#f4ead5', state.currentFloor);
+          sfx.upgrade();
+          updateHUD();
+          state.selectedMovable = { kind: 'decor', obj: item, group: item.group };
+          updateSelectionHighlight();
+          updateBuildSelectionButtons(state.selectedMovable);
+          document.getElementById('build-status').textContent = `Placed on ${state.currentFloor}F — drag or press [E]`;
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        });
+      });
+
+      // Multi-Touch Canvas Camera Swipe + Desktop Mouse Drag/Click
+      canvas.addEventListener('pointerdown', e => {
+        sfx.init();
+        // Ignore if this pointer belongs to the left joystick
+        if (e.pointerId === mobileInput.joystickPointerId) return;
+
+        // Track camera/world pointer independently for multi-touch
+        mobileInput.camPointerId = e.pointerId;
+        mobileInput.camLastX = e.clientX;
+        mobileInput.camLastY = e.clientY;
+        mobileInput.camDragDist = 0;
+
+        isDragging = true;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        dragDistance = 0;
+
+        if (state.buildMode && state.started) {
+          mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+          mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(mouse, camera);
+          const hitItem = getMovableHit();
+          if (hitItem) {
+            if (state.copiedColor && hitItem.kind === 'decor' && hitItem.group.userData.colorTarget) {
+              hitItem.group.userData.colorTarget.material.color.set(state.copiedColor);
+              hitItem.obj.color = state.copiedColor;
+              document.getElementById('build-status').textContent = `Pasted color ${state.copiedColor}!`;
+              state.copiedColor = null;
+              sfx.restock();
+              if (window.scheduleCloudSave) window.scheduleCloudSave();
+            }
+            if (!hitItem.group.userData.origPos) {
+              hitItem.group.userData.origPos = hitItem.group.position.clone();
+              hitItem.group.userData.origRotY = hitItem.group.rotation.y;
+            }
+            state.selectedMovable = hitItem;
+            updateSelectionHighlight();
+            updateBuildSelectionButtons(hitItem);
+            isDraggingBuildItem = true;
+            document.getElementById('build-status').textContent = `Dragging ${hitItem.kind}...`;
+            sfx.pickup();
+          }
+        }
+      });
+
+      window.addEventListener('pointermove', e => {
+        if (e.pointerId === mobileInput.joystickPointerId) return;
+        if (!isDragging || (mobileInput.camPointerId !== null && e.pointerId !== mobileInput.camPointerId)) return;
+
+        if (isDraggingBuildItem && state.selectedMovable && state.buildMode) {
+          mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+          mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(mouse, camera);
+          const hits = raycaster.intersectObject(getActiveFloorSurface());
+          if (hits.length > 0) {
+            const p = hits[0].point;
+            const nx = Math.max(-HALF_W + 0.5, Math.min(HALF_W - 0.5, snapCoord(p.x)));
+            const nz = Math.max(-HALF_D + 0.5, Math.min(HALF_D - 0.5, snapCoord(p.z)));
+            const fy = state.selectedMovable.kind === 'decor' ? getFloorY(state.selectedMovable.obj.floorId) : 0;
+            state.selectedMovable.group.position.set(nx, fy, nz);
+            updateSelectionHighlight();
+            if (state.selectedMovable.kind === 'rack' || state.selectedMovable.kind === 'stock') {
+              state.selectedMovable.obj.pos.set(nx, fy, nz);
+            } else if (state.selectedMovable.kind === 'counter') {
+              syncCheckoutPositions();
+            }
+          }
+          dragDistance += 10;
+          return;
+        }
+
+        const dx = e.clientX - lastMouseX;
+        const dy = e.clientY - lastMouseY;
+        lastMouseX = e.clientX;
+        lastMouseY = e.clientY;
+        dragDistance += Math.hypot(dx, dy);
+
+        const sens = state.cameraSensitivity || 1.0;
+        // Horizontal swipe rotates camera left/right
+        state.targetCameraAngle -= dx * 0.0065 * sens;
+        // Vertical swipe adjusts camera pitch up/down smoothly within safe bounds
+        state.targetCameraPitch = Math.max(0.38, Math.min(1.18, state.targetCameraPitch + dy * 0.0032 * sens));
+
+        if (!mobileInput.hasSwipedCam && dragDistance > 14 && isTouchDevice()) {
+          mobileInput.hasSwipedCam = true;
+          const camHint = document.getElementById('mobile-cam-hint');
+          if (camHint) camHint.classList.add('hidden');
+        }
+      });
+
+      const endCameraPointer = (e) => {
+        if (e.pointerId === mobileInput.joystickPointerId) return;
+        if (mobileInput.camPointerId !== null && e.pointerId !== mobileInput.camPointerId) return;
+
+        if (isDraggingBuildItem) {
+          isDraggingBuildItem = false;
+          isDragging = false;
+          mobileInput.camPointerId = null;
+          document.getElementById('build-status').textContent = `Selected ${state.selectedMovable ? state.selectedMovable.kind : 'item'} — drag to move`;
+          sfx.restock();
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+          return;
+        }
+        if (isDragging && dragDistance < 8 && state.started) {
+          mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+          mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+          raycaster.setFromCamera(mouse, camera);
+
+          if (state.buildMode) {
+            const hitItem = getMovableHit();
+            if (hitItem) {
+              if (!hitItem.group.userData.origPos) {
+                hitItem.group.userData.origPos = hitItem.group.position.clone();
+                hitItem.group.userData.origRotY = hitItem.group.rotation.y;
+              }
+              state.selectedMovable = hitItem;
+              updateSelectionHighlight();
+              updateBuildSelectionButtons(hitItem);
+              document.getElementById('build-status').textContent = `Selected ${hitItem.kind} — drag to move`;
+              sfx.pickup();
+            }
+          } else {
+            const shelfHits = decorations.filter(d => d.type === 'shelf' && d.group && d.group.visible && d.floorId === state.currentFloor);
+            const clickedShelf = shelfHits.find(d => raycaster.intersectObject(d.group, true).length > 0);
+            if (clickedShelf) {
+              openShelfModal(clickedShelf);
+            } else {
+              const hits = raycaster.intersectObject(getActiveFloorSurface());
+              if (hits.length > 0) state.playerTarget = hits[0].point.clone();
+            }
+          }
+        }
+        isDragging = false;
+        mobileInput.camPointerId = null;
+      };
+      window.addEventListener('pointerup', endCameraPointer);
+      window.addEventListener('pointercancel', endCameraPointer);
+
+      document.getElementById('btn-play').addEventListener('click', () => {
+        sfx.init();
+        lofiMusic.start();
+        sfx.upgrade();
+        state.started = true;
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        updateMobileControlsVisibility();
+        updateHUD();
+        spawnCustomer();
+      });
+
+      document.getElementById('btn-sound').addEventListener('click', (e) => {
+        sfx.enabled = !sfx.enabled;
+        e.currentTarget.textContent = sfx.enabled ? '🔊' : '🔇';
+      });
+      document.getElementById('btn-music').addEventListener('click', (e) => {
+        const on = lofiMusic.toggle();
+        e.currentTarget.textContent = on ? '🎵' : '🎶';
+        e.currentTarget.classList.toggle('opacity-50', !on);
+      });
+      document.getElementById('btn-next-day').addEventListener('click', () => {
+        state.day += 1;
+        state.dayTimer = 0;
+        state.dailyProfit = 0;
+        state.dailyServed = 0;
+        state.dailySalesByCat = {};
+        state.dayPaused = false;
+        document.getElementById('daily-report-modal').classList.add('hidden');
+        sfx.upgrade();
+        updateHUD();
+        spawnCustomer();
+        if (window.scheduleCloudSave) window.scheduleCloudSave();
+      });
+
+      document.getElementById('btn-manage').addEventListener('click', () => {
+        renderUpgradeModal();
+        document.getElementById('manage-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-modal').addEventListener('click', () => {
+        document.getElementById('manage-modal').classList.add('hidden');
+      });
+
+      const sensInput = document.getElementById('prof-cam-sens');
+      const sensVal = document.getElementById('prof-cam-sens-val');
+      if (sensInput && sensVal) {
+        sensInput.addEventListener('input', () => {
+          const v = parseFloat(sensInput.value) || 1.0;
+          state.cameraSensitivity = v;
+          sensVal.textContent = `${v.toFixed(1)}×`;
+        });
+      }
+
+      let selectedGender = state.playerGender;
+      const updateGenderButtons = () => {
+        const maleBtn = document.getElementById('prof-gender-male');
+        const femaleBtn = document.getElementById('prof-gender-female');
+        const activeCls = 'flex-1 py-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50 text-emerald-800 text-sm font-bold flex items-center justify-center gap-2 transition';
+        const idleCls = 'flex-1 py-2.5 rounded-xl border border-stone-300 bg-white/80 text-stone-600 text-sm font-bold flex items-center justify-center gap-2 transition hover:bg-white';
+        maleBtn.className = selectedGender === 'male' ? activeCls : idleCls;
+        femaleBtn.className = selectedGender === 'female' ? activeCls : idleCls;
+      };
+      document.getElementById('btn-profile').addEventListener('click', () => {
+        document.getElementById('prof-level').textContent = `${Math.floor(state.served / 5) + 1}`;
+        document.getElementById('prof-money').textContent = `$${state.cash}`;
+        document.getElementById('prof-locations').textContent = `${state.locationsUnlocked}/${state.maxLocations}`;
+        document.getElementById('prof-name-input').value = state.playerName || 'Owner';
+        document.getElementById('prof-shop-name-input').value = state.shopName || 'AHZ INDIE GAME';
+        if (sensInput && sensVal) {
+          sensInput.value = `${state.cameraSensitivity || 1.0}`;
+          sensVal.textContent = `${(state.cameraSensitivity || 1.0).toFixed(1)}×`;
+        }
+        selectedGender = state.playerGender || 'male';
+        updateGenderButtons();
+        document.getElementById('profile-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-profile').addEventListener('click', () => {
+        document.getElementById('profile-modal').classList.add('hidden');
+      });
+      document.getElementById('prof-gender-male').addEventListener('click', () => { selectedGender = 'male'; updateGenderButtons(); });
+      document.getElementById('prof-gender-female').addEventListener('click', () => { selectedGender = 'female'; updateGenderButtons(); });
+      document.getElementById('btn-save-profile').addEventListener('click', () => {
+        state.playerName = document.getElementById('prof-name-input').value.trim() || 'Owner';
+        state.shopName = document.getElementById('prof-shop-name-input').value.trim() || 'AHZ INDIE GAME';
+        state.playerGender = selectedGender;
+        updateShopSignTexture(state.shopName);
+        sfx.upgrade();
+        updateHUD();
+        if (window.scheduleCloudSave) window.scheduleCloudSave();
+        document.getElementById('profile-modal').classList.add('hidden');
+      });
+
+      document.getElementById('btn-admin-open').addEventListener('click', () => {
+        if (!state.isAdmin) return;
+        updateHUD();
+        document.getElementById('admin-modal').classList.remove('hidden');
+      });
+      document.getElementById('btn-close-admin').addEventListener('click', () => document.getElementById('admin-modal').classList.add('hidden'));
+      document.getElementById('btn-admin-return').addEventListener('click', () => document.getElementById('admin-modal').classList.add('hidden'));
+      document.getElementById('btn-close-shelf').addEventListener('click', () => document.getElementById('shelf-modal').classList.add('hidden'));
+
+      document.getElementById('btn-admin-add-custom').addEventListener('click', () => {
+        if (!state.isAdmin) return;
+        const amt = parseInt(document.getElementById('admin-money-input').value, 10);
+        if (amt > 0) {
+          state.cash += amt;
+          sfx.cash();
+          updateHUD();
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        }
+      });
+      document.querySelectorAll('.admin-quick-add').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (!state.isAdmin) return;
+          state.cash += parseInt(btn.dataset.adminAdd, 10) || 0;
+          sfx.cash();
+          updateHUD();
+          if (window.scheduleCloudSave) window.scheduleCloudSave();
+        });
+      });
+      document.getElementById('btn-admin-infinite').addEventListener('click', () => {
+        if (!state.isAdmin) return;
+        state.infiniteMoney = !state.infiniteMoney;
+        sfx.upgrade();
+        updateHUD();
+        if (window.scheduleCloudSave) window.scheduleCloudSave();
+      });
+      document.getElementById('btn-admin-skip-day').addEventListener('click', () => {
+        if (!state.isAdmin) return;
+        document.getElementById('admin-modal').classList.add('hidden');
+        state.dayTimer = 0;
+        openDailyReport();
+      });
+
+      window.gameAPI = {
+        state, CATEGORIES, racks, stockBoxes, decorations, rebuildShelfVisuals,
+        unlockCategory, hireCashier, hireCashier2F, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2, applyFloorVisibility, updateMobileControlsVisibility, toggleFloor2Built,
+        clearDecorations: () => {
+          decorations.forEach(d => { if (d.group) scene.remove(d.group); });
+          decorations.length = 0;
+        },
+        getCounterGroup: () => counterGroup,
+        sfx
+      };
+      window.gameReady = true;
+
+      animate();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
+
+      state.cameraAngle += (state.targetCameraAngle - state.cameraAngle) * Math.min(1, dt * 7);
+      state.cameraPitch += (state.targetCameraPitch - state.cameraPitch) * Math.min(1, dt * 7);
+      state.zoom += (state.targetZoom - state.zoom) * Math.min(1, dt * 8);
+      const radius = state.zoom;
+      const focusX = player ? player.position.x * 0.28 : 0;
+      const focusY = (state.floor2Unlocked && state.floor2Built && state.currentFloor === 2) ? 4.8 : 0.5;
+      const focusZ = player ? player.position.z * 0.28 + 0.5 : 0.5;
+      camera.position.set(
+        focusX + Math.sin(state.cameraAngle) * radius,
+        focusY + radius * state.cameraPitch,
+        focusZ + Math.cos(state.cameraAngle) * radius
+      );
+      camera.lookAt(focusX, focusY, focusZ);
+      if (state.started && !state.dayPaused) {
+        updatePlayer(dt);
+        updateCustomers(dt);
+        updateNPCs(dt);
+        updatePedestrians(dt);
+
+        state.dayTimer += dt;
+        if (state.dayTimer >= state.dayDuration) {
+          state.dayTimer = 0;
+          openDailyReport();
+        }
+
+        state.spawnTimer -= dt;
+        if (state.spawnTimer <= 0) {
+          spawnCustomer();
+          state.spawnTimer = Math.max(2.2, 5.8 - state.marketingLevel * 0.65);
+        }
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.userData.life -= dt;
+        p.userData.vel.y -= 9.8 * dt;
+        p.position.addScaledVector(p.userData.vel, dt);
+        p.rotation.x += dt * 4; p.rotation.y += dt * 5;
+        p.scale.setScalar(Math.max(0.01, p.userData.life));
+        if (p.userData.life <= 0) { scene.remove(p); particles.splice(i, 1); }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    window.onload = init;
+  </script>
+
+  <!-- Firebase Auth & Cloud Auto-Save Module -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      createUserWithEmailAndPassword,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyDXRir8K8nPcMGD6U3VqA6MUdR65e0aKCQ",
+      authDomain: "ahz-indie-game.firebaseapp.com",
+      projectId: "ahz-indie-game",
+      storageBucket: "ahz-indie-game.firebasestorage.app",
+      messagingSenderId: "983277159062",
+      appId: "1:983277159062:web:26121ae93b7a0599e5b8b7",
+      measurementId: "G-S94Q8MYBBN"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const appId = 'ahz-indie-game';
+
+    let currentUser = null;
+    let authMode = 'login';
+    let saveTimer = null;
+
+    const tabLogin = document.getElementById('tab-login');
+    const tabRegister = document.getElementById('tab-register');
+    const tabAdmin = document.getElementById('tab-admin');
+    const authEmail = document.getElementById('auth-email');
+    const authPassword = document.getElementById('auth-password');
+    const authError = document.getElementById('auth-error');
+    const btnAuthSubmit = document.getElementById('btn-auth-submit');
+    const btnLogout = document.getElementById('btn-logout');
+    const cloudDot = document.getElementById('cloud-dot');
+    const cloudText = document.getElementById('cloud-text');
+
+    const ADMIN_EMAILS = ['dhaziq27@gmail.com'];
+
+    function setCloudUI(colorClass, text) {
+      cloudDot.className = `w-2 h-2 rounded-full ${colorClass}`;
+      cloudText.textContent = text;
+    }
+
+    function showAuthError(msg) {
+      authError.textContent = msg;
+      authError.classList.remove('hidden');
+    }
+
+    tabLogin.addEventListener('click', () => {
+      authMode = 'login';
+      tabLogin.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-stone-900 shadow-sm transition';
+      tabRegister.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition';
+      tabAdmin.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-amber-700 transition';
+      btnAuthSubmit.textContent = 'Log In & Play';
+      authError.classList.add('hidden');
+    });
+
+    tabRegister.addEventListener('click', () => {
+      authMode = 'register';
+      tabRegister.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-white text-stone-900 shadow-sm transition';
+      tabLogin.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition';
+      tabAdmin.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-amber-700 transition';
+      btnAuthSubmit.textContent = 'Create Account & Play';
+      authError.classList.add('hidden');
+    });
+
+    tabAdmin.addEventListener('click', () => {
+      authMode = 'admin';
+      tabAdmin.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold bg-amber-100 text-amber-900 shadow-sm transition';
+      tabLogin.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition';
+      tabRegister.className = 'flex-1 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition';
+      btnAuthSubmit.textContent = 'Admin Log In';
+      authError.classList.add('hidden');
+    });
+
+    btnAuthSubmit.addEventListener('click', async () => {
+      const email = authEmail.value.trim();
+      const password = authPassword.value;
+      authError.classList.add('hidden');
+      if (!email || !password) {
+        showAuthError('Please enter your email and password.');
+        return;
+      }
+      if (authMode === 'admin' && !ADMIN_EMAILS.includes(email.toLowerCase())) {
+        showAuthError('This account does not have Administrator permissions.');
+        return;
+      }
+      btnAuthSubmit.disabled = true;
+      btnAuthSubmit.textContent = 'Connecting...';
+      try {
+        if (authMode === 'register') {
+          await createUserWithEmailAndPassword(auth, email, password);
+        } else {
+          await signInWithEmailAndPassword(auth, email, password);
+        }
+      } catch (err) {
+        showAuthError(err.message.replace('Firebase: ', ''));
+        btnAuthSubmit.disabled = false;
+        btnAuthSubmit.textContent = authMode === 'register' ? 'Create Account & Play' : (authMode === 'admin' ? 'Admin Log In' : 'Log In & Play');
+      }
+    });
+
+    btnLogout.addEventListener('click', async () => {
+      await signOut(auth);
+      window.location.reload();
+    });
+
+    function getSaveRef(uid) {
+      return doc(db, 'artifacts', appId, 'users', uid, 'saveData', 'shop');
+    }
+
+    async function loadCloudSave(user) {
+      setCloudUI('bg-amber-400', 'Loading...');
+      const api = window.gameAPI;
+      if (!api) return;
+
+      const applySaveData = (d) => {
+        if (!d) return;
+        if (typeof d.cash === 'number') api.state.cash = d.cash;
+        if (typeof d.served === 'number') api.state.served = d.served;
+        if (typeof d.day === 'number') api.state.day = d.day;
+        if (typeof d.priceLevel === 'number') api.state.priceLevel = d.priceLevel;
+        if (typeof d.marketingLevel === 'number') api.state.marketingLevel = d.marketingLevel;
+        if (typeof d.vipLevel === 'number') api.state.vipLevel = d.vipLevel;
+        if (typeof d.cameraSensitivity === 'number') api.state.cameraSensitivity = d.cameraSensitivity;
+        if (typeof d.infiniteMoney === 'boolean' && api.state.isAdmin) api.state.infiniteMoney = d.infiniteMoney;
+        if (d.shelfInventory) {
+          Object.assign(api.state.shelfInventory, d.shelfInventory);
+        }
+        if (typeof d.shopSizeLevel === 'number' && api.applyShopSize) api.applyShopSize(d.shopSizeLevel);
+        if (typeof d.floor2Unlocked === 'boolean') {
+          api.state.floor2Unlocked = d.floor2Unlocked;
+          api.state.floor2Built = typeof d.floor2Built === 'boolean' ? d.floor2Built : d.floor2Unlocked;
+          if (api.rebuildFloor2) api.rebuildFloor2();
+        }
+        if (typeof d.floorViewMode === 'string') {
+          api.state.floorViewMode = d.floorViewMode;
+        }
+        if (typeof d.rating === 'number') api.state.rating = d.rating;
+        if (typeof d.playerName === 'string' && d.playerName.trim()) api.state.playerName = d.playerName.trim();
+        if (typeof d.shopName === 'string' && d.shopName.trim()) {
+          api.state.shopName = d.shopName.trim();
+          if (api.updateShopSignTexture) api.updateShopSignTexture(api.state.shopName);
+        }
+        if (d.playerGender === 'male' || d.playerGender === 'female') api.state.playerGender = d.playerGender;
+        if (typeof d.locationsUnlocked === 'number') api.state.locationsUnlocked = d.locationsUnlocked;
+        if (Array.isArray(d.unlockedCategories)) {
+          d.unlockedCategories.forEach(catId => {
+            if (api.CATEGORIES[catId] && !api.CATEGORIES[catId].unlocked) api.unlockCategory(catId);
+          });
+        }
+        if (d.hasCashier && !api.state.hasCashier) {
+          api.state.hasCashier = true;
+          api.hireCashier();
+        }
+        if (d.hasCashier2F && !api.state.hasCashier2F) {
+          api.state.hasCashier2F = true;
+          api.hireCashier2F();
+        }
+        if (d.hasRestocker && !api.state.hasRestocker) {
+          api.state.hasRestocker = true;
+          api.hireRestocker();
+        }
+        if (d.rackStocks) {
+          Object.entries(d.rackStocks).forEach(([catId, stk]) => {
+            const r = api.racks.find(x => x.id === catId);
+            if (r && api.CATEGORIES[catId]?.unlocked) {
+              r.stock = stk;
+              api.updateRackVisuals(r);
+            }
+          });
+        }
+        if (Array.isArray(d.decorations) && api.clearDecorations) {
+          api.clearDecorations();
+          d.decorations.forEach(item => {
+            api.spawnDecoration(
+              item.type,
+              item.x || 0,
+              item.z || 0,
+              item.rotY || 0,
+              item.color || '#f4ead5',
+              item.floorId || 1,
+              item.displayedProducts || []
+            );
+          });
+        }
+        if (api.applyFloorVisibility) api.applyFloorVisibility(api.state.floorViewMode || '1f');
+        api.updateHUD();
+      };
+
+      const localKey = `ahz_save_${user.uid}`;
+      let localData = null;
+      try {
+        const raw = localStorage.getItem(localKey);
+        if (raw) { localData = JSON.parse(raw); applySaveData(localData); }
+      } catch (e) {}
+
+      try {
+        const snap = await getDoc(getSaveRef(user.uid));
+        if (snap.exists()) {
+          const cloudData = snap.data();
+          if (!localData || (cloudData.updatedAt || 0) >= (localData.updatedAt || 0)) {
+            applySaveData(cloudData);
+            try { localStorage.setItem(localKey, JSON.stringify(cloudData)); } catch (e) {}
+          }
+        }
+        setCloudUI('bg-emerald-500', 'Saved');
+      } catch (err) {
+        console.error('Load error:', err);
+        setCloudUI(localData ? 'bg-amber-500' : 'bg-red-500', localData ? 'Local Save' : 'Offline');
+      }
+    }
+
+    function buildSavePayload() {
+      const api = window.gameAPI;
+      if (!currentUser || !api) return null;
+      const rackStocks = {};
+      api.racks.forEach(r => { rackStocks[r.id] = r.stock; });
+      const decorList = (api.decorations || []).map(d => ({
+        type: d.type,
+        floorId: d.floorId || 1,
+        x: d.group ? d.group.position.x : 0,
+        y: d.group ? d.group.position.y : 0,
+        z: d.group ? d.group.position.z : 0,
+        rotY: d.group ? d.group.rotation.y : 0,
+        color: d.color || '#f4ead5',
+        displayedProducts: Array.isArray(d.displayedProducts) ? d.displayedProducts : []
+      }));
+      return {
+        email: currentUser.email,
+        cash: api.state.cash,
+        served: api.state.served,
+        day: api.state.day,
+        priceLevel: api.state.priceLevel,
+        marketingLevel: api.state.marketingLevel,
+        vipLevel: api.state.vipLevel || 0,
+        cameraSensitivity: api.state.cameraSensitivity || 1.0,
+        infiniteMoney: Boolean(api.state.infiniteMoney && api.state.isAdmin),
+        shelfInventory: api.state.shelfInventory,
+        shopSizeLevel: api.state.shopSizeLevel || 1,
+        floor2Unlocked: Boolean(api.state.floor2Unlocked),
+        floor2Built: Boolean(api.state.floor2Built),
+        floorViewMode: api.state.floorViewMode || '1f',
+        rating: api.state.rating,
+        playerName: api.state.playerName || 'Owner',
+        shopName: api.state.shopName || 'AHZ INDIE GAME',
+        playerGender: api.state.playerGender || 'male',
+        locationsUnlocked: api.state.locationsUnlocked || 1,
+        hasCashier: api.state.hasCashier,
+        hasCashier2F: Boolean(api.state.hasCashier2F),
+        hasRestocker: api.state.hasRestocker,
+        unlockedCategories: Object.keys(api.CATEGORIES).filter(id => api.CATEGORIES[id].unlocked),
+        rackStocks,
+        decorations: decorList,
+        updatedAt: Date.now()
+      };
+    }
+
+    async function saveToCloud() {
+      const payload = buildSavePayload();
+      if (!payload) return;
+      try { localStorage.setItem(`ahz_save_${currentUser.uid}`, JSON.stringify(payload)); } catch (e) {}
+      setCloudUI('bg-amber-400', 'Saving...');
+      try {
+        await setDoc(getSaveRef(currentUser.uid), payload, { merge: true });
+        setCloudUI('bg-emerald-500', 'Saved');
+      } catch (err) {
+        console.error('Save error:', err);
+        setCloudUI('bg-amber-500', 'Local Save');
+      }
+    }
+
+    window.scheduleCloudSave = () => {
+      if (!currentUser) return;
+      const payload = buildSavePayload();
+      if (payload) {
+        try { localStorage.setItem(`ahz_save_${currentUser.uid}`, JSON.stringify(payload)); } catch (e) {}
+      }
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveToCloud, 300);
+    };
+
+    window.addEventListener('beforeunload', () => { if (currentUser) saveToCloud(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && currentUser) saveToCloud(); });
+
+    function waitForGameInit() {
+      return new Promise((resolve) => {
+        const check = () => {
+          if (window.gameReady && window.gameAPI) resolve();
+          else setTimeout(check, 50);
+        };
+        check();
+      });
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        currentUser = user;
+        btnLogout.classList.remove('hidden');
+        document.getElementById('start-screen').classList.add('hidden');
+        document.getElementById('hud').classList.remove('hidden');
+        await waitForGameInit();
+        const api = window.gameAPI;
+        if (api) {
+          api.state.isAdmin = ADMIN_EMAILS.includes((user.email || '').toLowerCase());
+          if (!api.state.started) {
+            api.state.started = true;
+            api.spawnCustomer();
+          }
+          if (api.updateMobileControlsVisibility) api.updateMobileControlsVisibility();
+          api.updateHUD();
+        }
+        loadCloudSave(user).catch(() => {});
+      }
+    });
+  </script>
+</body>
+</html>
