@@ -146,6 +146,74 @@
       .joystick-base { width: 108px; height: 108px; }
       .joystick-knob { width: 46px; height: 46px; margin-left: -23px; margin-top: -23px; }
     }
+
+    /* Compact Top-Left Build / Decor Panel (Mobile & Desktop) */
+    #build-toolbar.hidden { display: none !important; }
+    #build-toolbar:not(.hidden) { display: flex; }
+    #build-toolbar {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 0px) + 74px);
+      left: calc(env(safe-area-inset-left, 0px) + 12px);
+      width: 248px;
+      max-width: calc(100vw - 24px);
+      max-height: calc(100vh - 156px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 10px;
+      border-radius: 18px;
+      z-index: 25;
+      touch-action: pan-y;
+      background: rgba(255, 248, 252, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1.5px solid rgba(244, 168, 195, 0.6);
+      box-shadow: 0 10px 28px rgba(131, 24, 67, 0.14);
+      transition: width 0.18s ease, padding 0.18s ease;
+    }
+    #build-toolbar.collapsed {
+      width: auto;
+      padding: 6px 10px;
+      max-height: none;
+    }
+    #build-toolbar.collapsed #build-toolbar-body {
+      display: none !important;
+    }
+    #build-items-scroll {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      max-height: calc(100vh - 340px);
+      min-height: 76px;
+      padding-right: 2px;
+      touch-action: pan-y;
+    }
+    #build-items-scroll .build-buy-btn {
+      width: 100%;
+      text-align: left;
+      padding: 6px 8px;
+      font-size: 11px;
+    }
+    @media (max-width: 640px) {
+      #build-toolbar {
+        top: calc(env(safe-area-inset-top, 0px) + 112px);
+        left: calc(env(safe-area-inset-left, 0px) + 10px);
+        width: min(215px, 60vw);
+        max-height: calc(100vh - 255px);
+      }
+      #build-items-scroll {
+        max-height: 120px;
+      }
+    }
+    @media (orientation: landscape) and (max-height: 500px) {
+      #build-toolbar {
+        top: calc(env(safe-area-inset-top, 0px) + 64px);
+        max-height: calc(100vh - 78px);
+        width: 220px;
+      }
+      #build-items-scroll {
+        max-height: calc(100vh - 220px);
+      }
+    }
   </style>
 </head>
 <body>
@@ -272,49 +340,6 @@
       <button id="btn-manage" class="btn-primary text-white rounded-xl px-4 py-2 font-bold text-sm flex items-center gap-2">
         <span>✨</span> <span class="hidden sm:inline">Manage / Upgrade</span>
       </button>
-    </div>
-  </div>
-
-  <!-- Build / Decor Toolbar -->
-  <div id="build-toolbar" class="fixed bottom-4 left-1/2 -translate-x-1/2 glass-panel rounded-2xl p-3 z-20 hidden max-w-[96vw]">
-    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-      <div class="flex gap-1 bg-stone-200/80 p-1 rounded-xl">
-        <button id="tab-build-items" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-stone-900 shadow-sm transition">🛋️ Buy Item</button>
-        <button id="tab-build-walls" type="button" class="px-3 py-1 rounded-lg text-[11px] font-bold text-stone-600 transition">🧱 Wall / Design / Color</button>
-      </div>
-      <div class="flex items-center gap-1.5 flex-wrap">
-        <span id="build-floor-badge" class="text-[11px] font-extrabold text-emerald-800 bg-emerald-100 px-2 py-1 rounded-lg">Floor: 1F</span>
-        <button id="btn-grid-toggle" type="button" class="text-[11px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2.5 py-1 rounded-lg transition">Grid [T]: ON</button>
-        <span id="build-status" class="text-[11px] font-bold text-stone-700 bg-white/80 px-2 py-1 rounded-lg">Drag to move</span>
-        <button id="btn-build-redo" type="button" class="hidden bg-sky-100 hover:bg-sky-200 text-sky-800 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">↺ Redo [R]</button>
-        <button id="btn-build-copy" type="button" class="hidden bg-violet-100 hover:bg-violet-200 text-violet-800 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">⧉ Copy [C]</button>
-        <button id="btn-build-eyedrop" type="button" class="hidden bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">🎨 Copy Color [Ctrl+E]</button>
-        <button id="btn-build-rotate" type="button" class="hidden bg-amber-100 hover:bg-amber-200 text-amber-800 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">↻ Rotate</button>
-        <label id="build-color-wrap" class="hidden items-center gap-1 bg-white px-2 py-0.5 rounded-lg border border-stone-300 text-[10px] font-bold text-stone-700">
-          Color <input id="build-color-picker" type="color" value="#f4ead5" class="w-5 h-5 border-0 p-0 bg-transparent cursor-pointer" />
-        </label>
-        <button id="btn-build-remove" type="button" class="hidden bg-red-100 hover:bg-red-200 text-red-700 text-[11px] font-bold px-2.5 py-1 rounded-lg transition">🗑 Remove</button>
-        <button id="btn-build-place-e" type="button" title="Place / Confirm Item (E)" class="bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg transition">⬇ Put [E]</button>
-        <button id="btn-build-done" type="button" class="btn-primary text-white text-[11px] font-bold px-3 py-1 rounded-lg">Done</button>
-      </div>
-    </div>
-
-    <!-- Category 1: Buy Item -->
-    <div id="build-panel-items" class="flex flex-wrap items-center justify-center gap-2">
-      <button data-buy="table" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🪑 Table ($40)</button>
-      <button data-buy="chair" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">💺 Chair ($25)</button>
-      <button data-buy="shelf" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🗄️ Extra Shelf ($60)</button>
-      <button data-buy="counter" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🖥️ Cashier Counter ($120)</button>
-      <button data-buy="plant" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🪴 Flower Pot ($20)</button>
-      <button data-buy="lamp" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🛋 Floor Lamp ($35)</button>
-    </div>
-
-    <!-- Category 2: Wall / Design / Color -->
-    <div id="build-panel-walls" class="hidden flex-wrap items-center justify-center gap-2">
-      <button data-buy="wall" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🧱 1×1 Wall ($15)</button>
-      <button data-buy="frame" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🖼️ Frame Art ($25)</button>
-      <button data-buy="window" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🪟 Window ($35)</button>
-      <button data-buy="door" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl px-3 py-1.5 text-xs font-bold text-stone-800 transition">🚪 Door ($40)</button>
     </div>
   </div>
 
@@ -518,6 +543,104 @@
     </div>
   </div>
 
+  <!-- Build / Decor Toolbar (Compact Top-Left Floating Panel) -->
+  <div id="build-toolbar" class="hidden">
+    <!-- Header Bar with Collapse Toggle -->
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="text-sm">🏗️</span>
+        <span class="text-xs font-extrabold text-pink-900 truncate">Build / Decor</span>
+        <span id="build-floor-badge" class="text-[10px] font-extrabold text-emerald-800 bg-emerald-100 px-1.5 py-0.5 rounded-md shrink-0">1F</span>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <button id="btn-build-collapse" type="button" title="Collapse / Expand Menu" class="w-7 h-7 rounded-lg bg-white/90 hover:bg-white border border-pink-200 text-stone-700 text-xs font-extrabold flex items-center justify-center transition">−</button>
+        <button id="btn-build-done" type="button" class="btn-primary text-white text-[10px] font-bold px-2.5 py-1 rounded-lg">Done</button>
+      </div>
+    </div>
+
+    <!-- Collapsible Body -->
+    <div id="build-toolbar-body" class="flex flex-col gap-1.5 min-h-0">
+      <!-- Category Tabs -->
+      <div class="flex flex-wrap gap-1 bg-pink-100/70 p-1 rounded-xl">
+        <button id="tab-build-items" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-white text-stone-900 shadow-sm transition">🛋️ Furn</button>
+        <button id="tab-build-plants" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">🪴 Plant</button>
+        <button id="tab-build-walls" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">🧱 Wall</button>
+        <button id="tab-build-lights" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">💡 Light</button>
+        <button id="tab-build-shop" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">👗 Shop</button>
+      </div>
+
+      <!-- Compact Action Controls -->
+      <div class="flex flex-wrap items-center gap-1">
+        <button id="btn-grid-toggle" type="button" class="text-[10px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-2 py-1 rounded-lg transition">Grid [T]: ON</button>
+        <button id="btn-build-place-e" type="button" class="text-[10px] font-bold text-emerald-900 bg-emerald-100 hover:bg-emerald-200 px-2 py-1 rounded-lg transition">Place [E]</button>
+        <button id="btn-build-rotate" type="button" class="hidden text-[10px] font-bold text-stone-700 bg-white hover:bg-stone-100 border border-stone-200 px-2 py-1 rounded-lg transition">↻ Rotate</button>
+        <button id="btn-build-redo" type="button" class="hidden text-[10px] font-bold text-stone-700 bg-white hover:bg-stone-100 border border-stone-200 px-2 py-1 rounded-lg transition">↩ Reset</button>
+        <button id="btn-build-copy" type="button" class="hidden text-[10px] font-bold text-stone-700 bg-white hover:bg-stone-100 border border-stone-200 px-2 py-1 rounded-lg transition">⎘ Copy</button>
+        <button id="btn-build-eyedrop" type="button" class="hidden text-[10px] font-bold text-stone-700 bg-white hover:bg-stone-100 border border-stone-200 px-2 py-1 rounded-lg transition">🎨 Pick</button>
+        <label id="build-color-wrap" class="hidden items-center gap-1 text-[10px] font-bold text-stone-700 bg-white border border-stone-200 px-1.5 py-0.5 rounded-lg">
+          Color <input id="build-color-picker" type="color" value="#f4ead5" class="w-4 h-4 cursor-pointer border-0 bg-transparent p-0" />
+        </label>
+        <button id="btn-build-remove" type="button" class="hidden text-[10px] font-bold text-red-700 bg-red-100 hover:bg-red-200 px-2 py-1 rounded-lg transition">🗑 Remove</button>
+      </div>
+
+      <span id="build-status" class="text-[10px] font-bold text-stone-600 px-0.5">Drag to move</span>
+
+      <!-- Vertically Scrollable Item List -->
+      <div id="build-items-scroll">
+        <!-- Category 1: Furniture -->
+        <div id="build-panel-items" class="flex flex-col gap-1">
+          <button data-buy="sofa" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🛋️ Sofa ($45)</button>
+          <button data-buy="table" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">☕ Coffee Table ($35)</button>
+          <button data-buy="chair" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">💺 Chair ($25)</button>
+          <button data-buy="rug" type="button" class="build-buy-btn bg-purple-50 hover:bg-white border border-purple-200 rounded-xl font-bold text-stone-800 transition">🟣 Round Rug ($20)</button>
+          <button data-buy="cabinet" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🗄️ Cabinet ($50)</button>
+          <button data-buy="shelf" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">📦 Extra Shelf ($60)</button>
+          <button data-buy="counter" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🖥️ Counter ($120)</button>
+        </div>
+
+        <!-- Category 2: Plants -->
+        <div id="build-panel-plants" class="hidden flex-col gap-1">
+          <button data-buy="plant" type="button" class="build-buy-btn bg-emerald-50 hover:bg-white border border-emerald-200 rounded-xl font-bold text-stone-800 transition">🪴 Flower Pot ($20)</button>
+          <button data-buy="largeplant" type="button" class="build-buy-btn bg-emerald-50 hover:bg-white border border-emerald-200 rounded-xl font-bold text-stone-800 transition">🌿 Large Plant ($30)</button>
+          <button data-buy="hangplant" type="button" class="build-buy-btn bg-emerald-50 hover:bg-white border border-emerald-200 rounded-xl font-bold text-stone-800 transition">🍃 Hanging Plant ($25)</button>
+          <button data-buy="tree" type="button" class="build-buy-btn bg-emerald-50 hover:bg-white border border-emerald-200 rounded-xl font-bold text-stone-800 transition">🌳 Cute Tree ($40)</button>
+        </div>
+
+        <!-- Category 3: Wall Decor -->
+        <div id="build-panel-walls" class="hidden flex-col gap-1">
+          <button data-buy="wall" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🧱 1×1 Wall ($15)</button>
+          <button data-buy="frame" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🖼️ Frame Art ($25)</button>
+          <button data-buy="poster" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🎀 Cute Poster ($20)</button>
+          <button data-buy="clock" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🕰️ Wall Clock ($20)</button>
+          <button data-buy="mirror" type="button" class="build-buy-btn bg-sky-50 hover:bg-white border border-sky-200 rounded-xl font-bold text-stone-800 transition">🪞 Mirror ($35)</button>
+          <button data-buy="heart" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">💗 Heart Decor ($15)</button>
+          <button data-buy="flower" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">🌸 Flower Decor ($15)</button>
+          <button data-buy="wallshelf" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">📚 Wall Shelf ($25)</button>
+          <button data-buy="window" type="button" class="build-buy-btn bg-sky-50 hover:bg-white border border-sky-200 rounded-xl font-bold text-stone-800 transition">🪟 Window ($35)</button>
+          <button data-buy="door" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🚪 Door ($40)</button>
+        </div>
+
+        <!-- Category 4: Lighting -->
+        <div id="build-panel-lights" class="hidden flex-col gap-1">
+          <button data-buy="pinklamp" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🎀 Pink Lamp ($25)</button>
+          <button data-buy="lamp" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">🛋 Floor Lamp ($35)</button>
+          <button data-buy="pendant" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">✨ Pendant Light ($30)</button>
+          <button data-buy="ceilinglight" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">💡 Ceiling Light ($35)</button>
+        </div>
+
+        <!-- Category 5: Shop Decor -->
+        <div id="build-panel-shop" class="hidden flex-col gap-1">
+          <button data-buy="mannequin" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">👗 Mannequin ($45)</button>
+          <button data-buy="handbags" type="button" class="build-buy-btn bg-purple-50 hover:bg-white border border-purple-200 rounded-xl font-bold text-stone-800 transition">👜 Handbags ($40)</button>
+          <button data-buy="shoes" type="button" class="build-buy-btn bg-sky-50 hover:bg-white border border-sky-200 rounded-xl font-bold text-stone-800 transition">👠 Shoes ($40)</button>
+          <button data-buy="accessories" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">💍 Accessories ($35)</button>
+          <button data-buy="basket" type="button" class="build-buy-btn bg-emerald-50 hover:bg-white border border-emerald-200 rounded-xl font-bold text-stone-800 transition">🧺 Basket ($20)</button>
+          <button data-buy="cutesign" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🪧 Cute Sign ($25)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Manage / Upgrade Modal -->
   <div id="manage-modal" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4 hidden">
     <div class="glass-panel rounded-3xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden">
@@ -532,33 +655,6 @@
         </div>
       </div>
       <div id="upgrade-list" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-    </div>
-  </div>
-
-  <!-- Daily Closing Report Modal -->
-  <div id="daily-report-modal" class="fixed inset-0 flex items-center justify-center z-40 modal-backdrop p-4 hidden">
-    <div class="glass-panel rounded-3xl max-w-sm w-full p-6 text-center">
-      <div class="inline-flex items-center gap-1.5 bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-xs font-bold mb-2">
-        <span>🌙</span> Daily Closing Report
-      </div>
-      <h2 id="report-title" class="text-2xl font-extrabold text-stone-900 mb-4">Day 1 Complete</h2>
-      <div class="space-y-2.5 text-left mb-5">
-        <div class="bg-white/85 rounded-2xl p-3.5 border border-stone-200 flex items-center justify-between">
-          <span class="text-xs font-bold text-stone-500 uppercase">Profit Today</span>
-          <span id="report-profit" class="text-lg font-extrabold text-emerald-700">$0</span>
-        </div>
-        <div class="bg-white/85 rounded-2xl p-3.5 border border-stone-200 flex items-center justify-between">
-          <span class="text-xs font-bold text-stone-500 uppercase">Customers Served</span>
-          <span id="report-served" class="text-lg font-extrabold text-stone-800">0</span>
-        </div>
-        <div class="bg-white/85 rounded-2xl p-3.5 border border-stone-200 flex items-center justify-between">
-          <span class="text-xs font-bold text-stone-500 uppercase">Best-Selling Item</span>
-          <span id="report-best" class="text-sm font-extrabold text-violet-700">None yet</span>
-        </div>
-      </div>
-      <button id="btn-next-day" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">
-        Start Next Day (+100 XP)
-      </button>
     </div>
   </div>
 
@@ -596,10 +692,10 @@
 
       <div class="bg-white/80 rounded-2xl p-4 border border-stone-200 mb-4 flex items-center justify-between">
         <div>
-          <div class="text-xs font-extrabold text-stone-700">C. Skip Day</div>
-          <div class="text-[11px] text-stone-500">Finish today & open Daily Closing Report.</div>
+          <div class="text-xs font-extrabold text-stone-700">C. Advance Day</div>
+          <div class="text-[11px] text-stone-500">Advance the in-game Day counter continuously (+1 Day & +100 XP).</div>
         </div>
-        <button id="btn-admin-skip-day" type="button" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-1.5 rounded-xl text-xs font-extrabold transition">SKIP DAY</button>
+        <button id="btn-admin-skip-day" type="button" class="bg-amber-500 hover:bg-amber-600 text-white px-4 py-1.5 rounded-xl text-xs font-extrabold transition">+1 DAY</button>
       </div>
 
       <button id="btn-admin-return" type="button" class="btn-primary text-white w-full py-2.5 rounded-xl font-bold text-sm">Return to Game</button>
@@ -624,7 +720,7 @@
     // =========================================================================
     // RELEASE & SAVE SCHEMA VERSION MANAGEMENT (Update these on new releases)
     // =========================================================================
-    const GAME_VERSION = '1.0.0';        // Semantic version: Major.Minor.Patch
+    const GAME_VERSION = '1.0.1';        // Semantic version: Major.Minor.Patch
     const SAVE_SCHEMA_VERSION = 2;       // Increment ONLY when save structure changes
     window.AHZ_GAME_VERSION = GAME_VERSION;
     window.AHZ_SAVE_SCHEMA_VERSION = SAVE_SCHEMA_VERSION;
@@ -1067,16 +1163,37 @@
     };
 
     const DECOR_PRICES = {
-      table: 40,
+      table: 35,
       chair: 25,
+      sofa: 45,
+      rug: 20,
+      cabinet: 50,
       shelf: 60,
       counter: 120,
       plant: 20,
+      largeplant: 30,
+      hangplant: 25,
+      tree: 40,
       lamp: 35,
+      pinklamp: 25,
+      pendant: 30,
+      ceilinglight: 35,
       wall: 15,
       frame: 25,
+      poster: 20,
+      clock: 20,
+      mirror: 35,
+      heart: 15,
+      flower: 15,
+      wallshelf: 25,
       window: 35,
-      door: 40
+      door: 40,
+      mannequin: 45,
+      handbags: 40,
+      shoes: 40,
+      accessories: 35,
+      basket: 20,
+      cutesign: 25
     };
 
     const SHELF_PRODUCTS = {
@@ -1248,7 +1365,7 @@
       if (!shouldShow) {
         resetJoystick();
       } else {
-        mc.style.bottom = state.buildMode ? '138px' : '20px';
+        mc.style.bottom = '20px';
       }
       if (camHint) {
         camHint.classList.toggle('hidden', !(shouldShow && !mobileInput.hasSwipedCam && !state.buildMode));
@@ -1374,17 +1491,24 @@
       const c = document.createElement('canvas');
       c.width = 512; c.height = 512;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#c8a27c';
+      ctx.fillStyle = '#f6e2d3';
       ctx.fillRect(0, 0, 512, 512);
       const plankH = 32;
       for (let y = 0; y < 512; y += plankH) {
-        const shade = (Math.random() - 0.5) * 18;
-        ctx.fillStyle = `rgb(${200 + shade}, ${160 + shade}, ${120 + shade})`;
+        const shade = (Math.random() - 0.5) * 10;
+        ctx.fillStyle = `rgb(${248 + shade}, ${224 + shade}, ${208 + shade})`;
         ctx.fillRect(0, y, 512, plankH - 1);
-        ctx.strokeStyle = 'rgba(110, 75, 45, 0.22)';
+        ctx.strokeStyle = 'rgba(214, 168, 142, 0.28)';
         ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
-        const splitX = ((y * 13) % 420) + 40;
+        // Subtle warm wood grain lines
+        ctx.strokeStyle = 'rgba(229, 186, 162, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, y + plankH * 0.35);
+        ctx.bezierCurveTo(160, y + plankH * 0.22, 320, y + plankH * 0.48, 512, y + plankH * 0.35);
+        ctx.stroke();
+        const splitX = ((y * 17) % 420) + 40;
         ctx.beginPath(); ctx.moveTo(splitX, y); ctx.lineTo(splitX, y + plankH); ctx.stroke();
       }
       const tex = new THREE.CanvasTexture(c);
@@ -1397,14 +1521,18 @@
       const c = document.createElement('canvas');
       c.width = 256; c.height = 256;
       const ctx = c.getContext('2d');
-      ctx.fillStyle = '#d6d3d1';
+      ctx.fillStyle = '#fdeef5';
       ctx.fillRect(0, 0, 256, 256);
-      ctx.fillStyle = '#e7e5e4';
+      // Soft pastel checkerboard tile
+      ctx.fillStyle = '#fff9f5';
       ctx.fillRect(2, 2, 124, 124);
       ctx.fillRect(130, 130, 124, 124);
-      ctx.fillStyle = '#dedbd8';
+      ctx.fillStyle = '#fae1ee';
       ctx.fillRect(130, 2, 124, 124);
       ctx.fillRect(2, 130, 124, 124);
+      ctx.strokeStyle = 'rgba(244, 179, 206, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, 254, 254);
       const tex = new THREE.CanvasTexture(c);
       tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
       tex.repeat.set(6, 2);
@@ -1705,17 +1833,69 @@
         });
         g.userData.occupied = false;
       } else if (type === 'shelf') {
-        const leftPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.55), darkMat);
-        leftPost.position.set(-0.95, 0.95, 0); leftPost.castShadow = true;
-        const rightPost = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.9, 0.55), darkMat);
-        rightPost.position.set(0.95, 0.95, 0); rightPost.castShadow = true;
-        g.add(leftPost, rightPost);
-        [0.35, 0.95, 1.55].forEach(sy => {
-          const plank = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.1, 0.62), woodMat);
-          plank.position.set(0, sy, 0); plank.castShadow = true; plank.receiveShadow = true;
-          addEdgeLines(plank, 0x3a2e28, 0.35);
-          g.add(plank);
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0xf4a8c3, roughness: 0.48 });
+        const shelfWoodMat = new THREE.MeshStandardMaterial({ color: 0xf2e1cc, roughness: 0.58 });
+        const accentMintMat = new THREE.MeshStandardMaterial({ color: 0x86d9be, roughness: 0.52 });
+        const basketMat = new THREE.MeshStandardMaterial({ color: 0xd9a875, roughness: 0.85 });
+
+        // Beveled rounded outer arch panel using ExtrudeGeometry
+        const archShape = new THREE.Shape();
+        archShape.moveTo(-1.02, 0);
+        archShape.lineTo(1.02, 0);
+        archShape.lineTo(1.02, 1.82);
+        archShape.quadraticCurveTo(1.02, 2.18, 0, 2.18);
+        archShape.quadraticCurveTo(-1.02, 2.18, -1.02, 1.82);
+        archShape.closePath();
+        const archGeo = new THREE.ExtrudeGeometry(archShape, {
+          depth: 0.08, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 3
         });
+        const backArch = new THREE.Mesh(archGeo, new THREE.MeshStandardMaterial({ color: 0xfce7f0, roughness: 0.72 }));
+        backArch.position.set(0, 0, -0.32);
+        backArch.receiveShadow = true;
+        g.add(backArch);
+
+        // Rounded side pillars & vertical compartment dividers
+        [-0.96, 0.96].forEach(px => {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.92, 14), frameMat);
+          post.position.set(px, 0.96, 0); post.castShadow = true;
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), accentMintMat);
+          cap.position.set(px, 1.92, 0);
+          g.add(post, cap);
+        });
+        [-0.32, 0.32].forEach(dx => {
+          const div = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.24, 0.5), frameMat);
+          div.position.set(dx, 0.96, -0.02);
+          g.add(div);
+        });
+
+        // Three wooden shelves with rounded front bullnose lips
+        [0.34, 0.94, 1.54].forEach(sy => {
+          const plank = new THREE.Mesh(new THREE.BoxGeometry(1.98, 0.09, 0.58), shelfWoodMat);
+          plank.position.set(0, sy, 0); plank.castShadow = true; plank.receiveShadow = true;
+          const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.98, 10), frameMat);
+          lip.rotation.z = Math.PI / 2; lip.position.set(0, sy, 0.29);
+          g.add(plank, lip);
+        });
+
+        // Woven baskets with handles, stacked folded clothing, and handbags
+        [-0.64, 0.64].forEach(bx => {
+          const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.16, 0.22, 14), basketMat);
+          basket.position.set(bx, 0.5, 0.03); basket.castShadow = true;
+          const rim = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.025, 8, 16), new THREE.MeshStandardMaterial({ color: 0xc28f5c }));
+          rim.rotation.x = Math.PI / 2; rim.position.set(bx, 0.61, 0.03);
+          g.add(basket, rim);
+        });
+        [0x7dd3fc, 0xf472b6, 0xc4b5fd].forEach((col, i) => {
+          const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.07, 0.26), new THREE.MeshStandardMaterial({ color: col, roughness: 0.7 }));
+          cloth.position.set(0, 0.42 + i * 0.072, 0.04); cloth.rotation.y = (i - 1) * 0.08;
+          g.add(cloth);
+        });
+        const bag = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 0.12), new THREE.MeshStandardMaterial({ color: 0xa78bfa, roughness: 0.5 }));
+        bag.position.set(-0.62, 1.09, 0.04); bag.castShadow = true;
+        const bagHandle = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.015, 8, 12, Math.PI), new THREE.MeshStandardMaterial({ color: 0xfde68a, metalness: 0.4 }));
+        bagHandle.position.set(-0.62, 1.19, 0.04);
+        g.add(bag, bagHandle);
+
         g.userData.displayedProducts = Array.isArray(displayedProducts) ? [...displayedProducts] : [];
         g.userData.productGroup = new THREE.Group();
         g.add(g.userData.productGroup);
@@ -1782,12 +1962,252 @@
       } else if (type === 'door') {
         const frame = new THREE.Mesh(new THREE.BoxGeometry(1.2, 2.3, 0.18), darkMat);
         frame.position.y = 1.15;
-        const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.15, 0.2), new THREE.MeshStandardMaterial({ color: colorHex || '#92400e', roughness: 0.6 }));
+        const doorLeaf = new THREE.Mesh(new THREE.BoxGeometry(1.0, 2.15, 0.2), new THREE.MeshStandardMaterial({ color: colorHex || '#f9a8d4', roughness: 0.55 }));
         doorLeaf.position.y = 1.08; doorLeaf.castShadow = true;
-        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7 }));
+        const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfde68a, metalness: 0.6 }));
         knob.position.set(0.32, 1.05, 0.12);
         g.add(frame, doorLeaf, knob);
         g.userData.colorTarget = doorLeaf;
+      } else if (type === 'sofa') {
+        const creamMat = new THREE.MeshStandardMaterial({ color: colorHex === '#f4ead5' ? 0xf5e9da : colorHex, roughness: 0.72 });
+        const mintAccentMat = new THREE.MeshStandardMaterial({ color: 0x99dec9, roughness: 0.65 });
+        const pinkPillowMat = new THREE.MeshStandardMaterial({ color: 0xf28db2, roughness: 0.76 });
+        const legMat = new THREE.MeshStandardMaterial({ color: 0xc28f5c, roughness: 0.5 });
+
+        // Beveled rounded cushion helper
+        const makeBevelBox = (w, h, d, r, mat) => {
+          const s = new THREE.Shape();
+          s.moveTo(-w / 2 + r, -h / 2);
+          s.lineTo(w / 2 - r, -h / 2);
+          s.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+          s.lineTo(w / 2, h / 2 - r);
+          s.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+          s.lineTo(-w / 2 + r, h / 2);
+          s.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+          s.lineTo(-w / 2, -h / 2 + r);
+          s.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+          const geo = new THREE.ExtrudeGeometry(s, {
+            depth: d, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 3
+          });
+          geo.center();
+          return new THREE.Mesh(geo, mat);
+        };
+
+        // Lower frame with mint base piping
+        const base = makeBevelBox(2.1, 0.2, 0.88, 0.06, creamMat);
+        base.position.y = 0.27; base.castShadow = true; base.receiveShadow = true;
+        const mintTrim = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.06, 0.94), mintAccentMat);
+        mintTrim.position.y = 0.16;
+
+        // Separate plush beveled seat cushions
+        [-0.49, 0.49].forEach(cx => {
+          const cushion = makeBevelBox(0.86, 0.18, 0.72, 0.06, creamMat);
+          cushion.position.set(cx, 0.45, 0.06); cushion.castShadow = true;
+          g.add(cushion);
+        });
+
+        // Thick rounded backrest + top mint piping roll
+        const back = makeBevelBox(2.08, 0.62, 0.22, 0.08, creamMat);
+        back.position.set(0, 0.74, -0.34); back.castShadow = true;
+        const backRoll = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.06, 14), mintAccentMat);
+        backRoll.rotation.z = Math.PI / 2; backRoll.position.set(0, 1.04, -0.34);
+
+        // Smooth curved armrests
+        [-0.98, 0.98].forEach(ax => {
+          const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.84, 14), creamMat);
+          arm.rotation.x = Math.PI / 2; arm.position.set(ax, 0.62, 0.02); arm.castShadow = true;
+          const armCap = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), mintAccentMat);
+          armCap.position.set(ax, 0.62, 0.44);
+          g.add(arm, armCap);
+        });
+
+        // Plush beveled throw pillows
+        const pL = makeBevelBox(0.32, 0.32, 0.12, 0.07, pinkPillowMat);
+        pL.position.set(-0.6, 0.72, -0.14); pL.rotation.set(-0.22, 0.28, 0.12); pL.castShadow = true;
+        const pR = makeBevelBox(0.32, 0.32, 0.12, 0.07, mintAccentMat);
+        pR.position.set(0.6, 0.72, -0.14); pR.rotation.set(-0.22, -0.28, -0.12); pR.castShadow = true;
+
+        // Tapered wooden legs
+        [[-0.88, -0.3], [0.88, -0.3], [-0.88, 0.3], [0.88, 0.3]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.036, 0.18, 10), legMat);
+          leg.position.set(lx, 0.09, lz); leg.castShadow = true;
+          g.add(leg);
+        });
+
+        g.add(base, mintTrim, back, backRoll, pL, pR);
+        g.userData.colorTarget = base;
+      } else if (type === 'rug') {
+        const rugMesh = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.25, 1.25, 0.04, 24),
+          new THREE.MeshStandardMaterial({ color: colorHex === '#f4ead5' ? '#e9d5ff' : colorHex, roughness: 0.95 })
+        );
+        rugMesh.position.y = 0.02; rugMesh.receiveShadow = true;
+        const inner = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.85, 0.85, 0.05, 24),
+          new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.95 })
+        );
+        inner.position.y = 0.025;
+        g.add(rugMesh, inner);
+        g.userData.colorTarget = rugMesh;
+      } else if (type === 'cabinet') {
+        const body = new THREE.Mesh(
+          new THREE.BoxGeometry(1.4, 1.15, 0.6),
+          new THREE.MeshStandardMaterial({ color: colorHex === '#f4ead5' ? '#bae6fd' : colorHex, roughness: 0.6 })
+        );
+        body.position.y = 0.58; body.castShadow = true;
+        const top = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 0.66), new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.5 }));
+        top.position.y = 1.16;
+        g.add(body, top);
+        g.userData.colorTarget = body;
+      } else if (type === 'largeplant') {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.65, 14), new THREE.MeshStandardMaterial({ color: 0xfed7aa, roughness: 0.7 }));
+        pot.position.y = 0.325; pot.castShadow = true;
+        const leafMat = new THREE.MeshStandardMaterial({ color: 0x6ee7b7, roughness: 0.7 });
+        const f1 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.55, 0), leafMat);
+        f1.position.y = 1.15; f1.castShadow = true;
+        const f2 = new THREE.Mesh(new THREE.DodecahedronGeometry(0.38, 0), new THREE.MeshStandardMaterial({ color: 0x34d399 }));
+        f2.position.set(0.25, 1.55, 0.15);
+        g.add(pot, f1, f2);
+        g.userData.colorTarget = pot;
+      } else if (type === 'hangplant') {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.2, 6), darkMat);
+        cord.position.y = 2.6;
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.18, 0.3, 12), new THREE.MeshStandardMaterial({ color: 0xfbcfe8 }));
+        pot.position.y = 1.95;
+        const foliage = new THREE.Mesh(new THREE.DodecahedronGeometry(0.32, 0), new THREE.MeshStandardMaterial({ color: 0x86efac }));
+        foliage.position.y = 1.78;
+        g.add(cord, pot, foliage);
+        g.userData.colorTarget = pot;
+      } else if (type === 'tree') {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.34, 0.55, 12), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+        pot.position.y = 0.275; pot.castShadow = true;
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.14, 1.1, 8), woodMat);
+        trunk.position.y = 0.95; trunk.castShadow = true;
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.75 }));
+        crown.position.y = 1.85; crown.castShadow = true;
+        g.add(pot, trunk, crown);
+        g.userData.colorTarget = crown;
+      } else if (type === 'poster') {
+        const art = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.2, 0.06), new THREE.MeshStandardMaterial({ color: colorHex === '#f4ead5' ? '#f9a8d4' : colorHex }));
+        art.position.y = 1.8;
+        g.add(art);
+        g.userData.colorTarget = art;
+      } else if (type === 'clock') {
+        const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.08, 20), new THREE.MeshStandardMaterial({ color: 0xfbcfe8 }));
+        rim.rotation.x = Math.PI / 2; rim.position.y = 1.95;
+        const face = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.09, 20), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        face.rotation.x = Math.PI / 2; face.position.y = 1.95;
+        g.add(rim, face);
+        g.userData.colorTarget = rim;
+      } else if (type === 'mirror') {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.85, 0.1), new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.4 }));
+        frame.position.y = 0.95; frame.castShadow = true;
+        const glass = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.65, 0.12), new THREE.MeshStandardMaterial({ color: 0xe0f2fe, metalness: 0.65, roughness: 0.12 }));
+        glass.position.y = 0.95;
+        g.add(frame, glass);
+        g.userData.colorTarget = frame;
+      } else if (type === 'heart') {
+        const hMat = new THREE.MeshStandardMaterial({ color: colorHex === '#f4ead5' ? '#f472b6' : colorHex, emissive: 0xbe185d, emissiveIntensity: 0.15 });
+        const s1 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), hMat);
+        s1.position.set(-0.14, 1.95, 0);
+        const s2 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 12), hMat);
+        s2.position.set(0.14, 1.95, 0);
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.42, 12), hMat);
+        cone.rotation.x = Math.PI; cone.position.set(0, 1.68, 0);
+        g.add(s1, s2, cone);
+        g.userData.colorTarget = s1;
+      } else if (type === 'flower') {
+        const center = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), new THREE.MeshStandardMaterial({ color: 0xfde047 }));
+        center.position.y = 1.85;
+        const pMat = new THREE.MeshStandardMaterial({ color: colorHex === '#f4ead5' ? '#f9a8d4' : colorHex });
+        for (let i = 0; i < 6; i++) {
+          const a = (i / 6) * Math.PI * 2;
+          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), pMat);
+          petal.position.set(Math.cos(a) * 0.24, 1.85 + Math.sin(a) * 0.24, 0);
+          g.add(petal);
+        }
+        g.add(center);
+        g.userData.colorTarget = center;
+      } else if (type === 'wallshelf') {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.1, 0.42), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+        plank.position.y = 1.6; plank.castShadow = true;
+        const box1 = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.28), new THREE.MeshStandardMaterial({ color: 0xfbcfe8 }));
+        box1.position.set(-0.4, 1.79, 0);
+        const box2 = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.34, 0.24), new THREE.MeshStandardMaterial({ color: 0xbae6fd }));
+        box2.position.set(0.3, 1.82, 0);
+        g.add(plank, box1, box2);
+        g.userData.colorTarget = plank;
+      } else if (type === 'pinklamp') {
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.24, 0.08, 12), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+        base.position.y = 0.04;
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.65, 10), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+        stem.position.y = 0.38;
+        const shade = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.3, 14), new THREE.MeshStandardMaterial({ color: 0xf9a8d4, emissive: 0xf472b6, emissiveIntensity: 0.3 }));
+        shade.position.y = 0.78;
+        g.add(base, stem, shade);
+        g.userData.colorTarget = shade;
+      } else if (type === 'pendant' || type === 'ceilinglight') {
+        const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), darkMat);
+        cord.position.y = 2.85;
+        const bulb = new THREE.Mesh(
+          new THREE.SphereGeometry(type === 'pendant' ? 0.28 : 0.38, 14, 12),
+          new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde68a, emissiveIntensity: 0.65 })
+        );
+        bulb.position.y = 2.35;
+        g.add(cord, bulb);
+        g.userData.colorTarget = bulb;
+      } else if (type === 'mannequin') {
+        const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 14), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+        stand.position.y = 0.04;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.7, 8), darkMat);
+        pole.position.y = 0.4;
+        const dress = new THREE.Mesh(new THREE.ConeGeometry(0.36, 1.05, 14), new THREE.MeshStandardMaterial({ color: colorHex === '#f4ead5' ? '#f9a8d4' : colorHex, roughness: 0.6 }));
+        dress.position.y = 1.05; dress.castShadow = true;
+        const torso = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), new THREE.MeshStandardMaterial({ color: 0xfde2cf }));
+        torso.position.y = 1.62;
+        g.add(stand, pole, dress, torso);
+        g.userData.colorTarget = dress;
+      } else if (type === 'handbags') {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.75, 0.65), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+        base.position.y = 0.375; base.castShadow = true;
+        [0xf9a8d4, 0xc4b5fd, 0x93c5fd].forEach((c, i) => {
+          const bag = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.16), new THREE.MeshStandardMaterial({ color: c }));
+          bag.position.set(-0.45 + i * 0.45, 0.9, 0); bag.castShadow = true;
+          g.add(bag);
+        });
+        g.add(base);
+        g.userData.colorTarget = base;
+      } else if (type === 'shoes') {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.6, 0.65), new THREE.MeshStandardMaterial({ color: 0xbae6fd }));
+        base.position.y = 0.3; base.castShadow = true;
+        [0xf472b6, 0xfbbf24, 0x34d399].forEach((c, i) => {
+          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.18), new THREE.MeshStandardMaterial({ color: c }));
+          shoe.position.set(-0.45 + i * 0.45, 0.68, 0); shoe.castShadow = true;
+          g.add(shoe);
+        });
+        g.add(base);
+        g.userData.colorTarget = base;
+      } else if (type === 'accessories') {
+        const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 0.6), new THREE.MeshStandardMaterial({ color: 0xe9d5ff }));
+        base.position.y = 0.35; base.castShadow = true;
+        const gem1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xf472b6, emissiveIntensity: 0.2 }));
+        gem1.position.set(-0.28, 0.85, 0);
+        const gem2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xfde047, emissiveIntensity: 0.2 }));
+        gem2.position.set(0.28, 0.85, 0);
+        g.add(base, gem1, gem2);
+        g.userData.colorTarget = base;
+      } else if (type === 'basket') {
+        const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.32, 0.48, 12), new THREE.MeshStandardMaterial({ color: 0xfed7aa }));
+        basket.position.y = 0.24; basket.castShadow = true;
+        const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.38), new THREE.MeshStandardMaterial({ color: 0xf9a8d4 }));
+        cloth.position.y = 0.5;
+        g.add(basket, cloth);
+        g.userData.colorTarget = basket;
+      } else if (type === 'cutesign') {
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.0, 0.08), new THREE.MeshStandardMaterial({ color: 0xfbcfe8 }));
+        board.position.y = 0.55; board.castShadow = true;
+        g.add(board);
+        g.userData.colorTarget = board;
       }
 
       const fy = getFloorY(floorId);
@@ -1920,8 +2340,8 @@
       scene.add(stockFloorMesh);
 
       const rug = new THREE.Mesh(
-        new THREE.BoxGeometry(6.5, 0.03, 5.2),
-        new THREE.MeshStandardMaterial({ color: 0xf4ece1, roughness: 0.95 })
+        new THREE.BoxGeometry(6.8, 0.03, 5.4),
+        new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.95 })
       );
       rug.position.set(1.8, 0.015, 0.9);
       rug.receiveShadow = true;
@@ -1947,88 +2367,154 @@
 
       const mainAwning = new THREE.Mesh(
         new THREE.BoxGeometry(SHOP_W - 0.8, 0.2, 1.85),
-        new THREE.MeshStandardMaterial({ map: createAwningTexture('#2d6a4f', '#faf3e8'), roughness: 0.75 })
+        new THREE.MeshStandardMaterial({ map: createAwningTexture('#f9a8d4', '#fff7ed'), roughness: 0.72 })
       );
       mainAwning.position.set(0, 2.85, HALF_D + 0.9);
       mainAwning.rotation.x = 0.26;
       mainAwning.castShadow = true;
-      addEdgeLines(mainAwning, 0x2c221e, 0.4);
+      addEdgeLines(mainAwning, 0x9d174d, 0.35);
       scene.add(mainAwning);
 
       shopSignMesh = new THREE.Mesh(
         new THREE.BoxGeometry(6.8, 0.95, 0.26),
         new THREE.MeshStandardMaterial({
-          map: createSignTexture(state.shopName || 'AHZ INDIE GAME', '#2d6a4f', '#ffffff'),
-          emissive: 0x1b4332,
-          emissiveIntensity: 0.45
+          map: createSignTexture(state.shopName || 'AHZ INDIE GAME', '#f472b6', '#ffffff'),
+          emissive: 0xbe185d,
+          emissiveIntensity: 0.25
         })
       );
       shopSignMesh.position.set(0, 3.65, HALF_D + 0.08);
-      addEdgeLines(shopSignMesh, 0x1b4332, 0.55);
+      addEdgeLines(shopSignMesh, 0x9d174d, 0.45);
       scene.add(shopSignMesh);
 
       counterGroup = new THREE.Group();
       const counterBase = new THREE.Mesh(
-        new THREE.BoxGeometry(3.6, 1.05, 1.1),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 })
+        new THREE.BoxGeometry(3.6, 1.02, 1.08),
+        new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.42 })
       );
-      counterBase.position.y = 0.525;
+      counterBase.position.y = 0.51;
       counterBase.castShadow = true;
       counterBase.receiveShadow = true;
-      addEdgeLines(counterBase, 0x3a2e28, 0.35);
+      addEdgeLines(counterBase, 0x9d174d, 0.22);
+
+      // Rounded side end-caps for a curved kawaii counter silhouette
+      [-1.8, 1.8].forEach(ex => {
+        const cap = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.54, 0.54, 1.02, 18),
+          new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.4 })
+        );
+        cap.position.set(ex, 0.51, 0);
+        cap.castShadow = true;
+        counterGroup.add(cap);
+      });
+
+      // Decorative pastel cream & mint vertical slats along the front panel
+      const slatMat = new THREE.MeshStandardMaterial({ color: 0xfff5f8, roughness: 0.48 });
+      const mintBaseTrim = new THREE.Mesh(
+        new THREE.BoxGeometry(3.64, 0.12, 1.12),
+        new THREE.MeshStandardMaterial({ color: 0xa7f3d0, roughness: 0.5 })
+      );
+      mintBaseTrim.position.y = 0.06;
+      counterGroup.add(mintBaseTrim);
+      for (let sx = -1.45; sx <= 1.45; sx += 0.36) {
+        const slat = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.78, 0.06), slatMat);
+        slat.position.set(sx, 0.5, 0.55);
+        counterGroup.add(slat);
+      }
 
       const counterTop = new THREE.Mesh(
-        new THREE.BoxGeometry(3.75, 0.12, 1.25),
-        new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.55 })
+        new THREE.BoxGeometry(3.85, 0.12, 1.24),
+        new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.42 })
       );
-      counterTop.position.y = 1.11;
+      counterTop.position.y = 1.08;
       counterTop.castShadow = true;
 
+      // Detailed POS monitor, stand & keyboard
+      const monitorStand = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 0.22, 12), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+      monitorStand.position.set(0.65, 1.24, 0);
       const posScreen = new THREE.Mesh(
-        new THREE.BoxGeometry(0.55, 0.36, 0.08),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0f766e, emissiveIntensity: 0.35 })
+        new THREE.BoxGeometry(0.64, 0.42, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x334155, emissive: 0x6ee7b7, emissiveIntensity: 0.52 })
       );
-      posScreen.position.set(0.7, 1.38, 0);
-      posScreen.rotation.y = -0.35;
+      posScreen.position.set(0.65, 1.48, 0);
+      posScreen.rotation.y = -0.3;
+      const keyboard = new THREE.Mesh(
+        new THREE.BoxGeometry(0.42, 0.03, 0.18),
+        new THREE.MeshStandardMaterial({ color: 0xfff5f8, roughness: 0.5 })
+      );
+      keyboard.position.set(0.65, 1.155, 0.26);
+      keyboard.rotation.y = -0.2;
 
-      counterGroup.add(counterBase, counterTop, posScreen);
+      // Cute pink table lamp & decorative flower pot on counter
+      const cLampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 0.06, 12), new THREE.MeshStandardMaterial({ color: 0xfde68a }));
+      cLampBase.position.set(-1.15, 1.17, 0.08);
+      const cLampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.26, 8), new THREE.MeshStandardMaterial({ color: 0xffffff }));
+      cLampStem.position.set(-1.15, 1.31, 0.08);
+      const cLampShade = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.24, 14), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xf472b6, emissiveIntensity: 0.32 }));
+      cLampShade.position.set(-1.15, 1.5, 0.08);
+      const cPot = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.16, 12), new THREE.MeshStandardMaterial({ color: 0xa7f3d0 }));
+      cPot.position.set(-0.65, 1.22, -0.18);
+      const cPlant = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0x86efac }));
+      cPlant.position.set(-0.65, 1.38, -0.18);
+      const cFlower = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), new THREE.MeshStandardMaterial({ color: 0xf9a8d4 }));
+      cFlower.position.set(-0.65, 1.52, -0.18);
+
+      counterGroup.add(counterBase, counterTop, monitorStand, posScreen, keyboard, cLampBase, cLampStem, cLampShade, cPot, cPlant, cFlower);
       counterGroup.position.set(-4.8, 0, 3.6);
       scene.add(counterGroup);
 
       checkRingMesh = new THREE.Mesh(
-        new THREE.RingGeometry(0.85, 1.05, 32),
-        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
+        new THREE.RingGeometry(0.75, 0.95, 28),
+        new THREE.MeshBasicMaterial({ color: 0x10b981, side: THREE.DoubleSide })
       );
       checkRingMesh.rotation.x = -Math.PI / 2;
+      checkRingMesh.position.set(checkoutZone.x, 0.03, checkoutZone.z);
       scene.add(checkRingMesh);
 
-      checkLabelSprite = createLabelSprite('CHECKOUT', '#2d6a4f');
+      checkLabelSprite = createLabelSprite('CHECKOUT', '#0f766e');
+      checkLabelSprite.position.set(-4.8, 2.35, 3.6);
       scene.add(checkLabelSprite);
-      syncCheckoutPositions();
     }
 
     function rebuildOuterWalls() {
       if (!outerWallGroup) return;
       while (outerWallGroup.children.length > 0) outerWallGroup.remove(outerWallGroup.children[0]);
-      const wallMat = new THREE.MeshStandardMaterial({ color: 0xf0e4cd, roughness: 0.88 });
-      const sageMat = new THREE.MeshStandardMaterial({ color: 0xb2c8ad, roughness: 0.86 });
+      const wallMat = new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.85 });
+      const sageMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, roughness: 0.84 });
+      const rightMat = new THREE.MeshStandardMaterial({ color: 0xd1fae5, roughness: 0.85 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xfffaf5, roughness: 0.6 });
 
       const backWall = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W + 0.4, 4.2, 0.4), wallMat);
       backWall.position.set(0, 2.1, -HALF_D - 0.2);
       backWall.receiveShadow = true;
-      addEdgeLines(backWall, 0x3a2e28, 0.32);
+      addEdgeLines(backWall, 0x831843, 0.18);
+
+      // Cream baseboard & crown molding along back wall
+      const backBase = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W + 0.42, 0.28, 0.48), trimMat);
+      backBase.position.set(0, 0.14, -HALF_D - 0.18);
+      const backCrown = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W + 0.48, 0.24, 0.52), trimMat);
+      backCrown.position.set(0, 4.18, -HALF_D - 0.16);
+
+      // Decorative pastel wall wainscoting strip
+      const backStripe = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W + 0.2, 0.12, 0.44), new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.6 }));
+      backStripe.position.set(0, 1.4, -HALF_D - 0.18);
 
       const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 4.2, SHOP_D + 0.4), sageMat);
       leftWall.position.set(-HALF_W - 0.2, 2.1, 0);
       leftWall.receiveShadow = true;
-      addEdgeLines(leftWall, 0x3a2e28, 0.32);
+      addEdgeLines(leftWall, 0x1e3a8a, 0.18);
 
-      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, SHOP_D + 0.4), wallMat);
+      const leftBase = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.28, SHOP_D + 0.42), trimMat);
+      leftBase.position.set(-HALF_W - 0.18, 0.14, 0);
+      const leftCrown = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.24, SHOP_D + 0.48), trimMat);
+      leftCrown.position.set(-HALF_W - 0.16, 4.18, 0);
+
+      const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.8, SHOP_D + 0.4), rightMat);
       rightWall.position.set(HALF_W + 0.2, 0.9, 0);
       rightWall.receiveShadow = true;
-      addEdgeLines(rightWall, 0x3a2e28, 0.32);
+      addEdgeLines(rightWall, 0x065f46, 0.18);
 
-      outerWallGroup.add(backWall, leftWall, rightWall);
+      outerWallGroup.add(backWall, backBase, backCrown, backStripe, leftWall, leftBase, leftCrown, rightWall);
     }
 
     function rebuildFloor2() {
@@ -2632,19 +3118,16 @@
       if (window.scheduleCloudSave) window.scheduleCloudSave();
     }
 
-    function openDailyReport() {
-      state.dayPaused = true;
-      document.getElementById('report-title').textContent = `Day ${state.day} Complete`;
-      document.getElementById('report-profit').textContent = `$${state.dailyProfit}`;
-      document.getElementById('report-served').textContent = `${state.dailyServed}`;
-
-      let bestCat = null;
-      let bestCount = 0;
-      Object.entries(state.dailySalesByCat).forEach(([id, count]) => {
-        if (count > bestCount) { bestCount = count; bestCat = CATEGORIES[id]; }
-      });
-      document.getElementById('report-best').textContent = bestCat ? `${bestCat.icon} ${bestCat.name} (${bestCount})` : 'None yet';
-      document.getElementById('daily-report-modal').classList.remove('hidden');
+    function advanceDayContinuously() {
+      state.day += 1;
+      state.dayTimer = 0;
+      addXP(100, `Day ${state.day}`);
+      sfx.upgrade();
+      if (player) {
+        showFloatingText(player.position, `Day ${state.day}! (+100 XP)`, '#059669');
+      }
+      updateHUD();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
     }
 
     function hireCashier() {
@@ -3369,8 +3852,8 @@
 
       const canvas = document.getElementById('game-canvas');
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0xded6ca);
-      scene.fog = new THREE.Fog(0xded6ca, 28, 62);
+      scene.background = new THREE.Color(0xfdf2f8);
+      scene.fog = new THREE.Fog(0xfdf2f8, 30, 68);
 
       camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -3379,9 +3862,11 @@
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 0.88;
 
-      scene.add(new THREE.HemisphereLight(0xfff8eb, 0xa89b89, 0.58));
-      const dirLight = new THREE.DirectionalLight(0xffe8c2, 0.65);
+      scene.add(new THREE.HemisphereLight(0xfff1f5, 0xcab8d9, 0.56));
+      const dirLight = new THREE.DirectionalLight(0xffe9d2, 0.78);
       dirLight.position.set(14, 24, 16);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.set(2048, 2048);
@@ -3405,6 +3890,15 @@
       buildEnvironment();
       buildStockBoxes();
       buildRacks();
+      // Starter kawaii decorations (replaced automatically if player has a cloud save)
+      if (decorations.length === 0) {
+        spawnDecoration('rug', 1.8, 0.9, 0, '#e9d5ff', 1);
+        spawnDecoration('mannequin', 6.5, 4.5, -0.4, '#f9a8d4', 1);
+        spawnDecoration('plant', -7.2, 6.2, 0, '#f4ead5', 1);
+        spawnDecoration('largeplant', 7.2, -5.8, 0, '#f4ead5', 1);
+        spawnDecoration('heart', 0, -7.7, 0, '#f472b6', 1);
+        spawnDecoration('pinklamp', -3.2, 3.6, 0, '#f9a8d4', 1);
+      }
       setupVirtualJoystick();
 
       player = createCharacter(0xf5f0e6, 0x3b2618, 0x6b4c35, 0xfde2cf, 'owner');
@@ -3476,28 +3970,28 @@
         renderChallengesModal();
         document.getElementById('challenges-modal').classList.remove('hidden');
       });
-      document.getElementById('btn-close-challenges').addEventListener('click', () => {
-        document.getElementById('challenges-modal').classList.add('hidden');
-      });
-      const tabChDaily = document.getElementById('tab-ch-daily');
-      const tabChWeekly = document.getElementById('tab-ch-weekly');
-      tabChDaily.addEventListener('click', () => {
-        activeChallengeTab = 'daily';
-        tabChDaily.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-stone-900 shadow-sm transition';
-        tabChWeekly.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition';
-        renderChallengesModal();
-      });
-      tabChWeekly.addEventListener('click', () => {
-        activeChallengeTab = 'weekly';
-        tabChWeekly.className = 'px-3.5 py-1.5 rounded-lg text-xs font-extrabold bg-white text-stone-900 shadow-sm transition';
-        tabChDaily.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-stone-600 transition';
-        renderChallengesModal();
-      });
-
-      document.querySelectorAll('.floor-mode-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          applyFloorVisibility(btn.dataset.fmode);
-          sfx.pickup();
+      const tabIds = [
+        ['tab-build-items', 'build-panel-items'],
+        ['tab-build-plants', 'build-panel-plants'],
+        ['tab-build-walls', 'build-panel-walls'],
+        ['tab-build-lights', 'build-panel-lights'],
+        ['tab-build-shop', 'build-panel-shop']
+      ];
+      tabIds.forEach(([tId, pId]) => {
+        const tEl = document.getElementById(tId);
+        if (!tEl) return;
+        tEl.addEventListener('click', () => {
+          tabIds.forEach(([otherT, otherP]) => {
+            const ot = document.getElementById(otherT);
+            const op = document.getElementById(otherP);
+            if (ot) ot.className = otherT === tId
+              ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-stone-900 shadow-sm transition'
+              : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-stone-600 transition';
+            if (op) {
+              op.classList.toggle('hidden', otherP !== pId);
+              op.classList.toggle('flex', otherP === pId);
+            }
+          });
         });
       });
 
@@ -3574,6 +4068,23 @@
       document.getElementById('btn-build-redo').addEventListener('click', redoSelectedToOriginal);
       document.getElementById('btn-build-copy').addEventListener('click', copySelectedItem);
       document.getElementById('btn-build-eyedrop').addEventListener('click', copySelectedColor);
+
+      // Collapse / Expand toggle for Build / Decor panel (remembers state during session)
+      const buildToolbarEl = document.getElementById('build-toolbar');
+      const btnBuildCollapse = document.getElementById('btn-build-collapse');
+      let buildCollapsed = false;
+      if (btnBuildCollapse && buildToolbarEl) {
+        btnBuildCollapse.addEventListener('click', (e) => {
+          e.stopPropagation();
+          buildCollapsed = !buildCollapsed;
+          buildToolbarEl.classList.toggle('collapsed', buildCollapsed);
+          btnBuildCollapse.textContent = buildCollapsed ? '+' : '−';
+        });
+        // Prevent touches/drags on the menu from moving the player or rotating camera
+        ['pointerdown', 'pointermove', 'touchstart', 'touchmove', 'wheel'].forEach(evtName => {
+          buildToolbarEl.addEventListener(evtName, (e) => e.stopPropagation(), { passive: true });
+        });
+      }
       document.getElementById('btn-build-rotate').addEventListener('click', () => {
         if (!state.selectedMovable) return;
         state.selectedMovable.group.rotation.y += Math.PI / 2;
@@ -3791,20 +4302,6 @@
         e.currentTarget.textContent = on ? '🎵' : '🎶';
         e.currentTarget.classList.toggle('opacity-50', !on);
       });
-      document.getElementById('btn-next-day').addEventListener('click', () => {
-        state.day += 1;
-        state.dayTimer = 0;
-        state.dailyProfit = 0;
-        state.dailyServed = 0;
-        state.dailySalesByCat = {};
-        state.dayPaused = false;
-        document.getElementById('daily-report-modal').classList.add('hidden');
-        addXP(100, 'Day Complete');
-        sfx.upgrade();
-        updateHUD();
-        spawnCustomer();
-        if (window.scheduleCloudSave) window.scheduleCloudSave();
-      });
 
       document.getElementById('btn-manage').addEventListener('click', () => {
         renderUpgradeModal();
@@ -3913,8 +4410,7 @@
       document.getElementById('btn-admin-skip-day').addEventListener('click', () => {
         if (!state.isAdmin) return;
         document.getElementById('admin-modal').classList.add('hidden');
-        state.dayTimer = 0;
-        openDailyReport();
+        advanceDayContinuously();
       });
 
       window.gameAPI = {
@@ -3957,8 +4453,7 @@
 
         state.dayTimer += dt;
         if (state.dayTimer >= state.dayDuration) {
-          state.dayTimer = 0;
-          openDailyReport();
+          advanceDayContinuously();
         }
 
         state.spawnTimer -= dt;
@@ -4237,6 +4732,7 @@
       if (typeof d.cash === 'number') api.state.cash = d.cash;
       if (typeof d.served === 'number') api.state.served = d.served;
       if (typeof d.day === 'number') api.state.day = d.day;
+      if (typeof d.dayTimer === 'number') api.state.dayTimer = Math.max(0, d.dayTimer);
 
       if (typeof d.playerLevel === 'number') {
         api.state.playerLevel = Math.max(1, Math.min(100, d.playerLevel));
@@ -4454,6 +4950,7 @@
         cash: api.state.cash,
         served: api.state.served,
         day: api.state.day,
+        dayTimer: Math.max(0, api.state.dayTimer || 0),
         playerLevel: api.state.playerLevel || 1,
         xp: api.state.xp || 0,
         xpBonus: api.state.xpBonus || 0,
