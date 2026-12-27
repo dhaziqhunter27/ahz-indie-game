@@ -567,6 +567,7 @@
         <button id="tab-build-walls" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">🧱 Wall</button>
         <button id="tab-build-lights" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">💡 Light</button>
         <button id="tab-build-shop" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">👗 Shop</button>
+        <button id="tab-build-decor" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">✨ Decor</button>
         <button id="tab-build-floor" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">🪵 Floor</button>
       </div>
 
@@ -619,6 +620,55 @@
           <button data-buy="wallshelf" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">📚 Wall Shelf ($25)</button>
           <button data-buy="window" type="button" class="build-buy-btn bg-sky-50 hover:bg-white border border-sky-200 rounded-xl font-bold text-stone-800 transition">🪟 Window ($35)</button>
           <button data-buy="door" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🚪 Door ($40)</button>
+        </div>
+
+        <!-- Batch 1: 20 new boutique decorations -->
+        <div id="build-panel-decor" class="hidden flex-col gap-1">
+          <div class="text-[10px] font-extrabold text-stone-600 px-1 pt-1">🌷 Plants & Flowers</div>
+          <button data-buy="rosepot" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🌹 Pink Rose Pot · Lv 1 · $80</button>
+          <button data-buy="tulipvase" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🌷 Pastel Tulip Vase · Lv 2 · $90</button>
+          <button data-buy="cactuspot" type="button" class="build-buy-btn bg-emerald-50 hover:bg-white border border-emerald-200 rounded-xl font-bold text-stone-800 transition">🌵 Mini Cactus Pot · Lv 3 · $80</button>
+          <button data-buy="sunflowerpot" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">🌻 Kawaii Sunflower Pot · Lv 4 · $100</button>
+          <button data-buy="indoorpalm" type="button" class="build-buy-btn bg-emerald-50 hover:bg-white border border-emerald-200 rounded-xl font-bold text-stone-800 transition">🌴 Small Indoor Palm · Lv 5 · $140</button>
+          <button data-buy="cherryblossom" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🌸 Cherry Blossom Tree · Lv 6 · $220</button>
+          <button data-buy="hangingbasket" type="button" class="build-buy-btn bg-emerald-50 hover:bg-white border border-emerald-200 rounded-xl font-bold text-stone-800 transition">🧺 Hanging Flower Basket · Lv 7 · $160</button>
+          <button data-buy="decorplant" type="button" class="build-buy-btn bg-emerald-50 hover:bg-white border border-emerald-200 rounded-xl font-bold text-stone-800 transition">🪴 Large Decorative Plant · Lv 8 · $180</button>
+          <div class="text-[10px] font-extrabold text-stone-600 px-1 pt-2">🛋️ Boutique Furniture</div>
+          <button data-buy="pinksofa" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🛋️ Pink Lounge Sofa · Lv 2 · $260</button>
+          <button data-buy="waitingchair" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🪑 Cream Waiting Chair · Lv 3 · $120</button>
+          <button data-buy="roundtable" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">☕ Round Coffee Table · Lv 4 · $110</button>
+          <button data-buy="sidetable" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🪵 Decorative Side Table · Lv 5 · $100</button>
+          <button data-buy="ottoman" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">💗 Pink Ottoman · Lv 6 · $130</button>
+          <button data-buy="displaycabinet" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🗄️ Luxury Display Cabinet · Lv 7 · $280</button>
+          <button data-buy="bookshelf" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">📚 Small Wooden Bookshelf · Lv 8 · $190</button>
+          <button data-buy="roomdivider" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🪟 Decorative Room Divider · Lv 9 · $240</button>
+          <div class="text-[10px] font-extrabold text-stone-600 px-1 pt-2">🖼️ Wall Decorations</div>
+          <button data-buy="flowerframe" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🌼 Flower Picture Frame · Lv 4 · $90</button>
+          <button data-buy="pinkclock" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">🕒 Pink Wall Clock · Lv 5 · $85</button>
+          <button data-buy="catart" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🐱 Cute Cat Wall Art · Lv 6 · $120</button>
+          <button data-buy="fashionposter" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">👗 Fashion Poster · Lv 7 · $110</button>
+          <button data-buy="wallshelfdecor" type="button" class="build-buy-btn bg-white/90 hover:bg-white border border-stone-200 rounded-xl font-bold text-stone-800 transition">📚 Decorative Wall Shelf · Lv 8 · $140</button>
+          <button data-buy="butterflywall" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🦋 Butterfly Wall Decoration · Lv 9 · $130</button>
+          <button data-buy="flowerwallpanel" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🌸 Flower Wall Panel · Lv 10 · $180</button>
+          <button data-buy="boutiquelogo" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">✨ Luxury Boutique Logo · Lv 12 · $220</button>
+          <div class="text-[10px] font-extrabold text-stone-600 px-1 pt-2">🎀 Decorative Objects</div>
+          <button data-buy="heartrug" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">💗 Heart-Shaped Rug · Lv 5 · $120</button>
+          <button data-buy="pastelrug" type="button" class="build-buy-btn bg-purple-50 hover:bg-white border border-purple-200 rounded-xl font-bold text-stone-800 transition">🟣 Round Pastel Rug · Lv 6 · $110</button>
+          <button data-buy="teddybear" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🧸 Pink Teddy Bear · Lv 7 · $160</button>
+          <button data-buy="giftbox" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🎁 Decorative Gift Box · Lv 8 · $90</button>
+          <button data-buy="goldmannequin" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">👗 Golden Mannequin Statue · Lv 9 · $260</button>
+          <button data-buy="perfumedisplay" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🧴 Mini Perfume Display · Lv 10 · $180</button>
+          <button data-buy="ribbonsculpture" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🎀 Decorative Ribbon Sculpture · Lv 11 · $210</button>
+          <button data-buy="flowersculpture" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">🌺 Luxury Flower Sculpture · Lv 12 · $240</button>
+          <div class="text-[10px] font-extrabold text-stone-600 px-1 pt-2">💡 Lighting & Signs</div>
+          <button data-buy="pinkchandelier" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">💖 Pink Chandelier · Lv 8 · $300</button>
+          <button data-buy="goldfloorlamp" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">🛋️ Golden Floor Lamp · Lv 9 · $190</button>
+          <button data-buy="mushroomlamp" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🍄 Cute Mushroom Lamp · Lv 10 · $150</button>
+          <button data-buy="heartneon" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">💗 Heart Neon Sign · Lv 11 · $220</button>
+          <button data-buy="boutiquesign" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">🪧 Fashion Boutique Sign · Lv 12 · $200</button>
+          <button data-buy="tablelamp" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🪔 Decorative Table Lamp · Lv 13 · $130</button>
+          <button data-buy="starlights" type="button" class="build-buy-btn bg-purple-50 hover:bg-white border border-purple-200 rounded-xl font-bold text-stone-800 transition">⭐ Hanging Star Lights · Lv 14 · $230</button>
+          <button data-buy="crystallight" type="button" class="build-buy-btn bg-amber-50 hover:bg-white border border-amber-200 rounded-xl font-bold text-stone-800 transition">💎 Luxury Crystal Light · Lv 15 · $350</button>
         </div>
 
         <!-- Category 4: Lighting -->
@@ -1216,7 +1266,30 @@
       shoes: 40,
       accessories: 35,
       basket: 20,
-      cutesign: 25
+      cutesign: 25,
+      rosepot: 80, tulipvase: 90, cactuspot: 80, sunflowerpot: 100,
+      indoorpalm: 140, cherryblossom: 220, hangingbasket: 160, decorplant: 180,
+      pinksofa: 260, waitingchair: 120, roundtable: 110, sidetable: 100,
+      ottoman: 130, displaycabinet: 280, bookshelf: 190, roomdivider: 240,
+      flowerframe: 90, pinkclock: 85, catart: 120, fashionposter: 110,
+      wallshelfdecor: 140, butterflywall: 130, flowerwallpanel: 180, boutiquelogo: 220,
+      heartrug: 120, pastelrug: 110, teddybear: 160, giftbox: 90,
+      goldmannequin: 260, perfumedisplay: 180, ribbonsculpture: 210, flowersculpture: 240,
+      pinkchandelier: 300, goldfloorlamp: 190, mushroomlamp: 150, heartneon: 220,
+      boutiquesign: 200, tablelamp: 130, starlights: 230, crystallight: 350
+    };
+
+    const DECOR_UNLOCK_LEVELS = {
+      rosepot: 1, tulipvase: 2, cactuspot: 3, sunflowerpot: 4,
+      indoorpalm: 5, cherryblossom: 6, hangingbasket: 7, decorplant: 8,
+      pinksofa: 2, waitingchair: 3, roundtable: 4, sidetable: 5,
+      ottoman: 6, displaycabinet: 7, bookshelf: 8, roomdivider: 9,
+      flowerframe: 4, pinkclock: 5, catart: 6, fashionposter: 7,
+      wallshelfdecor: 8, butterflywall: 9, flowerwallpanel: 10, boutiquelogo: 12,
+      heartrug: 5, pastelrug: 6, teddybear: 7, giftbox: 8,
+      goldmannequin: 9, perfumedisplay: 10, ribbonsculpture: 11, flowersculpture: 12,
+      pinkchandelier: 8, goldfloorlamp: 9, mushroomlamp: 10, heartneon: 11,
+      boutiquesign: 12, tablelamp: 13, starlights: 14, crystallight: 15
     };
 
     const SHELF_PRODUCTS = {
@@ -1329,6 +1402,7 @@
     let checkoutFrontQueue = new THREE.Vector3(-4.8, 0, 4.7);
     let fittingRooms = [];
     let fittingRoomSuiteGroup = null;
+    let fittingRoomRoofGroup = null;
     const FITTING_ROOM_LAYOUT = [
       { x: -6.45, z: -6.55, curtainColor: 0xf4b8d0, name: 'MEN' },
       { x: -3.85, z: -6.55, curtainColor: 0xb9e5d9, name: 'WOMEN' }
@@ -3038,6 +3112,332 @@
         g.userData.colorTarget = board;
       }
 
+      if (['rosepot','tulipvase','cactuspot','sunflowerpot','indoorpalm','cherryblossom',
+           'hangingbasket','decorplant','pinksofa','waitingchair','roundtable','sidetable',
+           'ottoman','displaycabinet','bookshelf','roomdivider','flowerframe','pinkclock',
+           'catart','fashionposter'].includes(type)) {
+      // Batch 1 boutique decoration models. All meshes are lightweight primitives
+      // attached to the existing decoration group, so move/rotate/remove and cloud
+      // save/load continue to use the original decoration pipeline.
+      const mat = (color, roughness = 0.72, metalness = 0) =>
+        new THREE.MeshStandardMaterial({ color, roughness, metalness });
+      const addMesh = (geometry, material, x, y, z, sx = 1, sy = 1, sz = 1) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.position.set(x, y, z);
+        mesh.scale.set(sx, sy, sz);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        g.add(mesh);
+        return mesh;
+      };
+      const cream = mat(0xfff0df), pink = mat(0xf3a4c3), blush = mat(0xffd6e4);
+      const gold = mat(0xd6ad69, 0.42, 0.35), leaf = mat(0x5f9b68), leaf2 = mat(0x8fc58a);
+      const wood = mat(0x9a6847), darkWood = mat(0x704a37), soil = mat(0x70513d);
+      const potGeo = new THREE.CylinderGeometry(0.22, 0.16, 0.34, 12);
+      const sphereGeo = new THREE.SphereGeometry(0.16, 10, 8);
+      const stemGeo = new THREE.CylinderGeometry(0.018, 0.024, 0.42, 7);
+
+      if (type === 'rosepot' || type === 'tulipvase' || type === 'cactuspot' || type === 'sunflowerpot') {
+        const isVase = type === 'tulipvase';
+        addMesh(isVase ? new THREE.CylinderGeometry(0.2, 0.27, 0.48, 12) : potGeo,
+          isVase ? mat(0xa9d8cf) : (type === 'sunflowerpot' ? mat(0xffd28c) : pink), 0, 0.22, 0);
+        addMesh(new THREE.CylinderGeometry(0.225, 0.225, 0.035, 12), soil, 0, 0.405, 0);
+        if (type === 'cactuspot') {
+          addMesh(new THREE.CapsuleGeometry(0.105, 0.42, 3, 8), leaf, 0, 0.76, 0);
+          addMesh(new THREE.SphereGeometry(0.075, 8, 6), leaf2, 0.13, 0.72, 0);
+          for (let i = 0; i < 5; i++) addMesh(new THREE.SphereGeometry(0.018, 6, 5), cream, Math.sin(i * 1.2) * 0.09, 0.7 + i * 0.07, 0.09);
+        } else {
+          const flowerCount = type === 'tulipvase' ? 3 : (type === 'sunflowerpot' ? 1 : 3);
+          for (let i = 0; i < flowerCount; i++) {
+            const a = i * Math.PI * 2 / flowerCount;
+            const x = Math.cos(a) * 0.12, z = Math.sin(a) * 0.1;
+            addMesh(stemGeo, leaf, x, 0.67 + (i % 2) * 0.08, z);
+            addMesh(new THREE.SphereGeometry(type === 'tulipvase' ? 0.12 : 0.1, 10, 8),
+              type === 'sunflowerpot' ? mat(0xffc342) : (type === 'rosepot' ? pink : mat(0xf7b6ce)),
+              x, 0.91 + (i % 2) * 0.08, z, 0.9, 1.15, 0.9);
+            if (type === 'sunflowerpot') {
+              addMesh(new THREE.SphereGeometry(0.055, 8, 6), mat(0x704a37), x, 0.92, z + 0.06);
+              for (let p = 0; p < 8; p++) {
+                const pa = p * Math.PI / 4;
+                addMesh(new THREE.SphereGeometry(0.045, 7, 6), mat(0xffdf70),
+                  x + Math.cos(pa) * 0.12, 0.92 + Math.sin(pa) * 0.12, z);
+              }
+            }
+            addMesh(new THREE.SphereGeometry(0.075, 8, 6), leaf2, x + 0.1, 0.58, z + 0.03, 1.5, 0.45, 0.8);
+          }
+        }
+      } else if (type === 'indoorpalm' || type === 'decorplant' || type === 'cherryblossom') {
+        addMesh(new THREE.CylinderGeometry(0.32, 0.25, 0.48, 12), type === 'cherryblossom' ? cream : pink, 0, 0.24, 0);
+        addMesh(new THREE.CylinderGeometry(0.29, 0.29, 0.035, 12), soil, 0, 0.49, 0);
+        if (type === 'cherryblossom') {
+          addMesh(new THREE.CylinderGeometry(0.09, 0.13, 1.45, 8), wood, 0, 1.18, 0);
+          for (let i = 0; i < 9; i++) {
+            const a = i * 2.399, r = 0.25 + (i % 3) * 0.12;
+            addMesh(new THREE.SphereGeometry(0.34, 9, 7), i % 2 ? blush : pink,
+              Math.cos(a) * r, 1.75 + (i % 4) * 0.18, Math.sin(a) * r, 1.05, 0.82, 0.95);
+          }
+        } else if (type === 'indoorpalm') {
+          addMesh(new THREE.CylinderGeometry(0.07, 0.11, 1.55, 8), wood, 0, 1.25, 0);
+          for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4;
+            const frond = addMesh(new THREE.ConeGeometry(0.17, 1.15, 6), leaf, Math.cos(a) * 0.34, 1.95, Math.sin(a) * 0.34, 1, 1, 0.48);
+            frond.rotation.z = -Math.cos(a) * 0.8;
+            frond.rotation.x = Math.sin(a) * 0.8;
+          }
+        } else {
+          for (let i = 0; i < 7; i++) {
+            const a = i * 2.399, r = 0.25 + (i % 2) * 0.13;
+            addMesh(new THREE.SphereGeometry(0.32, 9, 7), i % 2 ? leaf2 : leaf,
+              Math.cos(a) * r, 0.95 + (i % 3) * 0.35, Math.sin(a) * r, 0.85, 1.15, 0.8);
+          }
+        }
+      } else if (type === 'hangingbasket') {
+        addMesh(new THREE.TorusGeometry(0.29, 0.035, 7, 12), gold, 0, 2.05, 0);
+        addMesh(new THREE.CylinderGeometry(0.26, 0.18, 0.3, 10), mat(0xc18b62), 0, 1.88, 0);
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3;
+          addMesh(new THREE.SphereGeometry(0.19, 8, 7), i % 2 ? pink : leaf2,
+            Math.cos(a) * 0.2, 1.63 - (i % 3) * 0.09, Math.sin(a) * 0.2, 0.75, 1.35, 0.75);
+        }
+        addMesh(new THREE.CylinderGeometry(0.018, 0.018, 0.55, 6), gold, 0, 2.35, 0);
+      } else if (type === 'pinksofa' || type === 'waitingchair' || type === 'ottoman') {
+        const wide = type === 'pinksofa' ? 1.9 : 0.95;
+        const seatMat = type === 'ottoman' ? pink : (type === 'pinksofa' ? blush : cream);
+        addMesh(new THREE.BoxGeometry(wide, 0.28, 0.78), seatMat, 0, 0.48, 0);
+        if (type !== 'ottoman') {
+          addMesh(new THREE.BoxGeometry(wide, 0.65, 0.2), seatMat, 0, 0.87, -0.29);
+          for (const x of [-wide / 2 + 0.08, wide / 2 - 0.08]) {
+            addMesh(new THREE.BoxGeometry(0.16, 0.48, 0.76), pink, x, 0.68, 0);
+          }
+          if (type === 'pinksofa') {
+            addMesh(new THREE.BoxGeometry(0.48, 0.22, 0.18), mat(0xf3a4c3), -0.48, 0.78, -0.05);
+            addMesh(new THREE.BoxGeometry(0.48, 0.22, 0.18), mat(0xa9d8cf), 0.48, 0.78, -0.05);
+          }
+        } else {
+          addMesh(new THREE.CylinderGeometry(0.035, 0.04, 0.3, 8), gold, -0.28, 0.16, -0.25);
+          addMesh(new THREE.CylinderGeometry(0.035, 0.04, 0.3, 8), gold, 0.28, 0.16, -0.25);
+          addMesh(new THREE.CylinderGeometry(0.035, 0.04, 0.3, 8), gold, -0.28, 0.16, 0.25);
+          addMesh(new THREE.CylinderGeometry(0.035, 0.04, 0.3, 8), gold, 0.28, 0.16, 0.25);
+        }
+      } else if (type === 'roundtable' || type === 'sidetable') {
+        const radius = type === 'roundtable' ? 0.65 : 0.42;
+        addMesh(new THREE.CylinderGeometry(radius, radius, 0.13, 16), type === 'roundtable' ? cream : wood, 0, 0.78, 0);
+        addMesh(new THREE.CylinderGeometry(0.07, 0.1, 0.72, 10), gold, 0, 0.38, 0);
+        addMesh(new THREE.CylinderGeometry(radius * 0.55, radius * 0.7, 0.08, 12), wood, 0, 0.07, 0);
+        if (type === 'roundtable') {
+          addMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.025, 12), pink, 0, 0.86, 0);
+        }
+      } else if (type === 'displaycabinet' || type === 'bookshelf') {
+        const w = type === 'displaycabinet' ? 1.35 : 1.05;
+        addMesh(new THREE.BoxGeometry(w, 1.55, 0.52), type === 'displaycabinet' ? cream : wood, 0, 0.79, 0);
+        addMesh(new THREE.BoxGeometry(w + 0.1, 0.08, 0.58), gold, 0, 1.58, 0);
+        for (let y = 0.45; y <= 1.2; y += 0.38) {
+          addMesh(new THREE.BoxGeometry(w - 0.12, 0.045, 0.48), type === 'displaycabinet' ? pink : darkWood, 0, y, 0.015);
+        }
+        if (type === 'displaycabinet') {
+          const glassMat = new THREE.MeshStandardMaterial({ color: 0xdaf2f2, transparent: true, opacity: 0.28, roughness: 0.15 });
+          addMesh(new THREE.BoxGeometry(w - 0.08, 1.28, 0.025), glassMat, 0, 0.82, 0.27);
+          for (let i = 0; i < 3; i++) addMesh(new THREE.BoxGeometry(0.2, 0.18, 0.16), i === 1 ? blush : mat(0xa9d8cf), -0.38 + i * 0.38, 0.57 + (i % 2) * 0.38, 0.08);
+        } else {
+          for (let i = 0; i < 5; i++) addMesh(new THREE.BoxGeometry(0.12, 0.24, 0.22), [pink, cream, leaf2, mat(0xa9b8e8), blush][i], -0.36 + i * 0.18, 0.58 + (i % 2) * 0.38, 0.08);
+        }
+      } else if (type === 'roomdivider') {
+        addMesh(new THREE.BoxGeometry(1.75, 1.75, 0.09), cream, 0, 0.9, 0);
+        for (let x = -0.72; x <= 0.72; x += 0.24) {
+          addMesh(new THREE.BoxGeometry(0.035, 1.62, 0.12), gold, x, 0.9, 0.04);
+        }
+        addMesh(new THREE.BoxGeometry(1.82, 0.1, 0.16), pink, 0, 1.82, 0);
+        addMesh(new THREE.BoxGeometry(1.82, 0.1, 0.16), pink, 0, 0.04, 0);
+      } else if (type === 'flowerframe' || type === 'pinkclock' || type === 'catart' || type === 'fashionposter') {
+        const isClock = type === 'pinkclock';
+        const w = type === 'fashionposter' ? 0.9 : 0.82;
+        const h = type === 'fashionposter' ? 1.18 : 0.82;
+        if (isClock) {
+          addMesh(new THREE.CylinderGeometry(0.42, 0.42, 0.1, 24), pink, 0, 1.72, 0);
+          addMesh(new THREE.CylinderGeometry(0.34, 0.34, 0.105, 24), cream, 0, 1.72, 0.045);
+          addMesh(new THREE.BoxGeometry(0.035, 0.25, 0.025), darkWood, 0, 1.79, 0.11);
+          addMesh(new THREE.BoxGeometry(0.19, 0.035, 0.025), darkWood, 0.08, 1.72, 0.11);
+        } else {
+          addMesh(new THREE.BoxGeometry(w, h, 0.09), gold, 0, 1.72, 0);
+          addMesh(new THREE.BoxGeometry(w - 0.1, h - 0.1, 0.035), blush, 0, 1.72, 0.06);
+          if (type === 'flowerframe') {
+            addMesh(new THREE.SphereGeometry(0.13, 9, 7), mat(0xffd36e), 0, 1.72, 0.1);
+            for (let i = 0; i < 6; i++) {
+              const a = i * Math.PI / 3;
+              addMesh(new THREE.SphereGeometry(0.11, 8, 6), pink, Math.cos(a) * 0.16, 1.72 + Math.sin(a) * 0.16, 0.1);
+            }
+          } else if (type === 'catart') {
+            addMesh(new THREE.SphereGeometry(0.2, 10, 8), cream, 0, 1.73, 0.12, 1.1, 0.95, 0.5);
+            addMesh(new THREE.ConeGeometry(0.1, 0.22, 5), cream, -0.13, 1.95, 0.12);
+            addMesh(new THREE.ConeGeometry(0.1, 0.22, 5), cream, 0.13, 1.95, 0.12);
+            addMesh(new THREE.SphereGeometry(0.025, 7, 6), darkWood, -0.07, 1.76, 0.23);
+            addMesh(new THREE.SphereGeometry(0.025, 7, 6), darkWood, 0.07, 1.76, 0.23);
+          } else {
+            addMesh(new THREE.ConeGeometry(0.24, 0.6, 5), pink, 0, 1.73, 0.12, 1, 1, 0.4);
+            addMesh(new THREE.SphereGeometry(0.12, 8, 7), gold, 0, 2.05, 0.12);
+          }
+          }
+        } else if (type === 'wallshelfdecor') {
+          addMesh(new THREE.BoxGeometry(1.35, 0.12, 0.38), wood, 0, 1.55, 0);
+          addMesh(new THREE.BoxGeometry(1.42, 0.07, 0.42), gold, 0, 1.64, 0);
+          for (let i = 0; i < 3; i++) {
+            addMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.25, 7), gold, -0.48 + i * 0.48, 1.39, -0.08);
+            addMesh(new THREE.SphereGeometry(0.12, 8, 7), [pink, leaf2, blush][i], -0.42 + i * 0.42, 1.78, 0.02, 0.8, 1.2, 0.8);
+          }
+        } else if (type === 'butterflywall') {
+          const wingMat = mat(0xf2a4ca, 0.5, 0.08);
+          addMesh(new THREE.SphereGeometry(0.16, 10, 8), gold, 0, 1.72, 0.08, 0.45, 1.4, 0.45);
+          for (const side of [-1, 1]) {
+            const wing = addMesh(new THREE.SphereGeometry(0.22, 10, 8), wingMat, side * 0.19, 1.78, 0.08, 1.15, 0.78, 0.35);
+            wing.rotation.z = side * -0.35;
+            addMesh(new THREE.SphereGeometry(0.12, 8, 6), blush, side * 0.22, 1.57, 0.11, 0.85, 0.65, 0.4);
+          }
+          for (const side of [-1, 1]) {
+            const feeler = addMesh(new THREE.CylinderGeometry(0.012, 0.012, 0.23, 5), darkWood, side * 0.045, 1.94, 0.08);
+            feeler.rotation.z = side * 0.45;
+          }
+        } else if (type === 'flowerwallpanel') {
+          addMesh(new THREE.BoxGeometry(1.5, 1.55, 0.12), wood, 0, 1.45, 0);
+          addMesh(new THREE.BoxGeometry(1.38, 1.42, 0.035), mat(0xf7dce5), 0, 1.45, 0.08);
+          for (let i = 0; i < 13; i++) {
+            const a = i * 2.399, r = 0.22 + (i % 3) * 0.13;
+            const x = Math.cos(a) * r, y = 1.42 + Math.sin(a) * r;
+            addMesh(new THREE.SphereGeometry(0.11, 8, 6), i % 2 ? pink : blush, x, y, 0.16, 1.0, 1.3, 0.65);
+            addMesh(new THREE.SphereGeometry(0.045, 7, 6), gold, x, y, 0.22);
+          }
+        } else if (type === 'boutiquelogo' || type === 'boutiquesign') {
+          const signW = type === 'boutiquelogo' ? 1.65 : 1.8;
+          addMesh(new THREE.BoxGeometry(signW, 0.68, 0.12), cream, 0, 1.72, 0);
+          addMesh(new THREE.BoxGeometry(signW + 0.08, 0.07, 0.16), gold, 0, 2.08, 0);
+          addMesh(new THREE.BoxGeometry(signW + 0.08, 0.07, 0.16), gold, 0, 1.36, 0);
+          const logoHeart = addMesh(new THREE.SphereGeometry(0.16, 10, 8), pink, -0.48, 1.76, 0.1, 1, 0.85, 0.4);
+          logoHeart.rotation.z = Math.PI / 4;
+          addMesh(new THREE.BoxGeometry(0.66, 0.06, 0.025), darkWood, 0.36, 1.75, 0.1);
+          addMesh(new THREE.BoxGeometry(0.46, 0.045, 0.025), gold, 0.36, 1.62, 0.1);
+        } else if (type === 'heartrug' || type === 'pastelrug') {
+          if (type === 'heartrug') {
+            const lobeGeo = new THREE.SphereGeometry(0.48, 14, 8);
+            addMesh(lobeGeo, pink, -0.28, 0.025, 0.02, 0.8, 0.13, 0.75);
+            addMesh(lobeGeo, pink, 0.28, 0.025, 0.02, 0.8, 0.13, 0.75);
+            const point = addMesh(new THREE.ConeGeometry(0.48, 0.72, 4), pink, 0, 0.025, 0.35, 1, 0.16, 0.9);
+            point.rotation.x = Math.PI;
+          } else {
+            addMesh(new THREE.CylinderGeometry(0.88, 0.88, 0.055, 32), blush, 0, 0.03, 0);
+            addMesh(new THREE.TorusGeometry(0.73, 0.035, 7, 32), pink, 0, 0.065, 0);
+            addMesh(new THREE.TorusGeometry(0.55, 0.018, 6, 28), cream, 0, 0.068, 0);
+          }
+        } else if (type === 'teddybear') {
+          addMesh(new THREE.SphereGeometry(0.34, 12, 10), pink, 0, 0.63, 0, 0.9, 1.05, 0.75);
+          addMesh(new THREE.SphereGeometry(0.25, 12, 10), blush, 0, 1.08, 0.02, 1, 0.95, 0.8);
+          for (const side of [-1, 1]) {
+            addMesh(new THREE.SphereGeometry(0.12, 9, 7), pink, side * 0.2, 1.27, 0, 1, 1, 0.8);
+            addMesh(new THREE.SphereGeometry(0.045, 8, 6), darkWood, side * 0.09, 1.12, 0.21);
+            addMesh(new THREE.SphereGeometry(0.1, 9, 7), pink, side * 0.27, 0.62, 0.04, 0.7, 1.35, 0.7);
+          }
+          addMesh(new THREE.SphereGeometry(0.075, 8, 6), cream, 0, 1.04, 0.21, 1.2, 0.8, 0.5);
+          addMesh(new THREE.SphereGeometry(0.055, 8, 6), darkWood, 0, 1.12, 0.26);
+          addMesh(new THREE.BoxGeometry(0.13, 0.12, 0.06), gold, 0, 0.88, 0.2);
+        } else if (type === 'giftbox') {
+          addMesh(new THREE.BoxGeometry(0.72, 0.62, 0.62), blush, 0, 0.34, 0);
+          addMesh(new THREE.BoxGeometry(0.78, 0.12, 0.68), pink, 0, 0.68, 0);
+          addMesh(new THREE.BoxGeometry(0.12, 0.68, 0.7), gold, 0, 0.37, 0.01);
+          addMesh(new THREE.TorusGeometry(0.16, 0.045, 7, 12, Math.PI), pink, -0.1, 0.82, 0, 1, 1, 0.7);
+          addMesh(new THREE.TorusGeometry(0.16, 0.045, 7, 12, Math.PI), pink, 0.1, 0.82, 0, 1, 1, 0.7);
+        } else if (type === 'goldmannequin') {
+          addMesh(new THREE.CylinderGeometry(0.18, 0.22, 0.16, 12), gold, 0, 0.08, 0);
+          addMesh(new THREE.CylinderGeometry(0.045, 0.045, 0.48, 8), gold, 0, 0.38, 0);
+          addMesh(new THREE.SphereGeometry(0.18, 12, 10), gold, 0, 1.55, 0, 0.9, 1.05, 0.8);
+          addMesh(new THREE.CylinderGeometry(0.24, 0.32, 0.62, 10), gold, 0, 1.08, 0);
+          for (const side of [-1, 1]) {
+            const arm = addMesh(new THREE.CylinderGeometry(0.07, 0.09, 0.72, 8), gold, side * 0.35, 1.1, 0);
+            arm.rotation.z = side * -0.22;
+            addMesh(new THREE.CylinderGeometry(0.07, 0.09, 0.72, 8), gold, side * 0.13, 0.42, 0);
+          }
+        } else if (type === 'perfumedisplay') {
+          addMesh(new THREE.BoxGeometry(1.15, 0.16, 0.55), cream, 0, 0.1, 0);
+          addMesh(new THREE.BoxGeometry(1.05, 0.1, 0.48), gold, 0, 0.22, 0);
+          for (let i = 0; i < 4; i++) {
+            const x = -0.39 + i * 0.26;
+            addMesh(new THREE.BoxGeometry(0.18, 0.34, 0.15), [pink, blush, mat(0xb9d9d1), mat(0xd9c4ed)][i], x, 0.48, 0);
+            addMesh(new THREE.CylinderGeometry(0.035, 0.035, 0.09, 8), gold, x, 0.7, 0);
+            addMesh(new THREE.BoxGeometry(0.09, 0.05, 0.09), gold, x, 0.77, 0);
+          }
+        } else if (type === 'ribbonsculpture') {
+          const ribbonMat = mat(0xf19cbe, 0.45, 0.08);
+          for (let i = 0; i < 3; i++) {
+            const loop = addMesh(new THREE.TorusGeometry(0.38 - i * 0.06, 0.055, 8, 24), ribbonMat, 0, 0.62 + i * 0.32, 0);
+            loop.rotation.y = i * 0.7;
+            loop.rotation.x = Math.PI / 2 + i * 0.35;
+          }
+          addMesh(new THREE.CylinderGeometry(0.07, 0.12, 0.22, 10), gold, 0, 0.12, 0);
+        } else if (type === 'flowersculpture') {
+          addMesh(new THREE.CylinderGeometry(0.24, 0.3, 0.34, 12), gold, 0, 0.17, 0);
+          addMesh(new THREE.CylinderGeometry(0.06, 0.08, 0.62, 8), leaf, 0, 0.62, 0);
+          for (let i = 0; i < 8; i++) {
+            const a = i * Math.PI / 4;
+            addMesh(new THREE.SphereGeometry(0.2, 9, 7), i % 2 ? pink : blush,
+              Math.cos(a) * 0.18, 1.0, Math.sin(a) * 0.18, 0.85, 1.15, 0.75);
+          }
+          addMesh(new THREE.SphereGeometry(0.14, 9, 7), gold, 0, 1.02, 0);
+        } else if (type === 'pinkchandelier' || type === 'crystallight') {
+          addMesh(new THREE.CylinderGeometry(0.12, 0.12, 0.24, 10), gold, 0, 2.35, 0);
+          addMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.72, 7), gold, 0, 2.72, 0);
+          const glow = mat(type === 'pinkchandelier' ? 0xffb7d2 : 0xd9efff, 0.28, 0.1);
+          glow.emissive = new THREE.Color(type === 'pinkchandelier' ? 0x7a2548 : 0x526b8a);
+          glow.emissiveIntensity = 0.32;
+          for (let i = 0; i < (type === 'pinkchandelier' ? 6 : 8); i++) {
+            const a = i * Math.PI * 2 / (type === 'pinkchandelier' ? 6 : 8);
+            const r = type === 'pinkchandelier' ? 0.62 : 0.5;
+            addMesh(new THREE.SphereGeometry(type === 'pinkchandelier' ? 0.17 : 0.12, 9, 7),
+              glow, Math.cos(a) * r, 2.12 - (i % 2) * 0.12, Math.sin(a) * r, 1, 1.25, 0.9);
+            addMesh(new THREE.CylinderGeometry(0.025, 0.025, 0.42, 6), gold,
+              Math.cos(a) * r * 0.72, 2.3, Math.sin(a) * r * 0.72);
+          }
+          if (type === 'crystallight') addMesh(new THREE.OctahedronGeometry(0.24, 0), glow, 0, 2.0, 0);
+        } else if (type === 'goldfloorlamp') {
+          addMesh(new THREE.CylinderGeometry(0.32, 0.38, 0.12, 14), gold, 0, 0.06, 0);
+          addMesh(new THREE.CylinderGeometry(0.045, 0.06, 1.55, 8), gold, 0, 0.86, 0);
+          addMesh(new THREE.CylinderGeometry(0.42, 0.27, 0.52, 12, 1, true), cream, 0, 1.78, 0);
+          addMesh(new THREE.SphereGeometry(0.14, 9, 7), mat(0xffe3a6), 0, 1.48, 0);
+        } else if (type === 'mushroomlamp') {
+          addMesh(new THREE.CylinderGeometry(0.12, 0.16, 0.48, 10), cream, 0, 0.25, 0);
+          const mushroomGlow = mat(0xffc3d9, 0.3);
+          mushroomGlow.emissive = new THREE.Color(0x8a3d5a);
+          mushroomGlow.emissiveIntensity = 0.28;
+          addMesh(new THREE.SphereGeometry(0.42, 14, 10), mushroomGlow, 0, 0.58, 0, 1.25, 0.62, 1.1);
+          addMesh(new THREE.SphereGeometry(0.045, 7, 6), cream, -0.16, 0.68, 0.31);
+          addMesh(new THREE.SphereGeometry(0.045, 7, 6), cream, 0.12, 0.72, 0.32);
+        } else if (type === 'heartneon') {
+          const neon = mat(0xff7eae, 0.25, 0.1);
+          neon.emissive = new THREE.Color(0xff4d91);
+          neon.emissiveIntensity = 0.8;
+          const left = addMesh(new THREE.TorusGeometry(0.28, 0.055, 8, 18, Math.PI), neon, -0.19, 1.78, 0);
+          left.rotation.z = Math.PI / 4;
+          const right = addMesh(new THREE.TorusGeometry(0.28, 0.055, 8, 18, Math.PI), neon, 0.19, 1.78, 0);
+          right.rotation.z = -Math.PI / 4;
+          addMesh(new THREE.BoxGeometry(0.045, 0.48, 0.045), neon, 0, 1.52, 0);
+        } else if (type === 'tablelamp') {
+          addMesh(new THREE.CylinderGeometry(0.22, 0.28, 0.12, 12), gold, 0, 0.06, 0);
+          addMesh(new THREE.CylinderGeometry(0.045, 0.055, 0.42, 8), wood, 0, 0.32, 0);
+          addMesh(new THREE.CylinderGeometry(0.28, 0.16, 0.38, 12, 1, true), blush, 0, 0.72, 0);
+          const lampGlow = mat(0xffe4b5, 0.3);
+          lampGlow.emissive = new THREE.Color(0x8b6338);
+          lampGlow.emissiveIntensity = 0.24;
+          addMesh(new THREE.SphereGeometry(0.09, 8, 6), lampGlow, 0, 0.62, 0);
+        } else if (type === 'starlights') {
+          addMesh(new THREE.CylinderGeometry(0.025, 0.025, 1.7, 6), gold, 0, 2.3, 0);
+          for (let i = 0; i < 7; i++) {
+            const x = -0.9 + i * 0.3;
+            const y = 1.65 + Math.sin(i * 0.8) * 0.16;
+            const starMat = mat(0xffe39a, 0.25, 0.05);
+            starMat.emissive = new THREE.Color(0x8a682b);
+            starMat.emissiveIntensity = 0.35;
+            const star = addMesh(new THREE.OctahedronGeometry(0.13, 0), starMat, x, y, 0);
+            star.rotation.y = Math.PI / 4;
+          }
+        }
+      }
+
       const fy = getFloorY(floorId);
       g.position.set(x, fy, z);
       g.rotation.y = rotY;
@@ -3850,17 +4250,22 @@
 
       // Solid opaque roof: blocks overhead camera views into the changing area.
       // A pink fascia around the roof edge matches the room's top trim.
+      // Keep the roof opaque at normal camera distance. The whole assembly
+      // is grouped so it can be hidden smoothly when the camera approaches.
+      fittingRoomRoofGroup = new THREE.Group();
+      fittingRoomRoofGroup.name = 'fitting-room-roof-assembly';
       const roof = suiteAdd(
         new THREE.BoxGeometry(suiteW + 0.18, 0.24, suiteD + 0.18),
-        cream, 0, suiteH + 0.14 + 0.12, 0
+        cream, 0, suiteH + 0.14 + 0.12, 0, fittingRoomRoofGroup
       );
       roof.name = 'fitting-room-solid-roof';
       suiteAdd(new THREE.BoxGeometry(suiteW + 0.24, 0.10, 0.16), pinkTrim,
-        0, suiteH + 0.14 + 0.02, suiteD / 2);
+        0, suiteH + 0.14 + 0.02, suiteD / 2, fittingRoomRoofGroup);
       suiteAdd(new THREE.BoxGeometry(0.16, 0.10, suiteD + 0.24), pinkTrim,
-        -suiteW / 2, suiteH + 0.14 + 0.02, 0);
+        -suiteW / 2, suiteH + 0.14 + 0.02, 0, fittingRoomRoofGroup);
       suiteAdd(new THREE.BoxGeometry(0.16, 0.10, suiteD + 0.24), pinkTrim,
-        suiteW / 2, suiteH + 0.14 + 0.02, 0);
+        suiteW / 2, suiteH + 0.14 + 0.02, 0, fittingRoomRoofGroup);
+      fittingRoomSuiteGroup.add(fittingRoomRoofGroup);
 
       // Full-height privacy divider separates MEN and WOMEN changing bays.
       suiteAdd(new THREE.BoxGeometry(0.18, suiteH - 0.35, suiteD - 0.55),
@@ -5729,6 +6134,7 @@
         ['tab-build-walls', 'build-panel-walls'],
         ['tab-build-lights', 'build-panel-lights'],
         ['tab-build-shop', 'build-panel-shop'],
+        ['tab-build-decor', 'build-panel-decor'],
         ['tab-build-floor', 'build-panel-floor']
       ];
       tabIds.forEach(([tId, pId]) => {
@@ -5902,6 +6308,11 @@
         btn.addEventListener('click', () => {
           const type = btn.dataset.buy;
           const cost = DECOR_PRICES[type] || 25;
+          const requiredLevel = DECOR_UNLOCK_LEVELS[type] || 1;
+          if ((state.playerLevel || 1) < requiredLevel) {
+            document.getElementById('build-status').textContent = `Unlocks at Level ${requiredLevel}!`;
+            return;
+          }
           if (!state.infiniteMoney && state.cash < cost) {
             document.getElementById('build-status').textContent = `Need $${cost}!`;
             return;
@@ -6242,6 +6653,22 @@
         focusZ + Math.cos(state.cameraAngle) * radius
       );
       camera.lookAt(focusX, focusY, focusZ);
+
+      // Roof privacy behavior:
+      // - At normal/zoomed-out play distance, the opaque roof stays visible.
+      // - When the camera moves close to the fitting-room suite, hide only the
+      //   roof and its fascia so the player can navigate around the entrance.
+      // - The two inner fitting-room curtains and MEN/WOMEN privacy divider stay.
+      if (fittingRoomRoofGroup && fittingRoomSuiteGroup) {
+        const suiteWorldX = fittingRoomSuiteGroup.position.x;
+        const suiteWorldZ = fittingRoomSuiteGroup.position.z;
+        const dx = camera.position.x - suiteWorldX;
+        const dz = camera.position.z - suiteWorldZ;
+        const dy = camera.position.y - (4.20 + 0.26);
+        const cameraNearFittingRoom = Math.sqrt(dx * dx + dy * dy + dz * dz) < 13.5;
+        fittingRoomRoofGroup.visible = !cameraNearFittingRoom;
+      }
+
       if (state.started && !state.dayPaused) {
         updatePlayer(dt);
         updateFittingRooms(dt);
