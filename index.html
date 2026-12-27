@@ -436,7 +436,7 @@
         Move with <b>WASD / Arrows</b> (Desktop) or <b>Virtual Joystick</b> (Mobile) • Drag/Swipe to rotate camera
       </div>
       <div class="mt-2 text-[10px] font-bold text-stone-400">
-        AHZ INDIE GAME • Version <span id="start-game-version">1.0.6</span>
+        AHZ INDIE GAME • Version <span id="start-game-version">1.0.10</span>
       </div>
     </div>
   </div>
@@ -534,7 +534,7 @@
         <!-- Game Version & Cloud Diagnostics -->
         <div class="bg-stone-100/90 rounded-2xl p-3 border border-stone-200 text-center">
           <div class="text-[11px] font-extrabold text-stone-700">AHZ INDIE GAME</div>
-          <div class="text-[11px] font-bold text-emerald-700">Version <span id="prof-game-version">1.0.6</span></div>
+          <div class="text-[11px] font-bold text-emerald-700">Version <span id="prof-game-version">1.0.10</span></div>
           <div class="text-[10px] text-stone-500 mt-0.5">
             Schema v<span id="prof-schema-version">2</span> • Cloud Rev #<span id="prof-save-version">0</span>
           </div>
@@ -654,6 +654,7 @@
           <button id="btn-close-modal" type="button" class="w-9 h-9 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold transition">✕</button>
         </div>
       </div>
+      <div id="flooring-upgrade-panel" class="px-6 pt-5"></div>
       <div id="upgrade-list" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </div>
   </div>
@@ -667,6 +668,17 @@
           <h2 class="text-xl font-extrabold text-stone-900">Admin Dashboard</h2>
         </div>
         <button id="btn-close-admin" type="button" class="w-8 h-8 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold">✕</button>
+      </div>
+
+      <div class="bg-amber-50 rounded-2xl p-4 border border-amber-200 mb-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-amber-900">Admin Flooring Test Sandbox</div>
+            <div id="admin-floor-test-status" class="text-[11px] text-amber-800 mt-1">OFF · Normal player flooring is active.</div>
+          </div>
+          <button id="btn-admin-floor-test" type="button" class="shrink-0 px-4 py-1.5 rounded-xl text-xs font-extrabold bg-stone-200 text-stone-700 transition">OFF</button>
+        </div>
+        <div class="text-[10px] text-amber-800 mt-2">ON = bypass level and cash requirements. Test choices are saved separately on this device and never sent to the normal cloud save.</div>
       </div>
 
       <div class="bg-white/80 rounded-2xl p-4 border border-stone-200 mb-3">
@@ -720,7 +732,7 @@
     // =========================================================================
     // RELEASE & SAVE SCHEMA VERSION MANAGEMENT (Update these on new releases)
     // =========================================================================
-    const GAME_VERSION = '1.0.7';        // Semantic version: Major.Minor.Patch
+    const GAME_VERSION = '1.0.10';        // Semantic version: Major.Minor.Patch
     const SAVE_SCHEMA_VERSION = 2;       // Increment ONLY when save structure changes
     window.AHZ_GAME_VERSION = GAME_VERSION;
     window.AHZ_SAVE_SCHEMA_VERSION = SAVE_SCHEMA_VERSION;
@@ -1235,6 +1247,11 @@
       floor2Built: true,
       currentFloor: 1,
       floorViewMode: '1f',
+      floor1Style: 'wood',
+      floor2Style: 'wood',
+      adminFloorTestMode: false,
+      adminTestFloor1Style: 'wood',
+      adminTestFloor2Style: 'wood',
       hasCashier: false,
       hasCashier2F: false,
       hasRestocker: false,
@@ -1421,6 +1438,213 @@
       } else {
         setFlexHidden(ctxBtn, false);
       }
+    }
+
+
+    // --- Flooring upgrade system: independent styles for 1F and 2F ---
+    const FLOORING_OPTIONS = {
+      wood:   { name: 'Wooden Floor', icon: '🪵', level: 1, cost: 0 },
+      mosaic: { name: 'Mosaic Floor', icon: '🔷', level: 5, cost: 500 },
+      carpet: { name: 'Carpet Floor', icon: '🧶', level: 10, cost: 900 }
+    };
+    const flooringTextureCache = {};
+
+    function makeFlooringTexture(style) {
+      if (flooringTextureCache[style]) return flooringTextureCache[style];
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      if (style === 'wood') {
+        ctx.fillStyle = '#e8c5a8';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 64) {
+          ctx.fillStyle = (Math.floor(y / 64) % 2) ? '#e3bd9e' : '#efd2b9';
+          ctx.fillRect(0, y, 512, 62);
+          ctx.strokeStyle = 'rgba(132,82,55,.28)';
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(0, y + 62); ctx.lineTo(512, y + 62); ctx.stroke();
+          const offset = (Math.floor(y / 64) % 2) * 120;
+          for (let x = offset; x < 512; x += 240) {
+            ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + 62); ctx.stroke();
+          }
+          ctx.strokeStyle = 'rgba(255,255,255,.22)';
+          ctx.lineWidth = 1;
+          for (let k = 0; k < 3; k++) {
+            const gy = y + 12 + k * 17;
+            ctx.beginPath(); ctx.moveTo(8, gy); ctx.bezierCurveTo(150, gy - 4, 330, gy + 5, 504, gy - 2); ctx.stroke();
+          }
+        }
+      } else if (style === 'mosaic') {
+        ctx.fillStyle = '#f4e8e2';
+        ctx.fillRect(0, 0, 512, 512);
+        const tile = 64;
+        const colors = ['#f7d8e6', '#d9eee8', '#dce8f8', '#f4e4bd', '#e8ddf5'];
+        for (let y = 0; y < 512; y += tile) {
+          for (let x = 0; x < 512; x += tile) {
+            const idx = ((x / tile) * 3 + (y / tile) * 2) % colors.length;
+            ctx.fillStyle = colors[idx];
+            ctx.fillRect(x + 3, y + 3, tile - 6, tile - 6);
+            ctx.strokeStyle = 'rgba(150,120,120,.18)';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x + 3, y + 3, tile - 6, tile - 6);
+            ctx.fillStyle = 'rgba(255,255,255,.38)';
+            ctx.beginPath(); ctx.arc(x + tile / 2, y + tile / 2, 7, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      } else {
+        ctx.fillStyle = '#d9d0e8';
+        ctx.fillRect(0, 0, 512, 512);
+        for (let y = 0; y < 512; y += 8) {
+          for (let x = 0; x < 512; x += 8) {
+            const light = ((x + y) / 8) % 2 === 0;
+            ctx.fillStyle = light ? 'rgba(255,255,255,.16)' : 'rgba(100,75,125,.08)';
+            ctx.fillRect(x, y, 4, 4);
+          }
+        }
+        ctx.strokeStyle = 'rgba(255,255,255,.22)';
+        ctx.lineWidth = 2;
+        for (let y = 0; y < 512; y += 32) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+        }
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.repeat.set(2.5, 2.5);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      flooringTextureCache[style] = texture;
+      return texture;
+    }
+
+    function getEffectiveFloorStyle(floorId) {
+      if (state.adminFloorTestMode && state.isAdmin) {
+        return floorId === 2 ? state.adminTestFloor2Style : state.adminTestFloor1Style;
+      }
+      return floorId === 2 ? state.floor2Style : state.floor1Style;
+    }
+
+    function applyFloorStyle(floorId) {
+      const style = FLOORING_OPTIONS[getEffectiveFloorStyle(floorId)] ? getEffectiveFloorStyle(floorId) : 'wood';
+      const map = makeFlooringTexture(style);
+      const mesh = floorId === 2 ? floor2SlabMesh : floorMesh;
+      if (!mesh || !mesh.material) return;
+      mesh.material.map = map;
+      mesh.material.color.set(0xffffff);
+      mesh.material.roughness = style === 'carpet' ? 1 : (style === 'mosaic' ? 0.62 : 0.72);
+      mesh.material.metalness = 0;
+      mesh.material.needsUpdate = true;
+    }
+
+    function saveAdminFloorTest() {
+      if (!state.isAdmin || !state.adminFloorTestMode) return;
+      const key = window.ahzAdminSandboxKey || 'ahz_admin_floor_test_local';
+      try {
+        localStorage.setItem(key, JSON.stringify({
+          floor1Style: state.adminTestFloor1Style,
+          floor2Style: state.adminTestFloor2Style,
+          savedAt: Date.now()
+        }));
+      } catch (e) { console.warn('Admin test save unavailable:', e); }
+    }
+
+    function loadAdminFloorTest() {
+      if (!state.isAdmin) return;
+      const key = window.ahzAdminSandboxKey || 'ahz_admin_floor_test_local';
+      try {
+        const saved = JSON.parse(localStorage.getItem(key) || 'null');
+        if (saved) {
+          if (FLOORING_OPTIONS[saved.floor1Style]) state.adminTestFloor1Style = saved.floor1Style;
+          if (FLOORING_OPTIONS[saved.floor2Style]) state.adminTestFloor2Style = saved.floor2Style;
+        }
+      } catch (e) {}
+    }
+
+    function updateAdminFloorTestButton() {
+      const btn = document.getElementById('btn-admin-floor-test');
+      const status = document.getElementById('admin-floor-test-status');
+      if (!btn || !status) return;
+      const on = Boolean(state.adminFloorTestMode && state.isAdmin);
+      btn.textContent = on ? 'ON' : 'OFF';
+      btn.className = on
+        ? 'shrink-0 px-4 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-600 text-white transition'
+        : 'shrink-0 px-4 py-1.5 rounded-xl text-xs font-extrabold bg-stone-200 text-stone-700 transition';
+      status.textContent = on
+        ? 'ON · Test flooring is isolated from normal player progress.'
+        : 'OFF · Normal player flooring is active.';
+    }
+
+    function renderFlooringPanel() {
+      const panel = document.getElementById('flooring-upgrade-panel');
+      if (!panel) return;
+      const adminTest = Boolean(state.isAdmin && state.adminFloorTestMode);
+      const activeFloor = state.currentFloor === 2 ? 2 : 1;
+      const floors = [
+        { id: 1, label: '1F · Main Boutique', style: getEffectiveFloorStyle(1) },
+        { id: 2, label: '2F · Upper Boutique', style: getEffectiveFloorStyle(2) }
+      ];
+      panel.innerHTML = `
+        <div class="rounded-2xl border border-pink-200 bg-gradient-to-r from-pink-50 to-emerald-50 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+            <div class="font-extrabold text-stone-900 text-sm">🪵 Boutique Flooring</div>
+            <span class="text-[10px] font-bold px-2 py-1 rounded-full ${adminTest ? 'bg-amber-200 text-amber-900' : 'bg-white text-stone-600'}">${adminTest ? 'ADMIN TEST SANDBOX' : 'PLAYER UPGRADES'}</span>
+          </div>
+          <p class="text-[11px] text-stone-600 mb-3">Choose a different floor design for each level. Current floor: ${activeFloor}F.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            ${floors.map(f => `
+              <div class="rounded-xl bg-white/85 border border-stone-200 p-3">
+                <div class="font-extrabold text-xs text-stone-800 mb-2">${f.label}</div>
+                <div class="grid grid-cols-3 gap-2">
+                  ${Object.entries(FLOORING_OPTIONS).map(([key, opt]) => {
+                    const selected = f.style === key;
+                    const unlocked = state.playerLevel >= opt.level || adminTest;
+                    const canUseFloor = f.id === 1 || state.floor2Unlocked || adminTest;
+                    const costText = opt.cost === 0 ? 'Free' : `$${opt.cost}`;
+                    return `<button type="button" data-floor-style="${key}" data-floor-id="${f.id}" class="rounded-lg border p-2 text-center transition ${selected ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-300' : 'border-stone-200 bg-stone-50 hover:bg-white'}" ${(!unlocked || !canUseFloor) ? 'disabled' : ''}>
+                      <div class="text-xl">${opt.icon}</div>
+                      <div class="text-[10px] font-extrabold text-stone-800 leading-tight">${key === 'wood' ? 'Wood' : key === 'mosaic' ? 'Mosaic' : 'Carpet'}</div>
+                      <div class="text-[9px] text-stone-500 mt-1">${adminTest ? 'ADMIN FREE' : `Lv ${opt.level} · ${costText}`}</div>
+                      ${selected ? '<div class="text-[9px] font-extrabold text-emerald-700 mt-1">SELECTED</div>' : ''}
+                    </button>`;
+                  }).join('')}
+                </div>
+                ${f.id === 2 && !state.floor2Unlocked && !adminTest ? '<p class="text-[10px] text-amber-700 mt-2">Unlock the 2F building first.</p>' : ''}
+              </div>
+            `).join('')}
+          </div>
+          <p class="text-[10px] text-stone-500 mt-3">${adminTest ? 'Sandbox selections are saved separately on this device; they do not change your normal save.' : 'Mosaic unlocks at Level 5 ($500). Carpet unlocks at Level 10 ($900). Each floor is purchased separately.'}</p>
+        </div>`;
+      panel.querySelectorAll('[data-floor-style]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const floorId = Number(btn.dataset.floorId);
+          const style = btn.dataset.floorStyle;
+          const option = FLOORING_OPTIONS[style];
+          if (!option || (floorId !== 1 && floorId !== 2)) return;
+          const sandbox = Boolean(state.isAdmin && state.adminFloorTestMode);
+          if (!sandbox) {
+            if (state.playerLevel < option.level) return;
+            if (floorId === 2 && !state.floor2Unlocked) return;
+            if (state.cash < option.cost) {
+              showFloatingText(player ? player.position : new THREE.Vector3(), 'Not enough cash!', '#dc2626');
+              return;
+            }
+            state.cash = Math.max(0, state.cash - option.cost);
+            if (floorId === 1) state.floor1Style = style;
+            else state.floor2Style = style;
+            if (window.scheduleCloudSave) window.scheduleCloudSave();
+          } else {
+            if (floorId === 1) state.adminTestFloor1Style = style;
+            else state.adminTestFloor2Style = style;
+            saveAdminFloorTest();
+          }
+          applyFloorStyle(floorId);
+          sfx.upgrade();
+          renderFlooringPanel();
+          updateHUD();
+        });
+      });
     }
 
     function applyFloorVisibility(mode) {
@@ -1640,7 +1864,354 @@
       return g;
     }
 
+
+    // AHZ Shop Owner: articulated chibi boutique character.
+    // Kept as a dedicated owner-only rig so customer/staff presets remain unchanged.
+    function createShopOwnerCharacter() {
+      const group = new THREE.Group();
+      group.name = 'AHZ-Shop-Owner-Chibi';
+      const mats = {
+        skin: new THREE.MeshStandardMaterial({ color: 0xf3cdb6, roughness: 0.78 }),
+        skinLight: new THREE.MeshStandardMaterial({ color: 0xffdfca, roughness: 0.76 }),
+        hair: new THREE.MeshStandardMaterial({ color: 0x5b3c2a, roughness: 0.78 }),
+        hairLight: new THREE.MeshStandardMaterial({ color: 0x76503a, roughness: 0.76 }),
+        sweater: new THREE.MeshStandardMaterial({ color: 0xe6ddd0, roughness: 0.84 }),
+        sweaterShade: new THREE.MeshStandardMaterial({ color: 0xd3c5b4, roughness: 0.86 }),
+        apron: new THREE.MeshStandardMaterial({ color: 0x2d503e, roughness: 0.78 }),
+        apronLight: new THREE.MeshStandardMaterial({ color: 0x3d6a50, roughness: 0.78 }),
+        apronStrap: new THREE.MeshStandardMaterial({ color: 0xc6a36b, roughness: 0.82 }),
+        pocketPatch: new THREE.MeshStandardMaterial({ color: 0xf4eee3, roughness: 0.88 }),
+        pants: new THREE.MeshStandardMaterial({ color: 0x694c38, roughness: 0.82 }),
+        shoe: new THREE.MeshStandardMaterial({ color: 0x493126, roughness: 0.78 }),
+        sole: new THREE.MeshStandardMaterial({ color: 0x2f211b, roughness: 0.88 }),
+        eye: new THREE.MeshStandardMaterial({ color: 0x38251d, roughness: 0.24 }),
+        eyeDeep: new THREE.MeshStandardMaterial({ color: 0x17110e, roughness: 0.28 }),
+        white: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+        blush: new THREE.MeshBasicMaterial({ color: 0xe99591, transparent: true, opacity: 0.34, depthWrite: false }),
+        jacket: new THREE.MeshStandardMaterial({ color: 0xa05b35, roughness: 0.86 }),
+        jacketDark: new THREE.MeshStandardMaterial({ color: 0x874728, roughness: 0.86 }),
+        collar: new THREE.MeshStandardMaterial({ color: 0xe8d9c5, roughness: 0.84 }),
+        wood: new THREE.MeshStandardMaterial({ color: 0xb98554, roughness: 0.78 }),
+        gold: new THREE.MeshStandardMaterial({ color: 0xc99b45, roughness: 0.58, metalness: 0.12 }),
+        tape: new THREE.MeshStandardMaterial({ color: 0xe6c34f, roughness: 0.7 })
+      };
+      const bodyPivot = new THREE.Group();
+      group.add(bodyPivot);
+
+      const addMesh = (parent, geometry, material, position, scale, name) => {
+        const mesh = new THREE.Mesh(geometry, material);
+        if (position) mesh.position.set(position[0], position[1], position[2]);
+        if (scale) mesh.scale.set(scale[0], scale[1], scale[2]);
+        if (name) mesh.name = name;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      };
+      const sphere = new THREE.SphereGeometry(1, 16, 12);
+      const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
+      const cylinderBetween = (parent, a, b, radius, material, radial = 8) => {
+        const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+        const delta = new THREE.Vector3().subVectors(vb, va);
+        const mesh = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, delta.length(), radial), material);
+        mesh.position.copy(va).add(vb).multiplyScalar(0.5);
+        mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), delta.normalize());
+        mesh.castShadow = true;
+        parent.add(mesh);
+        return mesh;
+      };
+
+      // Legs: hip pivots retain the existing animateWalk contract.
+      const leftLeg = new THREE.Group();
+      const rightLeg = new THREE.Group();
+      leftLeg.position.set(-0.14, 0.53, 0);
+      rightLeg.position.set(0.14, 0.53, 0);
+      bodyPivot.add(leftLeg, rightLeg);
+      [leftLeg, rightLeg].forEach((pivot, idx) => {
+        addMesh(pivot, box(0.205, 0.43, 0.22), mats.pants, [0, -0.22, 0], [1, 1, 1], idx ? 'right-trouser' : 'left-trouser');
+        addMesh(pivot, box(0.22, 0.075, 0.235), mats.pants, [0, -0.405, 0.012], null, 'rolled-trouser-cuff');
+        addMesh(pivot, box(0.255, 0.13, 0.38), mats.shoe, [0, -0.48, 0.085], null, 'leather-shoe');
+        addMesh(pivot, box(0.26, 0.045, 0.385), mats.sole, [0, -0.55, 0.085], null, 'shoe-sole');
+        addMesh(pivot, sphere, mats.shoe, [0, -0.45, 0.20], [0.105, 0.045, 0.10], 'shoe-toe');
+      });
+
+      // Torso pivot for breathing and upper-body motion.
+      const torsoPivot = new THREE.Group();
+      torsoPivot.position.set(0, 0.84, 0);
+      bodyPivot.add(torsoPivot);
+      addMesh(torsoPivot, box(0.54, 0.57, 0.34), mats.sweater, [0, 0.02, 0], null, 'oatmeal-knit-sweater');
+      addMesh(torsoPivot, new THREE.CylinderGeometry(0.205, 0.205, 0.075, 16), mats.sweaterShade, [0, 0.30, 0], [1, 1, 0.88], 'ribbed-knit-collar');
+      // Small raised knit seams on the sweater front.
+      for (let k = -2; k <= 2; k++) {
+        addMesh(torsoPivot, box(0.012, 0.34, 0.008), mats.sweaterShade, [k * 0.075, 0.015, 0.174], null, 'knit-stitch');
+      }
+
+      // Apron bib and skirt panel.
+      addMesh(torsoPivot, box(0.39, 0.40, 0.055), mats.apron, [0, -0.015, 0.205], null, 'forest-green-apron');
+      addMesh(torsoPivot, box(0.34, 0.18, 0.025), mats.apronLight, [0, -0.15, 0.242], null, 'apron-front-pocket');
+      addMesh(torsoPivot, box(0.345, 0.018, 0.03), mats.apron, [0, -0.055, 0.246], null, 'apron-pocket-top');
+      // Cross-back straps, routed behind the torso.
+      cylinderBetween(torsoPivot, [-0.17, 0.27, -0.17], [0.13, -0.18, -0.18], 0.035, mats.apronStrap, 7);
+      cylinderBetween(torsoPivot, [0.17, 0.27, -0.17], [-0.13, -0.18, -0.18], 0.035, mats.apronStrap, 7);
+      // Tan/yellow shoulder straps visible over the cream sweater.
+      cylinderBetween(torsoPivot, [-0.17, 0.24, 0.12], [-0.12, 0.48, 0.08], 0.038, mats.apronStrap, 8);
+      cylinderBetween(torsoPivot, [0.17, 0.24, 0.12], [0.12, 0.48, 0.08], 0.038, mats.apronStrap, 8);
+      [-0.12, 0.12].forEach(x => addMesh(torsoPivot, sphere, mats.gold, [x, 0.235, 0.238], [0.035, 0.035, 0.018], 'apron-strap-button'));
+
+      // OWNER badge: tiny canvas label on a real thin 3D plaque.
+      const badgeCanvas = document.createElement('canvas');
+      badgeCanvas.width = 256; badgeCanvas.height = 96;
+      const bctx = badgeCanvas.getContext('2d');
+      bctx.fillStyle = '#e7d2a6'; bctx.fillRect(0, 0, 256, 96);
+      bctx.strokeStyle = '#987343'; bctx.lineWidth = 8; bctx.strokeRect(4, 4, 248, 88);
+      bctx.fillStyle = '#463426'; bctx.font = 'bold 48px Arial'; bctx.textAlign = 'center'; bctx.textBaseline = 'middle';
+      bctx.fillText('OWNER', 128, 50);
+      const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+      badgeTex.colorSpace = THREE.SRGBColorSpace;
+      const badge = new THREE.Mesh(box(0.19, 0.075, 0.018), [
+        mats.gold, mats.gold, mats.gold, mats.gold,
+        new THREE.MeshStandardMaterial({ map: badgeTex, roughness: 0.8 }), mats.gold
+      ]);
+      badge.position.set(0, 0.135, 0.245); badge.castShadow = true; torsoPivot.add(badge);
+
+      // Reference-sheet pocket: white square patch on the left, two yellow tools on the right.
+      addMesh(torsoPivot, box(0.075, 0.075, 0.018), mats.pocketPatch, [-0.115, -0.105, 0.272], null, 'small-white-pocket-patch');
+      addMesh(torsoPivot, box(0.026, 0.19, 0.025), mats.tape, [0.075, -0.105, 0.276], null, 'yellow-measuring-tape');
+      addMesh(torsoPivot, box(0.026, 0.17, 0.025), mats.gold, [0.135, -0.095, 0.276], null, 'second-yellow-pocket-tool');
+
+      // Shoulder pivots and sweater sleeves.
+      const leftArm = new THREE.Group();
+      const rightArm = new THREE.Group();
+      leftArm.position.set(-0.34, 0.19, 0);
+      rightArm.position.set(0.34, 0.19, 0);
+      torsoPivot.add(leftArm, rightArm);
+      [leftArm, rightArm].forEach((pivot, idx) => {
+        addMesh(pivot, sphere, mats.sweater, [0, -0.15, 0], [0.125, 0.22, 0.13], idx ? 'right-knit-sleeve' : 'left-knit-sleeve');
+        addMesh(pivot, new THREE.TorusGeometry(0.105, 0.025, 7, 12), mats.sweaterShade, [0, -0.32, 0], [1, 1, 1], 'ribbed-cuff');
+        addMesh(pivot, sphere, mats.skin, [0, -0.39, 0.045], [0.085, 0.09, 0.09], 'hand');
+      });
+
+      // Shop Owner head and expressive face restored from the earlier v1.0.8 character design.
+      const headPivot = new THREE.Group();
+      headPivot.position.set(0, 1.31, 0);
+      bodyPivot.add(headPivot);
+
+      const headRadius = 0.48;
+
+      // Match the original chibi head placement so the original 3D facial features
+      // sit correctly on the front surface. Ears intentionally omitted.
+      addMesh(headPivot, sphere, mats.skinLight, [0, 0.17, 0], [0.48, 0.47, 0.43], 'large-chibi-head');
+
+      // Original separate 3D eyes, irises, pupils, catchlights, eyebrows and cheek blush.
+      [-1, 1].forEach(side => {
+        addMesh(headPivot, sphere, mats.white, [side * 0.175, 0.15, 0.382], [0.115, 0.145, 0.055], 'eye-white');
+        addMesh(headPivot, sphere, mats.eye, [side * 0.175, 0.145, 0.428], [0.083, 0.112, 0.032], 'dark-brown-eye');
+        addMesh(headPivot, sphere, mats.eyeDeep, [side * 0.175, 0.135, 0.45], [0.045, 0.078, 0.018], 'pupil');
+        addMesh(headPivot, sphere, mats.white, [side * 0.175 - 0.025, 0.19, 0.47], [0.028, 0.032, 0.012], 'eye-catchlight');
+        const brow = addMesh(headPivot, sphere, mats.hair, [side * 0.175, 0.315, 0.385], [0.13, 0.035, 0.035], 'thick-eyebrow');
+        brow.rotation.z = side * -0.08;
+        addMesh(headPivot, sphere, mats.blush, [side * 0.29, -0.005, 0.365], [0.105, 0.052, 0.018], 'soft-cheek-blush');
+      });
+      addMesh(headPivot, sphere, mats.skin, [0, 0.045, 0.405], [0.045, 0.035, 0.03], 'nose');
+
+      const smileCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.065, -0.055, 0.402),
+        new THREE.Vector3(0, -0.078, 0.414),
+        new THREE.Vector3(0.065, -0.055, 0.402)
+      ]);
+      const smile = new THREE.Mesh(new THREE.TubeGeometry(smileCurve, 10, 0.009, 5, false), mats.jacketDark);
+      smile.name = 'gentle-smile';
+      headPivot.add(smile);
+
+      // Style 1 reference recreation: layered, scalp-following, wind-swept anime locks.
+      function buildSpikyHair(R) {
+        const hairGroup = new THREE.Group();
+        hairGroup.name = 'shop-owner-hair-group';
+        const hairMat = new THREE.MeshStandardMaterial({
+          color: 0x7b4c2e,
+          roughness: 0.75,
+          metalness: 0.04
+        });
+
+        // The dome is the continuous base under every overlapping lock.
+        // Stop the cap at the brow line; do not let the dome wrap over the face.
+        // Keep the solid cap on the crown; do not wrap it down over the face.
+        const capGeo = new THREE.SphereGeometry(R * 1.13, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.44);
+        const cap = new THREE.Mesh(capGeo, hairMat);
+        cap.name = 'continuous-hair-scalp-cap';
+        cap.rotation.x = 0.18;
+        cap.castShadow = true;
+        cap.receiveShadow = true;
+        hairGroup.add(cap);
+
+        // Continuous side/back mantle fills exposed scalp between the layered locks.
+        // It sits behind the face-facing head surface, so it cannot cover the eyes.
+        const rearMantle = new THREE.Mesh(
+          new THREE.SphereGeometry(R * 1.075, 32, 24),
+          hairMat
+        );
+        rearMantle.name = 'continuous-side-and-back-hair-underlayer';
+        rearMantle.position.set(0, -0.005, -R * 0.28);
+        rearMantle.scale.set(1.055, 1.08, 0.88);
+        rearMantle.castShadow = true;
+        rearMantle.receiveShadow = true;
+        hairGroup.add(rearMantle);
+
+        // Broad leaf-shaped strand. Local +Y runs from the embedded root to the tip;
+        // local +Z faces away from the scalp, so the lock has visible width from every view.
+        function makeHairLock(width, length, depth, curve = 0.06) {
+          const shape = new THREE.Shape();
+          shape.moveTo(-width * 0.12, 0);
+          shape.quadraticCurveTo(-width * 0.60, length * 0.20, -width * 0.47, length * 0.48);
+          shape.quadraticCurveTo(-width * 0.34, length * 0.78, curve, length);
+          shape.quadraticCurveTo(width * 0.36, length * 0.77, width * 0.48, length * 0.47);
+          shape.quadraticCurveTo(width * 0.58, length * 0.18, width * 0.12, 0);
+          shape.closePath();
+
+          const geometry = new THREE.ExtrudeGeometry(shape, {
+            depth,
+            bevelEnabled: true,
+            bevelThickness: depth * 0.30,
+            bevelSize: width * 0.075,
+            bevelSegments: 3,
+            curveSegments: 12
+          });
+          geometry.translate(0, 0, -depth * 0.5);
+          const mesh = new THREE.Mesh(geometry, hairMat);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          return mesh;
+        }
+
+        const V = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
+
+        // Position each strand on the spherical scalp and orient its full leaf face
+        // outward. This avoids the edge-on flat strips produced by Euler-only placement.
+        function addScalpLock(name, baseDirection, sweepDirection, width, length, depth, lift = 0.38, curve = 0.06) {
+          const normal = baseDirection.clone().normalize();
+          const tangent = sweepDirection.clone()
+            .addScaledVector(normal, -sweepDirection.dot(normal))
+            .normalize();
+
+          // Blend a little outward lift with a strong tangent sweep so the hair flows
+          // over the skull instead of sticking straight out like a hedgehog.
+          const axis = tangent.multiplyScalar(Math.sqrt(1 - lift * lift))
+            .addScaledVector(normal, lift)
+            .normalize();
+          const right = new THREE.Vector3().crossVectors(axis, normal).normalize();
+          const correctedAxis = new THREE.Vector3().crossVectors(normal, right).normalize();
+          const frame = new THREE.Matrix4().makeBasis(right, correctedAxis, normal);
+
+          const lock = makeHairLock(width * R, length * R, depth * R, curve * R);
+          lock.name = name;
+          lock.position.copy(normal).multiplyScalar(R * 0.985); // roots sink into the cap
+          lock.quaternion.setFromRotationMatrix(frame);
+          hairGroup.add(lock);
+          return lock;
+        }
+
+        // Front fringe: five layered locks stay above the eyebrows and sweep sideways,
+        // leaving the eyes and the central face decal unobstructed.
+        const fringe = [
+          { p: V(-0.66, 0.66, 0.36), d: V(-0.70, -0.48, 0.18), w: 0.46, l: 0.66, c: -0.08 },
+          { p: V(-0.38, 0.82, 0.42), d: V(-0.52, -0.52, 0.16), w: 0.48, l: 0.70, c: -0.04 },
+          { p: V(-0.06, 0.88, 0.44), d: V(-0.12, -0.58, 0.14), w: 0.49, l: 0.72, c:  0.02 },
+          { p: V( 0.30, 0.82, 0.43), d: V( 0.42, -0.54, 0.15), w: 0.47, l: 0.69, c:  0.07 },
+          { p: V( 0.62, 0.67, 0.37), d: V( 0.68, -0.46, 0.17), w: 0.44, l: 0.64, c:  0.10 }
+        ];
+        fringe.forEach((s, i) =>
+          addScalpLock(`layered-forehead-fringe-${i + 1}`, s.p, s.d, s.w, s.l, 0.19, 0.20, s.c)
+        );
+
+        // Crown: broad locks sweep diagonally outward and backward from the crown.
+        const crown = [
+          { p: V(-0.68, 0.70,  0.18), d: V(-0.90, 0.20, -0.38), w: 0.49, l: 0.92 },
+          { p: V(-0.38, 0.88,  0.20), d: V(-0.72, 0.20, -0.66), w: 0.53, l: 1.00 },
+          { p: V(-0.08, 0.98,  0.05), d: V(-0.35, 0.15, -0.92), w: 0.54, l: 1.02 },
+          { p: V( 0.26, 0.94,  0.12), d: V( 0.25, 0.20, -0.94), w: 0.54, l: 1.00 },
+          { p: V( 0.58, 0.78,  0.20), d: V( 0.78, 0.18, -0.60), w: 0.50, l: 0.94 },
+          { p: V( 0.80, 0.52, -0.12), d: V( 0.92, 0.05, -0.38), w: 0.46, l: 0.86 }
+        ];
+        crown.forEach((s, i) =>
+          addScalpLock(`swept-crown-layer-${i + 1}`, s.p, s.d, s.w, s.l, 0.23, 0.42, (i % 2 ? 0.08 : -0.06))
+        );
+
+        // Side layers wrap the temples and flow down in front of the ears.
+        [
+          { p: V(-0.88, 0.28, 0.38), d: V(-0.20, -0.88, 0.42), w: 0.43, l: 0.82 },
+          { p: V(-0.94, -0.02, 0.28), d: V(-0.10, -0.96, 0.24), w: 0.40, l: 0.76 },
+          { p: V( 0.88, 0.28, 0.38), d: V( 0.22, -0.88, 0.42), w: 0.43, l: 0.82 },
+          { p: V( 0.94, -0.02, 0.28), d: V( 0.12, -0.96, 0.24), w: 0.40, l: 0.76 }
+        ].forEach((s, i) =>
+          addScalpLock(`curved-temple-layer-${i + 1}`, s.p, s.d, s.w, s.l, 0.22, 0.30, i < 2 ? -0.04 : 0.04)
+        );
+
+        // Back layers: staggered rows of overlapping locks, not a radial ring of spikes.
+        const backLocks = [
+          { p: V(-0.72, 0.56, -0.42), d: V(-0.72, -0.45, -0.52), w: 0.47, l: 0.82 },
+          { p: V(-0.42, 0.78, -0.50), d: V(-0.45, -0.55, -0.70), w: 0.50, l: 0.88 },
+          { p: V(-0.12, 0.86, -0.50), d: V(-0.18, -0.62, -0.76), w: 0.50, l: 0.90 },
+          { p: V( 0.22, 0.82, -0.52), d: V( 0.20, -0.62, -0.76), w: 0.50, l: 0.90 },
+          { p: V( 0.52, 0.68, -0.50), d: V( 0.55, -0.55, -0.62), w: 0.48, l: 0.86 },
+          { p: V( 0.78, 0.40, -0.46), d: V( 0.78, -0.52, -0.36), w: 0.45, l: 0.82 },
+          { p: V(-0.82, 0.20, -0.48), d: V(-0.65, -0.68, -0.34), w: 0.44, l: 0.78 },
+          { p: V(-0.48, 0.18, -0.86), d: V(-0.42, -0.82, -0.36), w: 0.48, l: 0.82 },
+          { p: V(-0.16, 0.20, -0.96), d: V(-0.15, -0.88, -0.44), w: 0.48, l: 0.84 },
+          { p: V( 0.18, 0.20, -0.96), d: V( 0.16, -0.88, -0.44), w: 0.48, l: 0.84 },
+          { p: V( 0.50, 0.18, -0.84), d: V( 0.45, -0.82, -0.34), w: 0.47, l: 0.82 },
+          { p: V( 0.84, 0.12, -0.46), d: V( 0.70, -0.68, -0.22), w: 0.43, l: 0.76 }
+        ];
+        backLocks.forEach((s, i) =>
+          addScalpLock(`overlapping-back-layer-${i + 1}`, s.p, s.d, s.w, s.l, 0.22, 0.30, (i % 2 ? 0.06 : -0.06))
+        );
+
+        // Extra overlapping side panels close the left/right scalp gaps.
+        const sideFillLocks = [
+          { p: V(-0.99,  0.18, -0.02), d: V(-0.24, -0.88, -0.36), w: 0.46, l: 0.78 },
+          { p: V(-0.96, -0.24, -0.10), d: V(-0.18, -0.88, -0.42), w: 0.47, l: 0.78 },
+          { p: V( 0.99,  0.18, -0.02), d: V( 0.24, -0.88, -0.36), w: 0.46, l: 0.78 },
+          { p: V( 0.96, -0.24, -0.10), d: V( 0.18, -0.88, -0.42), w: 0.47, l: 0.78 }
+        ];
+        sideFillLocks.forEach((s, i) =>
+          addScalpLock(`side-scalp-coverage-lock-${i + 1}`, s.p, s.d, s.w, s.l, 0.23, 0.28, i % 2 ? 0.05 : -0.05)
+        );
+
+        // Lower rear/nape row creates a continuous overlapping hair edge at the back.
+        const napeLocks = [
+          { p: V(-0.72, -0.48, -0.52), d: V(-0.52, -0.78, -0.34), w: 0.46, l: 0.70 },
+          { p: V(-0.42, -0.58, -0.68), d: V(-0.30, -0.88, -0.34), w: 0.48, l: 0.72 },
+          { p: V(-0.14, -0.62, -0.76), d: V(-0.10, -0.92, -0.30), w: 0.48, l: 0.72 },
+          { p: V( 0.16, -0.62, -0.76), d: V( 0.10, -0.92, -0.30), w: 0.48, l: 0.72 },
+          { p: V( 0.45, -0.56, -0.68), d: V( 0.32, -0.88, -0.34), w: 0.48, l: 0.72 },
+          { p: V( 0.74, -0.44, -0.50), d: V( 0.55, -0.78, -0.32), w: 0.45, l: 0.70 }
+        ];
+        napeLocks.forEach((s, i) =>
+          addScalpLock(`overlapping-nape-lock-${i + 1}`, s.p, s.d, s.w, s.l, 0.22, 0.26, i % 2 ? 0.05 : -0.05)
+        );
+
+        return hairGroup;
+      }
+
+      const hairGroup = buildSpikyHair(headRadius);
+      hairGroup.position.y = 0.17; // align hair dome with the original head center
+      headPivot.add(hairGroup);
+
+
+      // No hand-held jacket prop: the Shop Owner's hands are free for stock handling.
+      const jacketProp = null;
+
+      group.userData = {
+        leftLeg, rightLeg, leftArm, rightArm,
+        body: bodyPivot, torsoPivot, headPivot, jacketProp,
+        walkPhase: 0, idlePhase: Math.random() * Math.PI * 2,
+        vel: new THREE.Vector3(), speed: 0, restockPhase: 0,
+        actionMode: null, actionBlend: 0, carryBox: null
+      };
+      return group;
+    }
+
     function createCharacter(shirtColor = 0xf5f0e6, hairColor = 0x3b2618, pantsColor = 0x6b4c35, skinColor = 0xfde2cf, variant = 'owner') {
+      if (variant === 'owner') return createShopOwnerCharacter();
       const group = new THREE.Group();
       const bodyPivot = new THREE.Group();
       group.add(bodyPivot);
@@ -2523,6 +3094,7 @@
       floorMesh.rotation.x = -Math.PI / 2;
       floorMesh.receiveShadow = true;
       scene.add(floorMesh);
+      applyFloorStyle(1);
 
       buildGrid = new THREE.GridHelper(Math.max(SHOP_W, SHOP_D), Math.max(SHOP_W, SHOP_D), 0x10b981, 0x475569);
       buildGrid.position.y = 0.03;
@@ -2826,6 +3398,7 @@
       floor2SlabMesh.receiveShadow = true;
       floor2SlabMesh.castShadow = true;
       floor2Group.add(floor2SlabMesh);
+      applyFloorStyle(2);
 
       const wallMat = new THREE.MeshStandardMaterial({ color: 0xf4ede0, roughness: 0.88 });
       const b2 = new THREE.Mesh(new THREE.BoxGeometry(SHOP_W + 0.3, 2.6, 0.3), wallMat);
@@ -4153,6 +4726,8 @@
           ud.body.position.y = Math.abs(Math.sin(ud.walkPhase)) * 0.095 * speedRatio;
           ud.body.rotation.x = 0.06 * speedRatio;
         }
+        if (ud.headPivot) ud.headPivot.rotation.z *= 0.86;
+        if (ud.torsoPivot) ud.torsoPivot.scale.y = 1;
       } else {
         ud.idlePhase = (ud.idlePhase || 0) + dt * 2.2;
         ud.leftLeg.rotation.x *= 0.82;
@@ -4163,6 +4738,63 @@
           ud.body.position.y = Math.sin(ud.idlePhase) * 0.022;
           ud.body.rotation.x *= 0.82;
         }
+        if (ud.torsoPivot) {
+          ud.torsoPivot.scale.y = 1 + Math.sin(ud.idlePhase * 1.4) * 0.012;
+        }
+        if (ud.headPivot) {
+          ud.headPivot.rotation.z = Math.sin(ud.idlePhase * 0.55) * 0.018;
+        }
+      }
+    }
+
+
+    function updateOwnerActionPose(dt) {
+      if (!player || !player.userData || !player.userData.leftArm) return;
+      const ud = player.userData;
+      const carrying = Boolean(state.heldItem);
+      const mode = ud.actionMode || null;
+      const blendTarget = (carrying || mode === 'pickup' || mode === 'restock') ? 1 : 0;
+      ud.actionBlend += (blendTarget - ud.actionBlend) * Math.min(1, dt * 7);
+      const b = ud.actionBlend;
+      const t = performance.now() * 0.001;
+
+      // Normal arm swing is retained while walking; these poses blend smoothly over it.
+      let leftTarget = 0, rightTarget = 0;
+      if (carrying) {
+        // Both forearms cradle the stock box in front of the apron.
+        leftTarget = -0.88;
+        rightTarget = -0.88;
+      } else if (mode === 'pickup') {
+        // Reach down toward a supply box, then lift it to chest height.
+        const reach = 0.55 + 0.22 * Math.sin(Math.min(1, state.interactProgress || 0) * Math.PI);
+        leftTarget = -0.42 - reach * 0.42;
+        rightTarget = -0.42 - reach * 0.42;
+      } else if (mode === 'restock') {
+        // Alternate hands as the owner places garments onto the rack.
+        const reach = Math.max(0, Math.sin(t * 5.2)) * 0.72;
+        leftTarget = -0.22 - reach * 0.52;
+        rightTarget = -0.22 - Math.max(0, Math.sin(t * 5.2 + Math.PI)) * 0.52;
+      }
+
+      const walkSwing = Math.sin(ud.walkPhase || 0) * 0.20 * Math.min(1, (ud.speed || 0) / 2.6);
+      ud.leftArm.rotation.x += ((-walkSwing + leftTarget * b) - ud.leftArm.rotation.x) * Math.min(1, dt * 9);
+      ud.rightArm.rotation.x += ((walkSwing + rightTarget * b) - ud.rightArm.rotation.x) * Math.min(1, dt * 9);
+      ud.leftArm.rotation.z += ((0.08 * b) - ud.leftArm.rotation.z) * Math.min(1, dt * 7);
+      ud.rightArm.rotation.z += ((-0.08 * b) - ud.rightArm.rotation.z) * Math.min(1, dt * 7);
+
+      if (ud.carryBox) {
+        const box = ud.carryBox;
+        const bob = carrying ? Math.sin(t * 8) * 0.025 : 0;
+        const targetY = carrying ? 1.02 + bob : 0.95;
+        const targetZ = carrying ? 0.57 : 0.52;
+        box.position.y += (targetY - box.position.y) * Math.min(1, dt * 8);
+        box.position.z += (targetZ - box.position.z) * Math.min(1, dt * 8);
+        box.rotation.x += ((carrying ? Math.sin(t * 4) * 0.025 : 0) - box.rotation.x) * Math.min(1, dt * 7);
+        box.rotation.z += ((carrying ? Math.sin(t * 6) * 0.018 : 0) - box.rotation.z) * Math.min(1, dt * 7);
+      }
+
+      if (ud.body && mode === 'restock') {
+        ud.body.rotation.x += (-0.045 - ud.body.rotation.x) * Math.min(1, dt * 5);
       }
     }
 
@@ -4268,6 +4900,7 @@
       if (state.heldItem) playerHeldBox.material.color.setHex(CATEGORIES[state.heldItem].boxColor);
 
       if (state.currentFloor === 1) handlePlayerInteractions(dt);
+      updateOwnerActionPose(dt);
       updateMobileContextButtons();
     }
 
@@ -4300,6 +4933,7 @@
       const circleEl = document.getElementById('progress-circle');
       const labelEl = document.getElementById('progress-label');
 
+      if (player && player.userData) player.userData.actionMode = foundType;
       if (foundType) {
         if (state.interactTarget !== foundObj) {
           state.interactTarget = foundObj;
@@ -4478,6 +5112,7 @@
 
     function renderUpgradeModal() {
       updateHUD();
+      renderFlooringPanel();
       const container = document.getElementById('upgrade-list');
       container.innerHTML = '';
       getUpgrades().forEach(u => {
@@ -4822,6 +5457,7 @@
       playerHeldBox.castShadow = true;
       playerHeldBox.visible = false;
       player.add(playerHeldBox);
+      if (player.userData) player.userData.carryBox = playerHeldBox;
 
       window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
@@ -5311,6 +5947,7 @@
       document.getElementById('btn-admin-open').addEventListener('click', () => {
         if (!state.isAdmin) return;
         updateHUD();
+        updateAdminFloorTestButton();
         document.getElementById('admin-modal').classList.remove('hidden');
       });
       document.getElementById('btn-close-admin').addEventListener('click', () => document.getElementById('admin-modal').classList.add('hidden'));
@@ -5336,6 +5973,19 @@
           if (window.scheduleCloudSave) window.scheduleCloudSave();
         });
       });
+      document.getElementById('btn-admin-floor-test').addEventListener('click', () => {
+        if (!state.isAdmin) return;
+        if (!state.adminFloorTestMode) {
+          loadAdminFloorTest();
+          state.adminFloorTestMode = true;
+        } else {
+          state.adminFloorTestMode = false;
+        }
+        applyFloorStyle(1);
+        applyFloorStyle(2);
+        updateAdminFloorTestButton();
+        renderUpgradeModal();
+      });
       document.getElementById('btn-admin-infinite').addEventListener('click', () => {
         if (!state.isAdmin) return;
         state.infiniteMoney = !state.infiniteMoney;
@@ -5351,7 +6001,7 @@
 
       window.gameAPI = {
         state, CATEGORIES, racks, stockBoxes, decorations, rebuildShelfVisuals,
-        unlockCategory, hireCashier, hireCashier2F, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2, applyFloorVisibility, updateMobileControlsVisibility, toggleFloor2Built, addXP, ensureChallengesValid, trackChallengeProgress,
+        unlockCategory, hireCashier, hireCashier2F, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2, applyFloorVisibility, applyFloorStyle, loadAdminFloorTest, updateAdminFloorTestButton, updateMobileControlsVisibility, toggleFloor2Built, addXP, ensureChallengesValid, trackChallengeProgress,
         clearDecorations: () => {
           decorations.forEach(d => { if (d.group) scene.remove(d.group); });
           decorations.length = 0;
@@ -5526,6 +6176,8 @@
           d.floor2Built = Boolean(d.floor2Unlocked);
         }
         if (typeof d.floorViewMode !== 'string') d.floorViewMode = '1f';
+        if (!['wood', 'mosaic', 'carpet'].includes(d.floor1Style)) d.floor1Style = 'wood';
+        if (!['wood', 'mosaic', 'carpet'].includes(d.floor2Style)) d.floor2Style = 'wood';
         if (typeof d.xpBonus !== 'number') d.xpBonus = 0;
         if (typeof d.playerTitle !== 'string' || !d.playerTitle.trim()) d.playerTitle = 'Starter Owner';
         if (typeof d.boutiqueTheme !== 'string' || !d.boutiqueTheme.trim()) d.boutiqueTheme = 'Classic Sage';
@@ -5702,6 +6354,9 @@
       if (typeof d.floorViewMode === 'string') {
         api.state.floorViewMode = d.floorViewMode;
       }
+      if (['wood', 'mosaic', 'carpet'].includes(d.floor1Style)) api.state.floor1Style = d.floor1Style;
+      if (['wood', 'mosaic', 'carpet'].includes(d.floor2Style)) api.state.floor2Style = d.floor2Style;
+      if (api.applyFloorStyle) { api.applyFloorStyle(1); api.applyFloorStyle(2); }
       if (typeof d.rating === 'number') api.state.rating = d.rating;
       if (typeof d.playerName === 'string' && d.playerName.trim()) api.state.playerName = d.playerName.trim();
       if (typeof d.shopName === 'string' && d.shopName.trim()) {
@@ -5905,6 +6560,8 @@
         floor2Unlocked: Boolean(api.state.floor2Unlocked),
         floor2Built: Boolean(api.state.floor2Built),
         floorViewMode: api.state.floorViewMode || '1f',
+        floor1Style: api.state.floor1Style || 'wood',
+        floor2Style: api.state.floor2Style || 'wood',
         rating: api.state.rating,
         playerName: api.state.playerName || 'Owner',
         shopName: api.state.shopName || 'AHZ INDIE GAME',
@@ -6047,6 +6704,8 @@
         const api = window.gameAPI;
         if (api) {
           api.state.isAdmin = ADMIN_EMAILS.includes((user.email || '').toLowerCase());
+          window.ahzAdminSandboxKey = `ahz_admin_floor_test_${user.uid}`;
+          if (api.state.isAdmin && api.loadAdminFloorTest) api.loadAdminFloorTest();
           // IMPORTANT: Always await cloud load BEFORE starting gameplay or enabling saves
           const loadedOk = await loadCloudSave(user);
           if (loadedOk) {
