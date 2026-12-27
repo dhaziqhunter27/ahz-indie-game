@@ -436,7 +436,7 @@
         Move with <b>WASD / Arrows</b> (Desktop) or <b>Virtual Joystick</b> (Mobile) • Drag/Swipe to rotate camera
       </div>
       <div class="mt-2 text-[10px] font-bold text-stone-400">
-        AHZ INDIE GAME • Version <span id="start-game-version">1.0.0</span>
+        AHZ INDIE GAME • Version <span id="start-game-version">1.0.6</span>
       </div>
     </div>
   </div>
@@ -534,7 +534,7 @@
         <!-- Game Version & Cloud Diagnostics -->
         <div class="bg-stone-100/90 rounded-2xl p-3 border border-stone-200 text-center">
           <div class="text-[11px] font-extrabold text-stone-700">AHZ INDIE GAME</div>
-          <div class="text-[11px] font-bold text-emerald-700">Version <span id="prof-game-version">1.0.0</span></div>
+          <div class="text-[11px] font-bold text-emerald-700">Version <span id="prof-game-version">1.0.6</span></div>
           <div class="text-[10px] text-stone-500 mt-0.5">
             Schema v<span id="prof-schema-version">2</span> • Cloud Rev #<span id="prof-save-version">0</span>
           </div>
@@ -720,7 +720,7 @@
     // =========================================================================
     // RELEASE & SAVE SCHEMA VERSION MANAGEMENT (Update these on new releases)
     // =========================================================================
-    const GAME_VERSION = '1.0.1';        // Semantic version: Major.Minor.Patch
+    const GAME_VERSION = '1.0.7';        // Semantic version: Major.Minor.Patch
     const SAVE_SCHEMA_VERSION = 2;       // Increment ONLY when save structure changes
     window.AHZ_GAME_VERSION = GAME_VERSION;
     window.AHZ_SAVE_SCHEMA_VERSION = SAVE_SCHEMA_VERSION;
@@ -1251,8 +1251,8 @@
       maxLocations: 10,
       cameraAngle: Math.PI * 0.25,
       targetCameraAngle: Math.PI * 0.25,
-      cameraPitch: 0.72,
-      targetCameraPitch: 0.72,
+      cameraPitch: 0.90,
+      targetCameraPitch: 0.90,
       cameraSensitivity: 1.0,
       zoom: 22.5,
       targetZoom: 22.5,
@@ -1297,7 +1297,11 @@
     let pedestrians = [];
     let checkoutZone = new THREE.Vector3(-4.8, 0, 2.5);
     let checkoutFrontQueue = new THREE.Vector3(-4.8, 0, 4.7);
-    let fittingBoothPos = new THREE.Vector3(-6.8, 0, -1.2);
+    let fittingRooms = [];
+    const FITTING_ROOM_LAYOUT = [
+      { x: -6.45, z: -6.55, curtainColor: 0xf4b8d0, name: 'FITTING ROOM 1' },
+      { x: -3.85, z: -6.55, curtainColor: 0xb9e5d9, name: 'FITTING ROOM 2' }
+    ];
     let clock = new THREE.Clock();
 
     let SHOP_W = 18;
@@ -1810,6 +1814,31 @@
       const woodMat = new THREE.MeshStandardMaterial({ color: 0xb07d4f, roughness: 0.65 });
       const darkMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.3 });
 
+      // Reusable soft-edged pastel furniture geometry (keeps existing decoration IDs/save data).
+      const makeSoftBox = (w, h, d, radius, material, bevel = 0.035) => {
+        const shape = new THREE.Shape();
+        const r = Math.min(radius, w * 0.45, h * 0.45);
+        shape.moveTo(-w / 2 + r, -h / 2);
+        shape.lineTo(w / 2 - r, -h / 2);
+        shape.quadraticCurveTo(w / 2, -h / 2, w / 2, -h / 2 + r);
+        shape.lineTo(w / 2, h / 2 - r);
+        shape.quadraticCurveTo(w / 2, h / 2, w / 2 - r, h / 2);
+        shape.lineTo(-w / 2 + r, h / 2);
+        shape.quadraticCurveTo(-w / 2, h / 2, -w / 2, h / 2 - r);
+        shape.lineTo(-w / 2, -h / 2 + r);
+        shape.quadraticCurveTo(-w / 2, -h / 2, -w / 2 + r, -h / 2);
+        const geo = new THREE.ExtrudeGeometry(shape, {
+          depth: d, bevelEnabled: true, bevelThickness: bevel,
+          bevelSize: bevel, bevelSegments: 3, curveSegments: 8
+        });
+        geo.center();
+        geo.computeVertexNormals();
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        return mesh;
+      };
+
       if (type === 'table') {
         const top = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, 1.0), woodMat);
         top.position.y = 0.75; top.castShadow = true; top.receiveShadow = true;
@@ -1821,16 +1850,40 @@
           g.add(leg);
         });
       } else if (type === 'chair') {
-        const seat = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.1, 0.65), woodMat);
-        seat.position.y = 0.45; seat.castShadow = true;
-        const back = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.5, 0.1), woodMat);
-        back.position.set(0, 0.72, -0.28); back.castShadow = true;
-        g.add(seat, back);
-        [[-0.25, -0.25], [0.25, -0.25], [-0.25, 0.25], [0.25, 0.25]].forEach(([lx, lz]) => {
-          const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.45, 0.08), darkMat);
-          leg.position.set(lx, 0.225, lz);
-          g.add(leg);
+        const frameMat = new THREE.MeshStandardMaterial({ color: 0xf0cfae, roughness: 0.62 });
+        const cushionMat = new THREE.MeshStandardMaterial({ color: 0xf6c5d8, roughness: 0.82 });
+        const pipingMat = new THREE.MeshStandardMaterial({ color: 0xfff4e8, roughness: 0.78 });
+        const mintMat = new THREE.MeshStandardMaterial({ color: 0x9bdcc9, roughness: 0.76 });
+
+        // Upholstered seat with rounded front and a separate soft cushion.
+        const seatBase = makeSoftBox(0.78, 0.18, 0.72, 0.12, frameMat, 0.025);
+        seatBase.position.set(0, 0.48, 0.02);
+        const seatPad = makeSoftBox(0.72, 0.15, 0.66, 0.12, cushionMat, 0.035);
+        seatPad.position.set(0, 0.62, 0.02);
+
+        // Tall padded backrest with a mint accent insert.
+        const backShell = makeSoftBox(0.78, 0.72, 0.17, 0.14, frameMat, 0.025);
+        backShell.position.set(0, 0.94, -0.29);
+        const backPad = makeSoftBox(0.65, 0.56, 0.10, 0.12, pipingMat, 0.025);
+        backPad.position.set(0, 0.96, -0.18);
+        const backAccent = makeSoftBox(0.46, 0.12, 0.035, 0.055, mintMat, 0.012);
+        backAccent.position.set(0, 1.08, -0.12);
+
+        // Four tapered warm-wood legs and discreet side rails.
+        const legs = [];
+        [[-0.29, -0.24], [0.29, -0.24], [-0.29, 0.28], [0.29, 0.28]].forEach(([lx, lz]) => {
+          const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.032, 0.43, 12), frameMat);
+          leg.position.set(lx, 0.215, lz); leg.castShadow = true;
+          legs.push(leg);
         });
+        const sideRails = [-1, 1].map(side => {
+          const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.55, 10), mintMat);
+          rail.rotation.z = Math.PI / 2;
+          rail.position.set(side * 0.37, 0.77, -0.02);
+          return rail;
+        });
+        g.add(seatBase, seatPad, backShell, backPad, backAccent, ...legs, ...sideRails);
+        g.userData.colorTarget = seatPad;
         g.userData.occupied = false;
       } else if (type === 'shelf') {
         const frameMat = new THREE.MeshStandardMaterial({ color: 0xf4a8c3, roughness: 0.48 });
@@ -1896,28 +1949,117 @@
         bagHandle.position.set(-0.62, 1.19, 0.04);
         g.add(bag, bagHandle);
 
+        // Cute arch crest, subtle compartment trim and tiny decorative shelf accents.
+        const crestMat = new THREE.MeshStandardMaterial({ color: 0xf7b5cf, roughness: 0.68 });
+        const crest = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 12), crestMat);
+        crest.scale.set(1.35, 0.82, 0.48);
+        crest.position.set(0, 2.12, 0.02);
+        const crestCore = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffe18a, roughness: 0.7 }));
+        crestCore.position.set(0, 2.12, 0.11);
+        g.add(crest, crestCore);
+
+        // Small pastel drawer fronts add depth to the lower display.
+        [-0.64, 0, 0.64].forEach((dx, i) => {
+          const drawer = makeSoftBox(0.48, 0.22, 0.055, 0.045,
+            i === 1 ? accentMintMat : new THREE.MeshStandardMaterial({ color: 0xffe9ef, roughness: 0.78 }), 0.012);
+          drawer.position.set(dx, 0.16, 0.31);
+          const knob = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), new THREE.MeshStandardMaterial({ color: 0xd6ad69, metalness: 0.25, roughness: 0.45 }));
+          knob.position.set(dx, 0.16, 0.35);
+          g.add(drawer, knob);
+        });
+
         g.userData.displayedProducts = Array.isArray(displayedProducts) ? [...displayedProducts] : [];
         g.userData.productGroup = new THREE.Group();
         g.add(g.userData.productGroup);
       } else if (type === 'counter') {
-        const base = new THREE.Mesh(
-          new THREE.BoxGeometry(3.2, 1.05, 1.05),
-          new THREE.MeshStandardMaterial({ color: colorHex || '#f8fafc', roughness: 0.45 })
-        );
-        base.position.y = 0.525; base.castShadow = true; base.receiveShadow = true;
-        addEdgeLines(base, 0x3a2e28, 0.35);
-        const top = new THREE.Mesh(
-          new THREE.BoxGeometry(3.35, 0.12, 1.18),
-          new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.55 })
-        );
-        top.position.y = 1.11; top.castShadow = true;
-        const posScreen = new THREE.Mesh(
-          new THREE.BoxGeometry(0.55, 0.36, 0.08),
-          new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0x0f766e, emissiveIntensity: 0.35 })
-        );
-        posScreen.position.set(0.6, 1.38, 0); posScreen.rotation.y = -0.35;
-        g.add(base, top, posScreen);
-        g.userData.colorTarget = base;
+        // Kawaii curved checkout counter: rounded extruded footprint, layered pastel fascia and detailed POS.
+        const counterColor = new THREE.Color(colorHex || '#f8dce8');
+        const counterMat = new THREE.MeshStandardMaterial({ color: counterColor, roughness: 0.62 });
+        const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff5e9, roughness: 0.7 });
+        const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf3a8c7, roughness: 0.62 });
+        const mintMat = new THREE.MeshStandardMaterial({ color: 0x8edbc9, roughness: 0.62 });
+        const goldMat = new THREE.MeshStandardMaterial({ color: 0xd6ad69, metalness: 0.28, roughness: 0.42 });
+        const screenMat = new THREE.MeshStandardMaterial({ color: 0x263b4a, emissive: 0x164e63, emissiveIntensity: 0.18, roughness: 0.28 });
+        const makeRoundedFootprint = (w, d, r, depth, mat) => {
+          const s = new THREE.Shape();
+          s.moveTo(-w / 2 + r, -d / 2);
+          s.lineTo(w / 2 - r, -d / 2);
+          s.quadraticCurveTo(w / 2, -d / 2, w / 2, -d / 2 + r);
+          s.lineTo(w / 2, d / 2 - r);
+          s.quadraticCurveTo(w / 2, d / 2, w / 2 - r, d / 2);
+          s.lineTo(-w / 2 + r, d / 2);
+          s.quadraticCurveTo(-w / 2, d / 2, -w / 2, d / 2 - r);
+          s.lineTo(-w / 2, -d / 2 + r);
+          s.quadraticCurveTo(-w / 2, -d / 2, -w / 2 + r, -d / 2);
+          const geo = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: true, bevelThickness: 0.035, bevelSize: 0.035, bevelSegments: 3, curveSegments: 8 });
+          geo.computeVertexNormals();
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.rotation.x = -Math.PI / 2;
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          return mesh;
+        };
+
+        const body = makeRoundedFootprint(3.05, 0.94, 0.22, 0.92, counterMat);
+        body.position.set(0, 0.08, -0.47);
+        const toeKick = makeRoundedFootprint(2.88, 0.82, 0.18, 0.13, mintMat);
+        toeKick.position.set(0, 0.08, -0.41);
+        const top = makeRoundedFootprint(3.25, 1.08, 0.28, 0.14, creamMat);
+        top.position.set(0, 1.0, -0.54);
+
+        // Front fascia and pastel vertical pinstripes, all attached to the counter group.
+        const fascia = makeRoundedFootprint(2.86, 0.035, 0.018, 0.48, pinkMat);
+        fascia.position.set(0, 0.27, 0.015);
+        const stripeMat = new THREE.MeshStandardMaterial({ color: 0xffd5e5, roughness: 0.72 });
+        [-1.05, -0.63, -0.21, 0.21, 0.63, 1.05].forEach((sx, i) => {
+          const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.39, 0.025), i % 2 ? creamMat : stripeMat);
+          stripe.position.set(sx, 0.53, 0.045);
+          stripe.castShadow = true;
+          g.add(stripe);
+        });
+
+        // Soft rounded counter edge and small gold trim.
+        const frontTrim = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.045, 0.035), goldMat);
+        frontTrim.position.set(0, 0.82, 0.045);
+        const monitorStand = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 0.18, 12), goldMat);
+        monitorStand.position.set(0.62, 1.22, -0.34);
+        const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.4, 0.09), screenMat);
+        monitor.position.set(0.62, 1.49, -0.34);
+        monitor.rotation.y = -0.12;
+        const monitorFace = new THREE.Mesh(new THREE.PlaneGeometry(0.48, 0.29), new THREE.MeshStandardMaterial({ color: 0x9edbd4, emissive: 0x286b70, emissiveIntensity: 0.12, roughness: 0.3 }));
+        monitorFace.position.set(0.62, 1.49, -0.286);
+        monitorFace.rotation.y = -0.12;
+
+        // Small card terminal, lamp and potted flower on the worktop.
+        const terminal = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.13, 0.2), darkMat);
+        terminal.position.set(-0.62, 1.17, -0.22);
+        const terminalScreen = new THREE.Mesh(new THREE.PlaneGeometry(0.19, 0.075), mintMat);
+        terminalScreen.position.set(-0.62, 1.24, -0.115);
+        terminalScreen.rotation.x = -0.42;
+        const lampBase = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.055, 16), pinkMat);
+        lampBase.position.set(-1.05, 1.12, -0.35);
+        const lampStem = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.22, 10), goldMat);
+        lampStem.position.set(-1.05, 1.25, -0.35);
+        const lampShade = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), pinkMat);
+        lampShade.scale.set(1.0, 0.68, 1.0);
+        lampShade.position.set(-1.05, 1.39, -0.35);
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.08, 0.14, 14), mintMat);
+        pot.position.set(1.12, 1.13, -0.2);
+        const flowerStem = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.22, 8), new THREE.MeshStandardMaterial({ color: 0x5b9d70 }));
+        flowerStem.position.set(1.12, 1.29, -0.2);
+        const flowerCore = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), goldMat);
+        flowerCore.position.set(1.12, 1.4, -0.2);
+        const petalsMat = new THREE.MeshStandardMaterial({ color: 0xf6a9c8, roughness: 0.75 });
+        const petals = [];
+        for (let i = 0; i < 5; i++) {
+          const a = i * Math.PI * 2 / 5;
+          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), petalsMat);
+          petal.scale.set(1, 0.72, 1);
+          petal.position.set(1.12 + Math.cos(a) * 0.09, 1.4 + Math.sin(a) * 0.09, -0.2);
+          petals.push(petal);
+        }
+
+        g.add(body, toeKick, top, fascia, frontTrim, monitorStand, monitor, monitorFace, terminal, terminalScreen, lampBase, lampStem, lampShade, pot, flowerStem, flowerCore, ...petals);
+        g.userData.colorTarget = body;
       } else if (type === 'plant') {
         const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.26, 0.5, 14), new THREE.MeshStandardMaterial({ color: 0xd97757, roughness: 0.8 }));
         pot.position.y = 0.25; pot.castShadow = true;
@@ -2168,40 +2310,97 @@
         g.add(stand, pole, dress, torso);
         g.userData.colorTarget = dress;
       } else if (type === 'handbags') {
-        const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.75, 0.65), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
-        base.position.y = 0.375; base.castShadow = true;
-        [0xf9a8d4, 0xc4b5fd, 0x93c5fd].forEach((c, i) => {
-          const bag = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.28, 0.16), new THREE.MeshStandardMaterial({ color: c }));
-          bag.position.set(-0.45 + i * 0.45, 0.9, 0); bag.castShadow = true;
-          g.add(bag);
+        const displayMat = new THREE.MeshStandardMaterial({ color: 0xfff1e7, roughness: 0.72 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0xd7ad70, metalness: 0.22, roughness: 0.48 });
+        const plinth = makeSoftBox(1.62, 0.16, 0.72, 0.12, displayMat, 0.025);
+        plinth.position.y = 0.08;
+        const riser = makeSoftBox(1.42, 0.10, 0.58, 0.10, new THREE.MeshStandardMaterial({ color: 0xf7dce8, roughness: 0.78 }), 0.02);
+        riser.position.set(0, 0.19, 0);
+        g.add(plinth, riser);
+
+        const bagColors = [0xf3a6c4, 0xb9b0e8, 0x91cfc2];
+        [-0.48, 0, 0.48].forEach((x, i) => {
+          const bagMat = new THREE.MeshStandardMaterial({ color: bagColors[i], roughness: 0.48 });
+          const bag = makeSoftBox(0.34, 0.38, 0.20, 0.075, bagMat, 0.025);
+          bag.position.set(x, 0.48, 0);
+          const flap = makeSoftBox(0.30, 0.13, 0.045, 0.04, new THREE.MeshStandardMaterial({ color: bagColors[i] * 0.92, roughness: 0.5 }), 0.01);
+          flap.position.set(x, 0.57, 0.125);
+          const handle = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.022, 8, 18, Math.PI), trimMat);
+          handle.position.set(x, 0.72, 0.015);
+          handle.rotation.z = Math.PI;
+          const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), trimMat);
+          clasp.position.set(x, 0.49, 0.155);
+          g.add(bag, flap, handle, clasp);
         });
-        g.add(base);
-        g.userData.colorTarget = base;
+        g.userData.colorTarget = riser;
       } else if (type === 'shoes') {
-        const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.6, 0.65), new THREE.MeshStandardMaterial({ color: 0xbae6fd }));
-        base.position.y = 0.3; base.castShadow = true;
-        [0xf472b6, 0xfbbf24, 0x34d399].forEach((c, i) => {
-          const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.18), new THREE.MeshStandardMaterial({ color: c }));
-          shoe.position.set(-0.45 + i * 0.45, 0.68, 0); shoe.castShadow = true;
-          g.add(shoe);
+        const plinth = makeSoftBox(1.62, 0.14, 0.72, 0.12, new THREE.MeshStandardMaterial({ color: 0xdff2f3, roughness: 0.75 }), 0.025);
+        plinth.position.y = 0.07;
+        g.add(plinth);
+        const shoeColors = [0xf4a9c7, 0xf3d27a, 0x8dcfc0];
+        [-0.48, 0.08, 0.48].forEach((x, i) => {
+          const soleMat = new THREE.MeshStandardMaterial({ color: 0xfff8ef, roughness: 0.82 });
+          const upperMat = new THREE.MeshStandardMaterial({ color: shoeColors[i], roughness: 0.55 });
+          const sole = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 12), soleMat);
+          sole.scale.set(1.25, 0.24, 0.72);
+          sole.position.set(x, 0.22, 0.02);
+          const upper = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), upperMat);
+          upper.scale.set(1.0, 0.68, 0.72);
+          upper.position.set(x, 0.34, -0.015);
+          const toe = new THREE.Mesh(new THREE.SphereGeometry(0.12, 14, 10), upperMat);
+          toe.scale.set(1.0, 0.72, 0.8);
+          toe.position.set(x, 0.31, 0.105);
+          const strap = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.018, 8, 14, Math.PI), soleMat);
+          strap.position.set(x, 0.43, 0.01);
+          strap.rotation.x = Math.PI;
+          g.add(sole, upper, toe, strap);
         });
-        g.add(base);
-        g.userData.colorTarget = base;
+        g.userData.colorTarget = plinth;
       } else if (type === 'accessories') {
-        const base = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.7, 0.6), new THREE.MeshStandardMaterial({ color: 0xe9d5ff }));
-        base.position.y = 0.35; base.castShadow = true;
-        const gem1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0xf472b6, emissive: 0xf472b6, emissiveIntensity: 0.2 }));
-        gem1.position.set(-0.28, 0.85, 0);
-        const gem2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshStandardMaterial({ color: 0xfde047, emissive: 0xfde047, emissiveIntensity: 0.2 }));
-        gem2.position.set(0.28, 0.85, 0);
-        g.add(base, gem1, gem2);
-        g.userData.colorTarget = base;
+        const tray = makeSoftBox(1.35, 0.16, 0.72, 0.10, new THREE.MeshStandardMaterial({ color: 0xe7dff8, roughness: 0.7 }), 0.025);
+        tray.position.y = 0.08;
+        const inner = makeSoftBox(1.18, 0.045, 0.56, 0.075, new THREE.MeshStandardMaterial({ color: 0xfff8ef, roughness: 0.8 }), 0.012);
+        inner.position.set(0, 0.17, 0);
+        g.add(tray, inner);
+
+        const gold = new THREE.MeshStandardMaterial({ color: 0xd9b36f, metalness: 0.42, roughness: 0.38 });
+        const gemMats = [
+          new THREE.MeshStandardMaterial({ color: 0xf29ac0, roughness: 0.28, metalness: 0.12 }),
+          new THREE.MeshStandardMaterial({ color: 0x9bcfd2, roughness: 0.28, metalness: 0.12 }),
+          new THREE.MeshStandardMaterial({ color: 0xb9a5e8, roughness: 0.28, metalness: 0.12 })
+        ];
+        [-0.38, 0, 0.38].forEach((x, i) => {
+          const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.07, 14), gold);
+          stand.position.set(x, 0.23, 0);
+          const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.13, 1), gemMats[i]);
+          gem.position.set(x, 0.39, 0);
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.018, 8, 20), gold);
+          ring.position.set(x, 0.28, 0.12);
+          g.add(stand, gem, ring);
+        });
+        g.userData.colorTarget = tray;
       } else if (type === 'basket') {
-        const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.32, 0.48, 12), new THREE.MeshStandardMaterial({ color: 0xfed7aa }));
+        const basketMat = new THREE.MeshStandardMaterial({ color: 0xd7a879, roughness: 0.9 });
+        const rimMat = new THREE.MeshStandardMaterial({ color: 0xb98455, roughness: 0.86 });
+        const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.40, 0.31, 0.48, 20, 1, true), basketMat);
         basket.position.y = 0.24; basket.castShadow = true;
-        const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.18, 0.38), new THREE.MeshStandardMaterial({ color: 0xf9a8d4 }));
-        cloth.position.y = 0.5;
-        g.add(basket, cloth);
+        const bottom = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.31, 0.07, 20), basketMat);
+        bottom.position.y = 0.035;
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.045, 8, 24), rimMat);
+        rim.position.y = 0.48;
+        const weaveMat = new THREE.MeshStandardMaterial({ color: 0xf0c99e, roughness: 0.9 });
+        const ribs = [];
+        for (let i = 0; i < 14; i++) {
+          const a = i * Math.PI * 2 / 14;
+          const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.016, 0.42, 6), weaveMat);
+          rib.position.set(Math.cos(a) * 0.355, 0.25, Math.sin(a) * 0.355);
+          ribs.push(rib);
+        }
+        const cloth = makeSoftBox(0.48, 0.13, 0.40, 0.07, new THREE.MeshStandardMaterial({ color: 0xf5b8d0, roughness: 0.86 }), 0.018);
+        cloth.position.set(0, 0.51, 0);
+        const folded = makeSoftBox(0.30, 0.12, 0.25, 0.05, new THREE.MeshStandardMaterial({ color: 0x9fd6cf, roughness: 0.84 }), 0.015);
+        folded.position.set(0.04, 0.62, 0.01);
+        g.add(basket, bottom, rim, ...ribs, cloth, folded);
         g.userData.colorTarget = basket;
       } else if (type === 'cutesign') {
         const board = new THREE.Mesh(new THREE.BoxGeometry(0.75, 1.0, 0.08), new THREE.MeshStandardMaterial({ color: 0xfbcfe8 }));
@@ -2339,13 +2538,28 @@
       stockFloorMesh.receiveShadow = true;
       scene.add(stockFloorMesh);
 
+      // Layered oval boutique rug with a soft stitched border and pastel medallion.
       const rug = new THREE.Mesh(
-        new THREE.BoxGeometry(6.8, 0.03, 5.4),
-        new THREE.MeshStandardMaterial({ color: 0xfce7f3, roughness: 0.95 })
+        new THREE.CylinderGeometry(2.9, 2.9, 0.045, 48),
+        new THREE.MeshStandardMaterial({ color: 0xd9ecf5, roughness: 0.96 })
       );
-      rug.position.set(1.8, 0.015, 0.9);
+      rug.scale.z = 0.72;
+      rug.position.set(1.8, 0.022, 0.9);
       rug.receiveShadow = true;
-      scene.add(rug);
+      const rugBorder = new THREE.Mesh(
+        new THREE.TorusGeometry(2.72, 0.055, 8, 64),
+        new THREE.MeshStandardMaterial({ color: 0xf9b8d2, roughness: 0.9 })
+      );
+      rugBorder.rotation.x = Math.PI / 2;
+      rugBorder.scale.z = 0.72;
+      rugBorder.position.set(1.8, 0.05, 0.9);
+      const rugMedallion = new THREE.Mesh(
+        new THREE.CircleGeometry(0.78, 32),
+        new THREE.MeshStandardMaterial({ color: 0xf8d7e6, roughness: 0.98 })
+      );
+      rugMedallion.rotation.x = -Math.PI / 2;
+      rugMedallion.position.set(1.8, 0.049, 0.9);
+      scene.add(rug, rugBorder, rugMedallion);
 
       outerWallGroup = new THREE.Group();
       scene.add(outerWallGroup);
@@ -2514,6 +2728,90 @@
       rightWall.receiveShadow = true;
       addEdgeLines(rightWall, 0x065f46, 0.18);
 
+      // Kawaii boutique wall treatment: framed pastel panels, artwork and a display ledge.
+      const panelMat = new THREE.MeshStandardMaterial({ color: 0xfff8f2, roughness: 0.72 });
+      const panelAccent = new THREE.MeshStandardMaterial({ color: 0xf9b8d2, roughness: 0.62 });
+      const artMint = new THREE.MeshStandardMaterial({ color: 0x9bdcc9, roughness: 0.68 });
+      const artBlue = new THREE.MeshStandardMaterial({ color: 0xa8d8ed, roughness: 0.68 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xe8c27a, metalness: 0.22, roughness: 0.48 });
+      const backFaceZ = -HALF_D + 0.035;
+
+      // Repeating lower wall moulding gives the room a crafted, illustrated-boutique feel.
+      const panelCount = Math.max(4, Math.floor(SHOP_W / 2.7));
+      for (let i = 0; i < panelCount; i++) {
+        const px = -HALF_W + 1.35 + i * ((SHOP_W - 2.7) / Math.max(1, panelCount - 1));
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.82, 0.055), panelMat);
+        panel.position.set(px, 0.78, backFaceZ);
+        const inset = new THREE.Mesh(new THREE.BoxGeometry(1.54, 0.64, 0.035), panelAccent);
+        inset.position.set(px, 0.78, backFaceZ + 0.035);
+        const inner = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.52, 0.025), panelMat);
+        inner.position.set(px, 0.78, backFaceZ + 0.058);
+        outerWallGroup.add(panel, inset, inner);
+      }
+
+      // Two framed pastel art pieces with raised decorative flower motifs.
+      const addWallArt = (x, y, accentMat, flowerMat) => {
+        const frame = new THREE.Mesh(new THREE.BoxGeometry(1.28, 1.42, 0.12), goldMat);
+        frame.position.set(x, y, backFaceZ + 0.055);
+        frame.castShadow = true;
+        const canvas = new THREE.Mesh(new THREE.BoxGeometry(1.08, 1.22, 0.035), panelMat);
+        canvas.position.set(x, y, backFaceZ + 0.13);
+        const artPanel = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.92, 0.025), accentMat);
+        artPanel.position.set(x, y, backFaceZ + 0.16);
+        outerWallGroup.add(frame, canvas, artPanel);
+        const center = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), goldMat);
+        center.position.set(x, y, backFaceZ + 0.22);
+        outerWallGroup.add(center);
+        for (let p = 0; p < 6; p++) {
+          const a = p * Math.PI / 3;
+          const petal = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), flowerMat);
+          petal.position.set(x + Math.cos(a) * 0.2, y + Math.sin(a) * 0.2, backFaceZ + 0.22);
+          outerWallGroup.add(petal);
+        }
+        [0, 1, 2].forEach(j => {
+          const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), artMint);
+          leaf.scale.set(1.8, 0.7, 0.55);
+          leaf.position.set(x - 0.22 + j * 0.22, y - 0.31 - (j % 2) * 0.07, backFaceZ + 0.22);
+          outerWallGroup.add(leaf);
+        });
+      };
+      addWallArt(-5.25, 2.65, artBlue, panelAccent);
+      addWallArt(5.25, 2.65, artMint, artBlue);
+
+      // Floating display shelf with folded pastel stock and tiny planters.
+      const wallShelf = new THREE.Mesh(new THREE.BoxGeometry(3.25, 0.13, 0.56), new THREE.MeshStandardMaterial({ color: 0xd9ad82, roughness: 0.7 }));
+      wallShelf.position.set(0, 2.18, backFaceZ + 0.28);
+      wallShelf.castShadow = true;
+      const shelfLip = new THREE.Mesh(new THREE.BoxGeometry(3.28, 0.08, 0.07), panelAccent);
+      shelfLip.position.set(0, 2.23, backFaceZ + 0.55);
+      outerWallGroup.add(wallShelf, shelfLip);
+      const foldedColors = [0x9bdcf0, 0xf5a9ca, 0xc7b6ee, 0xf5d58c, 0x9bdcc9];
+      foldedColors.forEach((c, i) => {
+        const folded = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.34), new THREE.MeshStandardMaterial({ color: c, roughness: 0.78 }));
+        folded.position.set(-1.15 + i * 0.56, 2.33, backFaceZ + 0.28);
+        folded.castShadow = true;
+        outerWallGroup.add(folded);
+      });
+      [-1.42, 1.42].forEach((px, i) => {
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.19, 14), i ? panelAccent : artBlue);
+        pot.position.set(px, 2.36, backFaceZ + 0.3);
+        const foliage = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), new THREE.MeshStandardMaterial({ color: 0x78bd91, roughness: 0.8 }));
+        foliage.scale.set(1, 0.8, 0.85);
+        foliage.position.set(px, 2.53, backFaceZ + 0.3);
+        outerWallGroup.add(pot, foliage);
+      });
+
+      // Small decorative wall sconces add warm pools of light without expensive real-time shadows.
+      [-2.35, 2.35].forEach((x) => {
+        const mount = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, 0.12), goldMat);
+        mount.position.set(x, 3.05, backFaceZ + 0.08);
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), new THREE.MeshStandardMaterial({
+          color: 0xfff3cf, emissive: 0xffdca0, emissiveIntensity: 0.22, roughness: 0.38
+        }));
+        globe.position.set(x, 3.22, backFaceZ + 0.12);
+        outerWallGroup.add(mount, globe);
+      });
+
       outerWallGroup.add(backWall, backBase, backCrown, backStripe, leftWall, leftBase, leftCrown, rightWall);
     }
 
@@ -2550,37 +2848,65 @@
     function createShelfProduct3D(prodId) {
       const spec = SHELF_PRODUCTS[prodId];
       const g = new THREE.Group();
-      const mat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.62 });
-      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.7 });
+      const mat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.68 });
+      const trimMat = new THREE.MeshStandardMaterial({ color: 0xfff4e8, roughness: 0.82 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0xd5ad75, roughness: 0.62, metalness: 0.12 });
+
+      const softProductBox = (w, h, d, r, material) => {
+        const shape = new THREE.Shape();
+        shape.moveTo(-w/2+r, -h/2);
+        shape.lineTo(w/2-r, -h/2);
+        shape.quadraticCurveTo(w/2, -h/2, w/2, -h/2+r);
+        shape.lineTo(w/2, h/2-r);
+        shape.quadraticCurveTo(w/2, h/2, w/2-r, h/2);
+        shape.lineTo(-w/2+r, h/2);
+        shape.quadraticCurveTo(-w/2, h/2, -w/2, h/2-r);
+        shape.lineTo(-w/2, -h/2+r);
+        shape.quadraticCurveTo(-w/2, -h/2, -w/2+r, -h/2);
+        const geo = new THREE.ExtrudeGeometry(shape, { depth:d, bevelEnabled:true, bevelThickness:0.018, bevelSize:0.018, bevelSegments:3, curveSegments:7 });
+        geo.center();
+        const mesh = new THREE.Mesh(geo, material);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        return mesh;
+      };
 
       if (prodId === 'cap') {
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), mat);
-        dome.position.y = 0.01; dome.castShadow = true;
-        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 0.03, 12, 1, false, -Math.PI * 0.35, Math.PI * 0.7), mat);
-        brim.position.set(0, 0.015, 0.13); brim.scale.set(1.05, 1, 0.9);
-        const btn = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), darkMat);
-        btn.position.y = 0.175;
-        g.add(dome, brim, btn);
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.17, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.58), mat);
+        dome.position.y = 0.02; dome.castShadow = true;
+        const brim = new THREE.Mesh(new THREE.SphereGeometry(0.13, 16, 10), mat);
+        brim.scale.set(1.25, 0.12, 0.78);
+        brim.position.set(0, -0.005, 0.13);
+        const seam = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.009, 6, 18, Math.PI), trimMat);
+        seam.position.set(0, 0.02, 0.03);
+        const button = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), accentMat);
+        button.position.y = 0.18;
+        g.add(dome, brim, seam, button);
       } else if (prodId === 'hoodie') {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.32), mat);
-        body.position.y = 0.07; body.castShadow = true;
-        const hood = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.08, 10), mat);
-        hood.position.set(0, 0.16, -0.06); hood.scale.set(1.2, 0.8, 1.0);
-        const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.04, 0.12), mat);
-        pocket.position.set(0, 0.145, 0.08);
-        g.add(body, hood, pocket);
+        const foldedBody = softProductBox(0.39, 0.15, 0.32, 0.06, mat);
+        foldedBody.position.y = 0.075;
+        const hood = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.045, 8, 16, Math.PI), mat);
+        hood.position.set(0, 0.17, -0.08);
+        hood.rotation.x = Math.PI;
+        const pocket = softProductBox(0.20, 0.055, 0.035, 0.025, trimMat);
+        pocket.position.set(0, 0.15, 0.17);
+        const drawL = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 6), accentMat);
+        const drawR = drawL.clone();
+        drawL.position.set(-0.045, 0.19, 0.17);
+        drawR.position.set(0.045, 0.19, 0.17);
+        g.add(foldedBody, hood, pocket, drawL, drawR);
       } else {
-        const body = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.10, 0.30), mat);
-        body.position.y = 0.05; body.castShadow = true;
-        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.018, 8, 12), darkMat);
-        collar.rotation.x = Math.PI / 2;
-        collar.position.set(0, 0.105, -0.05);
-        g.add(body, collar);
+        const foldedBody = softProductBox(0.37, 0.12, 0.30, 0.055, mat);
+        foldedBody.position.y = 0.06;
+        const collar = new THREE.Mesh(new THREE.TorusGeometry(0.064, 0.018, 8, 16), trimMat);
+        collar.position.set(0, 0.125, -0.055);
+        const foldLine = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.018, 0.018), trimMat);
+        foldLine.position.set(0, 0.115, 0.11);
+        g.add(foldedBody, collar, foldLine);
       }
       return g;
     }
 
-    function rebuildShelfVisuals(decorItem) {
+        function rebuildShelfVisuals(decorItem) {
       if (!decorItem || decorItem.type !== 'shelf' || !decorItem.group) return;
       const pg = decorItem.group.userData.productGroup;
       if (!pg) return;
@@ -2732,10 +3058,173 @@
       rebuildFloor2();
     }
 
+    function buildFittingRooms() {
+      // Static shop fixtures: deliberately not part of player-owned decoration/save data.
+      // Booths sit against the rear-left wall; entrances face the shop (+Z).
+      fittingRooms.forEach(room => { if (room.group) scene.remove(room.group); });
+      fittingRooms = [];
+      const cream = new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.82 });
+      const trim = new THREE.MeshStandardMaterial({ color: 0xc9ad91, roughness: 0.7 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xd8b66f, metalness: 0.3, roughness: 0.42 });
+      const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xbfe5ed, metalness: 0.18, roughness: 0.18 });
+      const rugMats = [
+        new THREE.MeshStandardMaterial({ color: 0xf8dce8, roughness: 0.96 }),
+        new THREE.MeshStandardMaterial({ color: 0xdaf1e9, roughness: 0.96 })
+      ];
+      FITTING_ROOM_LAYOUT.forEach((spec, index) => {
+        const group = new THREE.Group();
+        const boothW = 2.22, boothD = 1.92, wallH = 2.35, wallT = 0.12;
+        const add = (geo, mat, x, y, z, parent = group) => {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
+          parent.add(m); return m;
+        };
+        // Raised cream floor and rear/side walls; the front remains open for the curtain.
+        add(new THREE.BoxGeometry(boothW, 0.12, boothD), cream, 0, 0.08, 0);
+        add(new THREE.BoxGeometry(boothW + 0.12, 0.08, boothD + 0.12), trim, 0, 0.025, 0);
+        add(new THREE.BoxGeometry(boothW, wallH, wallT), cream, 0, wallH / 2 + 0.12, -boothD / 2 + wallT / 2);
+        add(new THREE.BoxGeometry(wallT, wallH, boothD), cream, -boothW / 2 + wallT / 2, wallH / 2 + 0.12, 0);
+        add(new THREE.BoxGeometry(wallT, wallH, boothD), cream, boothW / 2 - wallT / 2, wallH / 2 + 0.12, 0);
+        // Molding trims around the booth perimeter.
+        add(new THREE.BoxGeometry(boothW, 0.075, 0.075), trim, 0, 0.24, boothD / 2 - 0.03);
+        add(new THREE.BoxGeometry(boothW, 0.075, 0.075), trim, 0, wallH + 0.12, -boothD / 2);
+        [-1, 1].forEach(side => {
+          add(new THREE.BoxGeometry(0.075, 0.075, boothD), trim, side * (boothW / 2 - 0.02), 0.24, 0);
+          add(new THREE.BoxGeometry(0.075, 0.075, boothD), trim, side * (boothW / 2 - 0.02), wallH + 0.12, 0);
+        });
+        // Mirror on the back wall, with a rounded-looking gold frame.
+        const mirrorFrame = add(new THREE.BoxGeometry(0.66, 1.28, 0.09), gold, 0.42, 1.05, -boothD / 2 + 0.075);
+        const mirror = add(new THREE.BoxGeometry(0.53, 1.13, 0.035), mirrorMat, 0.42, 1.05, -boothD / 2 + 0.125);
+        mirrorFrame.userData.isFittingMirror = true;
+        // Small round stool and wall hook.
+        add(new THREE.CylinderGeometry(0.24, 0.27, 0.13, 18), rugMats[index], -0.48, 0.24, -0.12);
+        add(new THREE.CylinderGeometry(0.055, 0.07, 0.30, 10), trim, -0.48, 0.07, -0.12);
+        add(new THREE.TorusGeometry(0.065, 0.022, 7, 12, Math.PI), gold, -0.68, 1.72, -boothD / 2 + 0.11);
+        // Curved-look curtain rail, with two pleated panels that slide outward when open.
+        add(new THREE.CylinderGeometry(0.045, 0.045, boothW + 0.12, 12), gold, 0, wallH + 0.12, boothD / 2 - 0.10).rotation.z = Math.PI / 2;
+        const curtainMat = new THREE.MeshStandardMaterial({ color: spec.curtainColor, roughness: 0.92, side: THREE.DoubleSide });
+        const curtainGroup = new THREE.Group();
+        const panels = [];
+        [-1, 1].forEach(side => {
+          const panel = new THREE.Group();
+          const panelW = boothW * 0.51;
+          for (let pleat = 0; pleat < 7; pleat++) {
+            const pleatMesh = new THREE.Mesh(new THREE.BoxGeometry(panelW / 7, wallH * 0.78, 0.055), curtainMat);
+            pleatMesh.position.set((pleat - 3) * (panelW / 7), 0, 0);
+            pleatMesh.castShadow = true; panel.add(pleatMesh);
+          }
+          const hem = new THREE.Mesh(new THREE.BoxGeometry(panelW, 0.07, 0.065), curtainMat);
+          hem.position.y = -wallH * 0.39; panel.add(hem);
+          panel.position.set(side * panelW * 0.245, wallH * 0.52, boothD / 2 - 0.11);
+          curtainGroup.add(panel);
+          // Keep each curtain panel on the front track and strictly inside the booth footprint.
+          // The panels slide sideways along the doorway; they never swing outward.
+          const maxPanelCenterX = Math.max(0, boothW / 2 - panelW / 2 - 0.055);
+          panels.push({
+            mesh: panel,
+            side,
+            minX: -maxPanelCenterX,
+            maxX: maxPanelCenterX,
+            openX: side * maxPanelCenterX,
+            closedX: side * Math.min(maxPanelCenterX, panelW * 0.245)
+          });
+        });
+        group.add(curtainGroup);
+        // Pastel sign above entrance and soft mat outside.
+        const sign = add(new THREE.BoxGeometry(1.85, 0.34, 0.10), index === 0 ? rugMats[0] : rugMats[1], 0, wallH + 0.56, boothD / 2 - 0.02);
+        // Physical, non-billboarding sign plaque. The canvas is only a texture;
+        // the sign itself is a BoxGeometry mesh parented directly to this booth.
+        const makeFittingRoomSign = (text, background, width, height, depth = 0.07) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 128;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.fillStyle = background;
+          ctx.beginPath();
+          ctx.roundRect(8, 8, 496, 112, 26);
+          ctx.fill();
+          ctx.strokeStyle = '#c9ad91';
+          ctx.lineWidth = 5;
+          ctx.stroke();
+          ctx.fillStyle = '#59483d';
+          ctx.font = 'bold 43px Inter, Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, 256, 66, 470);
+          const texture = new THREE.CanvasTexture(canvas);
+          texture.colorSpace = THREE.SRGBColorSpace;
+          texture.needsUpdate = true;
+          const frontMaterial = new THREE.MeshStandardMaterial({
+            map: texture, roughness: 0.78, metalness: 0.02
+          });
+          const edgeMaterial = new THREE.MeshStandardMaterial({
+            color: 0xc9ad91, roughness: 0.72
+          });
+          const materials = [
+            edgeMaterial, edgeMaterial, edgeMaterial, edgeMaterial,
+            frontMaterial, edgeMaterial
+          ];
+          const signMesh = new THREE.Mesh(
+            new THREE.BoxGeometry(width, height, depth),
+            materials
+          );
+          signMesh.castShadow = true;
+          signMesh.receiveShadow = true;
+          signMesh.rotation.set(0, 0, 0);
+          signMesh.userData.isFittingRoomSign = true;
+          group.add(signMesh);
+          return signMesh;
+        };
+        const signLabel = makeFittingRoomSign(
+          index === 0 ? 'FITTING ROOM 1' : 'FITTING ROOM 2',
+          index === 0 ? '#f8dce8' : '#daf1e9',
+          1.85, 0.34, 0.075
+        );
+        signLabel.name = `fitting-room-${index + 1}-static-sign`;
+        signLabel.position.set(0, wallH + 0.58, boothD / 2 + 0.045);
+
+        add(new THREE.BoxGeometry(1.85, 0.045, 0.72), rugMats[index], 0, 0.035, boothD / 2 + 0.40);
+        // OPEN / IN USE badges are also fixed physical plaques, not camera-facing sprites.
+        const statusOpen = makeFittingRoomSign('OPEN', '#d8f1e8', 0.90, 0.25, 0.055);
+        statusOpen.name = `fitting-room-${index + 1}-open-sign`;
+        statusOpen.position.set(0, wallH + 0.20, boothD / 2 + 0.045);
+        const statusBusy = makeFittingRoomSign('IN USE', '#f4c7d7', 0.90, 0.25, 0.055);
+        statusBusy.name = `fitting-room-${index + 1}-busy-sign`;
+        statusBusy.position.copy(statusOpen.position);
+        statusBusy.visible = false;
+        group.position.set(spec.x, 0, spec.z);
+        scene.add(group);
+        fittingRooms.push({ id: index + 1, group, pos: new THREE.Vector3(spec.x, 0, spec.z), entrance: new THREE.Vector3(spec.x, 0, spec.z + boothD / 2 + 0.38), inside: new THREE.Vector3(spec.x, 0, spec.z + 0.02), panels, statusOpen, statusBusy, occupied: false, curtainClosed: false, curtainColor: spec.curtainColor });
+      });
+    }
+
+    function setFittingRoomCurtain(room, closed, dt = 1) {
+      if (!room) return;
+      room.curtainClosed = closed;
+      room.panels.forEach(panel => {
+        const rawTarget = closed ? panel.closedX : panel.openX;
+        const target = THREE.MathUtils.clamp(rawTarget, panel.minX, panel.maxX);
+        const nextX = panel.mesh.position.x + (target - panel.mesh.position.x) * Math.min(1, dt * 5.5);
+        // Hard clamp every animation frame so the curtain stays on the booth's
+        // front track and cannot protrude beyond either side boundary.
+        panel.mesh.position.x = THREE.MathUtils.clamp(nextX, panel.minX, panel.maxX);
+      });
+      if (room.statusOpen) room.statusOpen.visible = !closed;
+      if (room.statusBusy) room.statusBusy.visible = closed;
+    }
+
+    function updateFittingRooms(dt) {
+      fittingRooms.forEach(room => {
+        room.group.visible = isFloor1Visible();
+        setFittingRoomCurtain(room, room.occupied, dt);
+      });
+    }
+
     function buildStockBoxes() {
       const coords = {
-        tshirt: { x: -5.8, z: -6.2 },
-        cap: { x: -2.9, z: -6.2 },
+        tshirt: { x: 6.7, z: -4.25 },
+        cap: { x: 8.0, z: -4.25 },
         hoodie: { x: 0.0, z: -6.2 },
         jacket: { x: 2.9, z: -6.2 },
         sneaker: { x: 5.8, z: -6.2 }
@@ -2769,51 +3258,423 @@
       const cat = CATEGORIES[catId];
       const group = new THREE.Group();
       const itemMeshes = [];
-      const frameMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.35 });
-      const woodMat = new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.6 });
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x9b806f, metalness: 0.18, roughness: 0.48 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xd8b66f, metalness: 0.32, roughness: 0.38 });
+      const creamMat = new THREE.MeshStandardMaterial({ color: 0xfff3e8, roughness: 0.72 });
+      const pinkMat = new THREE.MeshStandardMaterial({ color: 0xf4b8d0, roughness: 0.68 });
+      const mintMat = new THREE.MeshStandardMaterial({ color: 0x9bd9cb, roughness: 0.68 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: cat.color, roughness: 0.58 });
 
-      if (catId === 'cap' || catId === 'sneaker') {
-        const table = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.8, 1.2), woodMat);
-        table.position.y = 0.4; table.castShadow = true; table.receiveShadow = true;
-        group.add(table);
-        for (let i = 0; i < cat.maxStock; i++) {
-          const col = i % 3;
-          const row = Math.floor(i / 3);
-          const item = new THREE.Mesh(
-            catId === 'cap'
-              ? new THREE.SphereGeometry(0.22, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.6)
-              : new THREE.BoxGeometry(0.42, 0.22, 0.28),
-            new THREE.MeshStandardMaterial({ color: cat.color, roughness: 0.55 })
-          );
-          item.position.set(-0.7 + col * 0.7, 0.88 + (catId === 'cap' ? 0 : 0.05), -0.25 + row * 0.5);
-          item.castShadow = true;
+      const addBox = (parent, w, h, d, mat, px, py, pz, bevel = false) => {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+        mesh.position.set(px, py, pz);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      };
+
+      const makeGarment = (kind, colorHex) => {
+        const garment = new THREE.Group();
+        const fabric = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.86 });
+        const lightFabric = new THREE.MeshStandardMaterial({ color: 0xfff4f0, roughness: 0.9 });
+        const darkFabric = new THREE.MeshStandardMaterial({ color: 0x765b69, roughness: 0.88 });
+        const shape = new THREE.Shape();
+
+        // A recognisable shirt silhouette, extruded with a soft bevel rather than a plain box.
+        shape.moveTo(-0.19, 0.30);
+        shape.lineTo(-0.36, 0.20);
+        shape.lineTo(-0.47, 0.02);
+        shape.quadraticCurveTo(-0.49, -0.03, -0.43, -0.08);
+        shape.lineTo(-0.31, -0.15);
+        shape.lineTo(-0.24, -0.04);
+        shape.lineTo(-0.24, -0.39);
+        shape.quadraticCurveTo(-0.24, -0.44, -0.18, -0.44);
+        shape.lineTo(0.18, -0.44);
+        shape.quadraticCurveTo(0.24, -0.44, 0.24, -0.39);
+        shape.lineTo(0.24, -0.04);
+        shape.lineTo(0.31, -0.15);
+        shape.lineTo(0.43, -0.08);
+        shape.quadraticCurveTo(0.49, -0.03, 0.47, 0.02);
+        shape.lineTo(0.36, 0.20);
+        shape.lineTo(0.19, 0.30);
+        shape.quadraticCurveTo(0.12, 0.16, 0, 0.16);
+        shape.quadraticCurveTo(-0.12, 0.16, -0.19, 0.30);
+
+        const bodyGeo = new THREE.ExtrudeGeometry(shape, {
+          depth: 0.075, bevelEnabled: true, bevelThickness: 0.018,
+          bevelSize: 0.018, bevelSegments: 3, curveSegments: 8
+        });
+        bodyGeo.computeVertexNormals();
+        const body = new THREE.Mesh(bodyGeo, fabric);
+        body.position.z = -0.0375;
+        body.castShadow = true;
+        body.receiveShadow = true;
+        garment.add(body);
+
+        // Neck opening and category-specific details.
+        const collar = new THREE.Mesh(
+          new THREE.TorusGeometry(kind === 'hoodie' ? 0.105 : 0.075, 0.018, 8, 20),
+          lightFabric
+        );
+        collar.position.set(0, 0.255, 0.055);
+        collar.scale.set(1.0, 0.72, 1.0);
+        garment.add(collar);
+
+        if (kind === 'hoodie') {
+          const hood = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.045, 8, 18, Math.PI), fabric);
+          hood.position.set(0, 0.31, -0.025);
+          hood.rotation.x = Math.PI;
+          garment.add(hood);
+          const pocket = addBox(garment, 0.23, 0.105, 0.025, darkFabric, 0, -0.19, 0.09);
+          pocket.scale.set(1, 0.82, 1);
+          [-0.055, 0.055].forEach(dx => {
+            const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.13, 6), lightFabric);
+            cord.position.set(dx, 0.13, 0.10);
+            garment.add(cord);
+          });
+        } else if (kind === 'jacket') {
+          const zip = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.47, 0.018), goldMat);
+          zip.position.set(0, -0.04, 0.105);
+          garment.add(zip);
+          [-0.105, 0.105].forEach(dx => {
+            const lapel = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.19, 0.025), lightFabric);
+            lapel.position.set(dx, 0.19, 0.10);
+            lapel.rotation.z = dx < 0 ? -0.32 : 0.32;
+            garment.add(lapel);
+          });
+          [-0.12, -0.23].forEach(y => {
+            const button = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), goldMat);
+            button.position.set(0.055, y, 0.12);
+            garment.add(button);
+          });
+        } else {
+          const seam = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.012, 0.012), lightFabric);
+          seam.position.set(0, -0.34, 0.095);
+          garment.add(seam);
+        }
+        return garment;
+      };
+
+      const makeHanger = () => {
+        const hanger = new THREE.Group();
+        const hangerMat = goldMat;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.40, 0.025, 0.035), hangerMat);
+        bar.position.y = -0.02;
+        const left = new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.17, 0.035), hangerMat);
+        left.position.set(-0.19, -0.105, 0);
+        left.rotation.z = -0.72;
+        const right = left.clone();
+        right.position.x = 0.19;
+        right.rotation.z = 0.72;
+        const hook = new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.012, 6, 12, Math.PI), hangerMat);
+        hook.position.set(0, 0.065, 0);
+        hook.rotation.z = Math.PI;
+        hanger.add(bar, left, right, hook);
+        return hanger;
+      };
+
+      const makeCap = () => {
+        const cap = new THREE.Group();
+        const fabric = new THREE.MeshStandardMaterial({ color: cat.color, roughness: 0.82 });
+        const trim = new THREE.MeshStandardMaterial({ color: 0xfff0e8, roughness: 0.8 });
+        const crown = new THREE.Mesh(new THREE.SphereGeometry(0.19, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.53), fabric);
+        crown.scale.set(1.0, 0.95, 0.95);
+        crown.position.y = 0.12;
+        const brim = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 10), fabric);
+        brim.scale.set(1.25, 0.12, 0.72);
+        brim.position.set(0, 0.055, 0.145);
+        const button = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), trim);
+        button.position.set(0, 0.29, 0);
+        const seam = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.008, 6, 18), trim);
+        seam.scale.set(1, 0.75, 1);
+        seam.position.y = 0.13;
+        cap.add(crown, brim, button, seam);
+        [ -0.06, 0, 0.06 ].forEach(dx => {
+          const stitch = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.10, 0.008), trim);
+          stitch.position.set(dx, 0.15, 0.174);
+          cap.add(stitch);
+        });
+        return cap;
+      };
+
+      const makeSneaker = (variant) => {
+        const shoe = new THREE.Group();
+        const colors = [0xfff1e8, 0xf6c2d8, 0x9edbd0, 0xf5d68a, 0xc9c1ef, 0xb7c9e8];
+        const upperMat = new THREE.MeshStandardMaterial({ color: colors[variant % colors.length], roughness: 0.76 });
+        const soleMat = new THREE.MeshStandardMaterial({ color: 0xfff8ed, roughness: 0.88 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0xd6ad69, metalness: 0.12, roughness: 0.55 });
+        const sole = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.075, 0.62), soleMat);
+        sole.position.y = 0.055;
+        const upper = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), upperMat);
+        upper.scale.set(0.215, 0.145, 0.29);
+        upper.position.set(0, 0.17, -0.015);
+        const toe = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), upperMat);
+        toe.scale.set(0.20, 0.12, 0.18);
+        toe.position.set(0, 0.145, 0.19);
+        const heel = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.16, 0.13), upperMat);
+        heel.position.set(0, 0.16, -0.22);
+        shoe.add(sole, upper, toe, heel);
+        for (let i = 0; i < 3; i++) {
+          const lace = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.018), trimMat);
+          lace.position.set(0, 0.285 - i * 0.035, 0.035 - i * 0.045);
+          shoe.add(lace);
+        }
+        const sideStripe = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.055, 0.24), trimMat);
+        sideStripe.position.set(0.205, 0.18, -0.01);
+        shoe.add(sideStripe);
+        shoe.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+        return shoe;
+      };
+
+      if (catId === 'tshirt' || catId === 'hoodie' || catId === 'jacket') {
+        // Kawaii boutique garment rack. The rack footprint and world coordinates
+        // remain unchanged; only the rack's internal display geometry is rebuilt.
+        const woodMat = new THREE.MeshStandardMaterial({ color: 0xc9a77b, roughness: 0.78 });
+        const woodEdgeMat = new THREE.MeshStandardMaterial({ color: 0xa98765, roughness: 0.82 });
+        const creamShelfMat = new THREE.MeshStandardMaterial({ color: 0xfff8ef, roughness: 0.88 });
+        const mintPoleMat = new THREE.MeshStandardMaterial({ color: 0x9bd9cb, roughness: 0.7 });
+        const finialMat = new THREE.MeshStandardMaterial({ color: 0xfff4e8, roughness: 0.68 });
+        const hangerWoodMat = new THREE.MeshStandardMaterial({ color: 0xd6b58b, roughness: 0.82 });
+        const trimMat = new THREE.MeshStandardMaterial({ color: 0xe5d6c5, roughness: 0.82 });
+
+        // Two-tier stepped plinth: broad lower platform + raised inset deck.
+        const bottomBase = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.14, 0.92), woodEdgeMat);
+        bottomBase.position.set(0, 0.07, 0);
+        const bottomCream = new THREE.Mesh(new THREE.BoxGeometry(2.79, 0.075, 0.86), creamShelfMat);
+        bottomCream.position.set(0, 0.16, 0);
+        const raisedDeckEdge = new THREE.Mesh(new THREE.BoxGeometry(2.58, 0.12, 0.68), woodEdgeMat);
+        raisedDeckEdge.position.set(0, 0.245, 0.015);
+        const raisedDeck = new THREE.Mesh(new THREE.BoxGeometry(2.53, 0.075, 0.63), creamShelfMat);
+        raisedDeck.position.set(0, 0.315, 0.015);
+        const frontDeckTrim = new THREE.Mesh(new THREE.BoxGeometry(2.55, 0.035, 0.035), trimMat);
+        frontDeckTrim.position.set(0, 0.355, 0.335);
+        const backDeckTrim = frontDeckTrim.clone();
+        backDeckTrim.position.z = -0.305;
+
+        // Pastel mint uprights with cream spherical finials.
+        const leftPost = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.065, 1.78, 16), mintPoleMat);
+        leftPost.position.set(-1.22, 1.10, -0.035);
+        const rightPost = leftPost.clone();
+        rightPost.position.x = 1.22;
+
+        // Beige wooden top rail. Its cylinder axis runs across the rack (X).
+        const topBar = new THREE.Mesh(new THREE.CylinderGeometry(0.047, 0.047, 2.52, 18), woodMat);
+        topBar.rotation.z = Math.PI / 2;
+        topBar.position.set(0, 1.965, -0.035);
+
+        const finialL = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 12), finialMat);
+        const finialR = finialL.clone();
+        finialL.position.set(-1.22, 2.02, -0.035);
+        finialR.position.set(1.22, 2.02, -0.035);
+
+        // No secondary horizontal bar beneath the top rail.
+        group.add(bottomBase, bottomCream, raisedDeckEdge, raisedDeck,
+          frontDeckTrim, backDeckTrim, leftPost, rightPost, topBar, finialL, finialR);
+
+        const garmentColors = catId === 'tshirt'
+          ? [0x9bcbed, 0xf3b8cf, 0xfff6eb, 0xa9c9e8, 0xfff1e8, 0xf2aeca, 0xa9ddc9, 0xf4dfa0, 0xc7b9e8, 0xd8e9df]
+          : catId === 'hoodie'
+            ? [0xbba9e8, 0xf3b7cf, 0xfff3e9, 0x9bcbed, 0x91a9c8, 0xc9b9e8, 0xe9c9d9, 0xc5d9e8, 0xe7d9ef, 0xf2dfb0]
+            : [0xd9a2ad, 0x91a9c8, 0xb2cbb7, 0xe6c58b, 0xb6a6d7, 0xe9dfe0, 0x9bcbed, 0xf3b8cf, 0xc8d8ca, 0xe9d5b5];
+
+        // Hook curves wrap around the top rail. The hook stays in the YZ plane
+        // while the hanger shoulders and garment are turned sideways together.
+        const makeRailHanger = () => {
+          const hanger = new THREE.Group();
+          const hookCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, -0.015, 0.005),
+            new THREE.Vector3(0, 0.055, 0.005),
+            new THREE.Vector3(0, 0.105, 0.035),
+            new THREE.Vector3(0, 0.095, 0.078),
+            new THREE.Vector3(0, 0.035, 0.088),
+            new THREE.Vector3(0, -0.005, 0.055)
+          ]);
+          const hook = new THREE.Mesh(new THREE.TubeGeometry(hookCurve, 18, 0.012, 7, false), hangerWoodMat);
+          hanger.add(hook);
+
+          const shoulders = new THREE.Group();
+          const shoulderBar = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.40, 7), hangerWoodMat);
+          shoulderBar.rotation.z = Math.PI / 2;
+          shoulderBar.position.y = -0.145;
+          const leftArm = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, 0.19, 7), hangerWoodMat);
+          leftArm.position.set(-0.095, -0.095, 0);
+          leftArm.rotation.z = -0.78;
+          const rightArm = leftArm.clone();
+          rightArm.position.x = 0.095;
+          rightArm.rotation.z = 0.78;
+          const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.12, 7), hangerWoodMat);
+          neck.position.set(0, -0.055, 0);
+          shoulders.add(shoulderBar, leftArm, rightArm, neck);
+          shoulders.rotation.y = 1.25;
+          hanger.add(shoulders);
+          return hanger;
+        };
+
+        // Use ten individually modelled garments to create a continuous,
+        // tightly packed display row. Stock label and stock count remain 0–6.
+        const displayCount = 10;
+        for (let i = 0; i < displayCount; i++) {
+          const item = new THREE.Group();
+          const hanger = makeRailHanger();
+          const garment = makeGarment(catId, garmentColors[i % garmentColors.length]);
+
+          // Turn the garment plane approximately 72 degrees from front-facing.
+          // Slight alternating depth produces a subtle, natural overlap.
+          garment.position.set(0, -0.49, 0.005);
+          garment.rotation.y = 1.25 + ((i % 2) ? 0.035 : -0.025);
+          garment.scale.set(catId === 'hoodie' ? 0.88 : 0.84,
+                            catId === 'hoodie' ? 1.04 : 0.94, 1.12);
+
+          item.add(hanger, garment);
+          item.position.set(-1.02 + i * (2.04 / (displayCount - 1)),
+                            1.965, 0.015 + (i % 2) * 0.025);
+          item.traverse(o => {
+            if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+          });
           group.add(item);
           itemMeshes.push(item);
         }
-      } else {
-        const base = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.12, 0.9), woodMat);
-        base.position.y = 0.06; base.receiveShadow = true;
-        const leftPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.75), frameMat);
-        leftPole.position.set(-1.2, 0.9, 0);
-        const rightPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.75), frameMat);
-        rightPole.position.set(1.2, 0.9, 0);
-        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 2.45), frameMat);
-        bar.rotation.z = Math.PI / 2; bar.position.y = 1.65;
-        group.add(base, leftPole, rightPole, bar);
-        for (let i = 0; i < cat.maxStock; i++) {
-          const item = new THREE.Mesh(
-            new THREE.BoxGeometry(0.24, 0.72, 0.58),
-            new THREE.MeshStandardMaterial({ color: cat.color, roughness: 0.6 })
+
+        // Lower raised deck merchandise, arranged as one tidy row.
+        const propY = 0.36;
+        const propZ = 0.015;
+
+        // Folded white garments.
+        const foldedStack = new THREE.Group();
+        [0, 1, 2].forEach(i => {
+          const folded = new THREE.Mesh(
+            new THREE.BoxGeometry(0.31, 0.065, 0.22),
+            i === 1 ? creamShelfMat : trimMat
           );
-          item.position.set(-0.85 + i * 0.34, 1.24, 0);
-          item.castShadow = true;
+          folded.position.set(0, i * 0.061, 0);
+          folded.rotation.y = (i % 2 ? 0.035 : -0.025);
+          foldedStack.add(folded);
+        });
+        foldedStack.position.set(-0.88, propY, propZ);
+        group.add(foldedStack);
+
+        // Shoes: pink/red for T-shirts, purple/white for hoodies.
+        const shoePair = new THREE.Group();
+        const shoeA = makeSneaker(catId === 'hoodie' ? 4 : 1);
+        const shoeB = makeSneaker(catId === 'hoodie' ? 0 : 1);
+        shoeA.scale.setScalar(0.34);
+        shoeB.scale.setScalar(0.34);
+        shoeA.position.set(-0.07, 0.015, 0);
+        shoeB.position.set(0.13, 0.015, 0.035);
+        shoeA.rotation.y = 0.22;
+        shoeB.rotation.y = -0.22;
+        shoePair.add(shoeA, shoeB);
+        shoePair.position.set(-0.37, propY + 0.025, propZ + 0.015);
+        group.add(shoePair);
+
+        // Small handbag with curved handle.
+        const purseMat = new THREE.MeshStandardMaterial({
+          color: catId === 'hoodie' ? 0xc7b7e8 : 0xf0b8ca, roughness: 0.78
+        });
+        const purse = new THREE.Group();
+        const purseBody = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.17, 0.13), purseMat);
+        purseBody.position.y = 0.085;
+        const purseFlap = new THREE.Mesh(new THREE.BoxGeometry(0.235, 0.055, 0.14), creamShelfMat);
+        purseFlap.position.set(0, 0.17, 0.005);
+        const purseHandle = new THREE.Mesh(new THREE.TorusGeometry(0.065, 0.012, 7, 16, Math.PI), woodMat);
+        purseHandle.position.set(0, 0.22, 0);
+        purseHandle.rotation.z = Math.PI;
+        purse.add(purseBody, purseFlap, purseHandle);
+        purse.position.set(0.12, propY + 0.01, propZ);
+        group.add(purse);
+
+        // Pastel storage cube.
+        const cubeMat = new THREE.MeshStandardMaterial({
+          color: catId === 'hoodie' ? 0xd8c9f1 : 0xbfe3dc, roughness: 0.84
+        });
+        const storageCube = new THREE.Mesh(new THREE.BoxGeometry(0.23, 0.22, 0.22), cubeMat);
+        storageCube.position.set(0.53, propY + 0.11, propZ);
+        const cubeLid = new THREE.Mesh(new THREE.BoxGeometry(0.245, 0.035, 0.235), creamShelfMat);
+        cubeLid.position.set(0.53, propY + 0.235, propZ);
+        group.add(storageCube, cubeLid);
+
+        // Stacked shoe boxes: charcoal with a soft pink middle stripe.
+        const charcoalMat = new THREE.MeshStandardMaterial({ color: 0x55515a, roughness: 0.86 });
+        const softPinkMat = new THREE.MeshStandardMaterial({ color: 0xe9aebe, roughness: 0.82 });
+        const boxStack = new THREE.Group();
+        const boxBottom = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.13, 0.25), charcoalMat);
+        boxBottom.position.y = 0.065;
+        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.345, 0.035, 0.255), softPinkMat);
+        stripe.position.y = 0.13;
+        const boxTop = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.11, 0.25), charcoalMat);
+        boxTop.position.y = 0.205;
+        const boxLid = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.025, 0.27), trimMat);
+        boxLid.position.y = 0.272;
+        boxStack.add(boxBottom, stripe, boxTop, boxLid);
+        boxStack.position.set(0.98, propY, propZ);
+        group.add(boxStack);
+
+        // Small tilted hat attached visually to the top-left finial/post.
+        const makeBoutiqueHat = (colorHex) => {
+          const hat = new THREE.Group();
+          const hatMat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.84 });
+          const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.035, 20), hatMat);
+          brim.scale.set(1.0, 1.0, 0.78);
+          const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.14, 0.16, 18), hatMat);
+          crown.position.y = 0.09;
+          const crownTop = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), hatMat);
+          crownTop.position.y = 0.17;
+          const band = new THREE.Mesh(new THREE.CylinderGeometry(0.143, 0.143, 0.025, 18), trimMat);
+          band.position.y = 0.045;
+          hat.add(brim, crown, crownTop, band);
+          return hat;
+        };
+        const hat = makeBoutiqueHat(catId === 'hoodie' ? 0xc5b3e9 : 0x55443d);
+        hat.scale.setScalar(0.55);
+        hat.position.set(-1.27, 1.99, 0.12);
+        hat.rotation.set(0.08, 0.25, -0.28);
+        group.add(hat);
+
+        // Ensure all rack geometry receives the same lighting/shadow treatment.
+        group.traverse(o => {
+          if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; }
+        });
+      } else {
+        // Two-tier boutique display shelf for caps and sneakers, with rounded-looking trim and merchandise bays.
+        const base = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.16, 1.35), frameMat);
+        base.position.y = 0.08;
+        const topSurface = new THREE.Mesh(new THREE.BoxGeometry(2.78, 0.045, 1.28), creamMat);
+        topSurface.position.y = 0.18;
+        const back = new THREE.Mesh(new THREE.BoxGeometry(2.78, 1.28, 0.10), pinkMat);
+        back.position.set(0, 0.82, -0.59);
+        const lowerShelf = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.09, 0.48), mintMat);
+        lowerShelf.position.set(0, 0.58, -0.22);
+        const upperShelf = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.09, 0.48), creamMat);
+        upperShelf.position.set(0, 1.02, 0.25);
+        const sideL = new THREE.Mesh(new THREE.BoxGeometry(0.10, 1.22, 1.25), frameMat);
+        const sideR = sideL.clone();
+        sideL.position.set(-1.38, 0.72, -0.02);
+        sideR.position.set(1.38, 0.72, -0.02);
+        group.add(base, topSurface, back, lowerShelf, upperShelf, sideL, sideR);
+
+        [-0.92, 0, 0.92].forEach(dx => {
+          const divider = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.92, 0.08), goldMat);
+          divider.position.set(dx, 0.78, -0.49);
+          group.add(divider);
+        });
+
+        for (let i = 0; i < cat.maxStock; i++) {
+          const item = catId === 'cap' ? makeCap() : makeSneaker(i);
+          const col = i % 3;
+          const row = Math.floor(i / 3);
+          item.scale.setScalar(catId === 'cap' ? 0.88 : 0.82);
+          item.position.set(-0.86 + col * 0.86, row === 0 ? 0.73 : 1.17, row === 0 ? -0.20 : 0.25);
+          item.rotation.y = catId === 'sneaker' ? -0.16 : 0;
           group.add(item);
+          item.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
           itemMeshes.push(item);
         }
       }
 
-      const label = createLabelSprite(`${cat.icon} ${cat.name}`, '#1e293b');
-      label.position.set(0, 2.3, 0);
+      // Keep the stock label and interaction group compatible with the existing shop systems.
+      const label = createLabelSprite(`${cat.icon} ${cat.name}`, '#765b69');
+      label.position.set(0, 2.52, 0);
       group.add(label);
 
       group.position.set(x, 0, z);
@@ -2830,7 +3691,10 @@
     }
 
     function updateRackVisuals(rack) {
-      rack.itemMeshes.forEach((m, idx) => { m.visible = idx < rack.stock; });
+      const isClothingRack = ['tshirt', 'hoodie', 'jacket'].includes(rack.id);
+      rack.itemMeshes.forEach((m, idx) => {
+        m.visible = isClothingRack ? rack.stock > 0 : idx < rack.stock;
+      });
       const cat = CATEGORIES[rack.id];
       const bg = rack.stock === 0 ? '#dc2626' : (rack.stock <= 2 ? '#d97706' : '#1e293b');
       const newSprite = createLabelSprite(`${cat.icon} ${rack.stock}/${rack.maxStock}`, bg);
@@ -2949,7 +3813,7 @@
       customers.push({
         mesh, bag, state: 'entering', targetRack, desiredCat: targetRack.id,
         isVIP, waitTime: 0, fittingTimer: 0, restTimer: 0, targetChair: null,
-        wantsFitting: Math.random() < 0.35,
+        wantsFitting: Math.random() < 0.35, fittingRoom: null,
         browseTimer: 1.5, speed: isVIP ? 2.8 : 2.3 + Math.random() * 0.5, queueIndex: -1
       });
       sfx.door();
@@ -3005,8 +3869,15 @@
                 c.targetChair = openChair;
                 c.state = 'sitting_walk';
               } else {
-                c.state = c.wantsFitting ? 'fitting_walk' : 'queuing';
-                c.fittingTimer = 2.2;
+                const freeBooth = c.wantsFitting ? fittingRooms.find(room => !room.occupied) : null;
+                if (freeBooth) {
+                  freeBooth.occupied = true;
+                  c.fittingRoom = freeBooth;
+                  c.state = 'fitting_walk';
+                  c.fittingTimer = 3.8;
+                } else {
+                  c.state = 'queuing';
+                }
               }
             } else {
               c.state = 'leaving';
@@ -3040,13 +3911,26 @@
             c.state = 'queuing';
           }
         } else if (c.state === 'fitting_walk') {
-          if (moveCharacterToward(c.mesh, fittingBoothPos, c.speed, dt)) {
+          const booth = c.fittingRoom;
+          if (!booth || !booth.occupied) {
+            c.state = 'queuing';
+          } else if (moveCharacterToward(c.mesh, booth.entrance, c.speed, dt)) {
+            c.state = 'fitting_enter';
+          }
+        } else if (c.state === 'fitting_enter') {
+          const booth = c.fittingRoom;
+          if (!booth) {
+            c.state = 'queuing';
+          } else if (moveCharacterToward(c.mesh, booth.inside, c.speed * 0.72, dt)) {
+            c.mesh.position.y = 0;
             c.state = 'fitting';
+            c.fittingTimer = 3.8;
+            setFittingRoomCurtain(booth, true, 1);
           }
         } else if (c.state === 'fitting') {
           c.fittingTimer -= dt;
           animateWalk(c.mesh, false, dt);
-          const pct = Math.max(0, Math.min(1, 1 - c.fittingTimer / 2.2));
+          const pct = Math.max(0, Math.min(1, 1 - c.fittingTimer / 3.8));
           const ringEl = document.getElementById('progress-ring');
           const circleEl = document.getElementById('progress-circle');
           const labelEl = document.getElementById('progress-label');
@@ -3059,7 +3943,16 @@
             ringEl.style.opacity = '1';
           }
           if (c.fittingTimer <= 0) {
+            if (c.fittingRoom) setFittingRoomCurtain(c.fittingRoom, false, 1);
+            c.state = 'fitting_exit';
+          }
+        } else if (c.state === 'fitting_exit') {
+          const booth = c.fittingRoom;
+          if (!booth || moveCharacterToward(c.mesh, booth.entrance, c.speed, dt)) {
+            if (booth) { booth.occupied = false; setFittingRoomCurtain(booth, false, 1); }
+            c.fittingRoom = null;
             c.state = 'queuing';
+            const ringEl = document.getElementById('progress-ring');
             if (ringEl && !state.interactTarget) ringEl.style.opacity = '0';
           }
         } else if (c.state === 'queuing') {
@@ -3351,6 +4244,21 @@
         player.userData.speed = 0;
       }
 
+      // Keep the player outside the booth's solid side and rear walls; the front entrance stays open.
+      fittingRooms.forEach(room => {
+        const dx = player.position.x - room.pos.x;
+        const dz = player.position.z - room.pos.z;
+        const halfW = 1.11, halfD = 0.96, radius = 0.34;
+        if (Math.abs(dx) < halfW + radius && Math.abs(dz) < halfD + radius) {
+          const nearFront = dz > halfD - 0.08;
+          if (!nearFront) {
+            const pushX = halfW + radius - Math.abs(dx);
+            const pushZ = halfD + radius - Math.abs(dz);
+            if (pushX < pushZ) player.position.x = room.pos.x + Math.sign(dx || 1) * (halfW + radius);
+            else player.position.z = room.pos.z + Math.sign(dz || -1) * (halfD + radius);
+          }
+        }
+      });
       player.position.x = Math.max(-HALF_W + 0.7, Math.min(HALF_W - 0.7, player.position.x));
       player.position.z = Math.max(-HALF_D + 0.7, Math.min(HALF_D - 0.7, player.position.z));
       player.position.y = getFloorY(state.currentFloor);
@@ -3863,10 +4771,10 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.88;
+      renderer.toneMappingExposure = 0.80;
 
-      scene.add(new THREE.HemisphereLight(0xfff1f5, 0xcab8d9, 0.56));
-      const dirLight = new THREE.DirectionalLight(0xffe9d2, 0.78);
+      scene.add(new THREE.HemisphereLight(0xfff1f5, 0xcab8d9, 0.48));
+      const dirLight = new THREE.DirectionalLight(0xffe9d2, 0.72);
       dirLight.position.set(14, 24, 16);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.set(2048, 2048);
@@ -3889,6 +4797,7 @@
 
       buildEnvironment();
       buildStockBoxes();
+      buildFittingRooms();
       buildRacks();
       // Starter kawaii decorations (replaced automatically if player has a cloud save)
       if (decorations.length === 0) {
@@ -3966,9 +4875,36 @@
       });
 
       // Challenges Modal Listeners
+      const challengesModal = document.getElementById('challenges-modal');
+      const closeChallengesModal = () => {
+        if (challengesModal) challengesModal.classList.add('hidden');
+      };
       document.getElementById('btn-challenges').addEventListener('click', () => {
         renderChallengesModal();
-        document.getElementById('challenges-modal').classList.remove('hidden');
+        challengesModal.classList.remove('hidden');
+      });
+      const closeChallengesButton = document.getElementById('btn-close-challenges');
+      if (closeChallengesButton) {
+        closeChallengesButton.addEventListener('click', (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          closeChallengesModal();
+        });
+      }
+      if (challengesModal) {
+        // Tapping the dark backdrop closes the modal; tapping the panel does not.
+        challengesModal.addEventListener('click', (event) => {
+          if (event.target === challengesModal) closeChallengesModal();
+        });
+        const challengesPanel = challengesModal.querySelector('.glass-panel');
+        if (challengesPanel) {
+          challengesPanel.addEventListener('click', (event) => event.stopPropagation());
+        }
+      }
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && challengesModal && !challengesModal.classList.contains('hidden')) {
+          closeChallengesModal();
+        }
       });
       const tabIds = [
         ['tab-build-items', 'build-panel-items'],
@@ -4447,6 +5383,7 @@
       camera.lookAt(focusX, focusY, focusZ);
       if (state.started && !state.dayPaused) {
         updatePlayer(dt);
+        updateFittingRooms(dt);
         updateCustomers(dt);
         updateNPCs(dt);
         updatePedestrians(dt);
@@ -4497,7 +5434,7 @@
       runTransaction
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    const GAME_VERSION = window.AHZ_GAME_VERSION || '1.0.0';
+    const GAME_VERSION = window.AHZ_GAME_VERSION || '1.0.7';
     const SAVE_SCHEMA_VERSION = window.AHZ_SAVE_SCHEMA_VERSION || 2;
 
     const firebaseConfig = {
