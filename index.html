@@ -567,6 +567,7 @@
         <button id="tab-build-walls" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">🧱 Wall</button>
         <button id="tab-build-lights" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">💡 Light</button>
         <button id="tab-build-shop" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">👗 Shop</button>
+        <button id="tab-build-floor" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">🪵 Floor</button>
       </div>
 
       <!-- Compact Action Controls -->
@@ -637,6 +638,17 @@
           <button data-buy="basket" type="button" class="build-buy-btn bg-emerald-50 hover:bg-white border border-emerald-200 rounded-xl font-bold text-stone-800 transition">🧺 Basket ($20)</button>
           <button data-buy="cutesign" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🪧 Cute Sign ($25)</button>
         </div>
+        <div id="build-panel-floor" class="hidden flex-col gap-2">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3">
+            <div class="text-[11px] font-extrabold text-stone-800 mb-2">Choose which floor to work on</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="btn-build-floor-1f" class="rounded-lg px-3 py-2 text-xs font-extrabold bg-white border border-stone-200 text-stone-700">1F · Ground</button>
+              <button type="button" id="btn-build-floor-2f" class="rounded-lg px-3 py-2 text-xs font-extrabold bg-white border border-stone-200 text-stone-700">2F · Upper</button>
+            </div>
+            <div id="build-floor-hint" class="text-[10px] text-stone-600 mt-2">Select a floor to change the active build level.</div>
+          </div>
+          <div id="build-flooring-panel"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -654,7 +666,6 @@
           <button id="btn-close-modal" type="button" class="w-9 h-9 rounded-xl bg-stone-200/70 hover:bg-stone-300/80 text-stone-700 font-bold transition">✕</button>
         </div>
       </div>
-      <div id="flooring-upgrade-panel" class="px-6 pt-5"></div>
       <div id="upgrade-list" class="p-6 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
     </div>
   </div>
@@ -1249,6 +1260,8 @@
       floorViewMode: '1f',
       floor1Style: 'wood',
       floor2Style: 'wood',
+      floor1OwnedStyles: ['wood'],
+      floor2OwnedStyles: ['wood'],
       adminFloorTestMode: false,
       adminTestFloor1Style: 'wood',
       adminTestFloor2Style: 'wood',
@@ -1315,9 +1328,10 @@
     let checkoutZone = new THREE.Vector3(-4.8, 0, 2.5);
     let checkoutFrontQueue = new THREE.Vector3(-4.8, 0, 4.7);
     let fittingRooms = [];
+    let fittingRoomSuiteGroup = null;
     const FITTING_ROOM_LAYOUT = [
-      { x: -6.45, z: -6.55, curtainColor: 0xf4b8d0, name: 'FITTING ROOM 1' },
-      { x: -3.85, z: -6.55, curtainColor: 0xb9e5d9, name: 'FITTING ROOM 2' }
+      { x: -6.45, z: -6.55, curtainColor: 0xf4b8d0, name: 'MEN' },
+      { x: -3.85, z: -6.55, curtainColor: 0xb9e5d9, name: 'WOMEN' }
     ];
     let clock = new THREE.Clock();
 
@@ -1448,6 +1462,7 @@
       carpet: { name: 'Carpet Floor', icon: '🧶', level: 10, cost: 900 }
     };
     const flooringTextureCache = {};
+    let fittingRoomFloorMeshes = [];
 
     function makeFlooringTexture(style) {
       if (flooringTextureCache[style]) return flooringTextureCache[style];
@@ -1536,6 +1551,17 @@
       mesh.material.roughness = style === 'carpet' ? 1 : (style === 'mosaic' ? 0.62 : 0.72);
       mesh.material.metalness = 0;
       mesh.material.needsUpdate = true;
+      // Fitting-room floor slabs follow the 1F flooring selection too.
+      if (floorId === 1 && Array.isArray(fittingRoomFloorMeshes)) {
+        fittingRoomFloorMeshes.forEach(roomFloor => {
+          if (!roomFloor || !roomFloor.material) return;
+          roomFloor.material.map = map;
+          roomFloor.material.color.set(0xffffff);
+          roomFloor.material.roughness = style === 'carpet' ? 1 : (style === 'mosaic' ? 0.62 : 0.72);
+          roomFloor.material.metalness = 0;
+          roomFloor.material.needsUpdate = true;
+        });
+      }
     }
 
     function saveAdminFloorTest() {
@@ -1576,8 +1602,8 @@
         : 'OFF · Normal player flooring is active.';
     }
 
-    function renderFlooringPanel() {
-      const panel = document.getElementById('flooring-upgrade-panel');
+    function renderFlooringPanel(targetId = 'build-flooring-panel') {
+      const panel = document.getElementById(targetId);
       if (!panel) return;
       const adminTest = Boolean(state.isAdmin && state.adminFloorTestMode);
       const activeFloor = state.currentFloor === 2 ? 2 : 1;
@@ -1599,13 +1625,15 @@
                 <div class="grid grid-cols-3 gap-2">
                   ${Object.entries(FLOORING_OPTIONS).map(([key, opt]) => {
                     const selected = f.style === key;
+                    const ownedList = f.id === 1 ? state.floor1OwnedStyles : state.floor2OwnedStyles;
+                    const owned = adminTest || (Array.isArray(ownedList) && ownedList.includes(key)) || opt.cost === 0;
                     const unlocked = state.playerLevel >= opt.level || adminTest;
                     const canUseFloor = f.id === 1 || state.floor2Unlocked || adminTest;
-                    const costText = opt.cost === 0 ? 'Free' : `$${opt.cost}`;
+                    const costText = owned ? 'OWNED · FREE TO USE' : (opt.cost === 0 ? 'Free' : `$${opt.cost}`);
                     return `<button type="button" data-floor-style="${key}" data-floor-id="${f.id}" class="rounded-lg border p-2 text-center transition ${selected ? 'border-emerald-500 bg-emerald-50 ring-1 ring-emerald-300' : 'border-stone-200 bg-stone-50 hover:bg-white'}" ${(!unlocked || !canUseFloor) ? 'disabled' : ''}>
                       <div class="text-xl">${opt.icon}</div>
                       <div class="text-[10px] font-extrabold text-stone-800 leading-tight">${key === 'wood' ? 'Wood' : key === 'mosaic' ? 'Mosaic' : 'Carpet'}</div>
-                      <div class="text-[9px] text-stone-500 mt-1">${adminTest ? 'ADMIN FREE' : `Lv ${opt.level} · ${costText}`}</div>
+                      <div class="text-[9px] text-stone-500 mt-1">${adminTest ? 'ADMIN FREE' : (owned ? costText : `Lv ${opt.level} · ${costText}`)}</div>
                       ${selected ? '<div class="text-[9px] font-extrabold text-emerald-700 mt-1">SELECTED</div>' : ''}
                     </button>`;
                   }).join('')}
@@ -1626,11 +1654,21 @@
           if (!sandbox) {
             if (state.playerLevel < option.level) return;
             if (floorId === 2 && !state.floor2Unlocked) return;
-            if (state.cash < option.cost) {
+            const ownedList = floorId === 1 ? state.floor1OwnedStyles : state.floor2OwnedStyles;
+            const alreadyOwned = option.cost === 0 || (Array.isArray(ownedList) && ownedList.includes(style));
+            if (!alreadyOwned && state.cash < option.cost) {
               showFloatingText(player ? player.position : new THREE.Vector3(), 'Not enough cash!', '#dc2626');
               return;
             }
-            state.cash = Math.max(0, state.cash - option.cost);
+            if (!alreadyOwned) {
+              state.cash = Math.max(0, state.cash - option.cost);
+              if (!Array.isArray(ownedList)) {
+                if (floorId === 1) state.floor1OwnedStyles = ['wood'];
+                else state.floor2OwnedStyles = ['wood'];
+              }
+              const targetOwned = floorId === 1 ? state.floor1OwnedStyles : state.floor2OwnedStyles;
+              if (!targetOwned.includes(style)) targetOwned.push(style);
+            }
             if (floorId === 1) state.floor1Style = style;
             else state.floor2Style = style;
             if (window.scheduleCloudSave) window.scheduleCloudSave();
@@ -1641,10 +1679,29 @@
           }
           applyFloorStyle(floorId);
           sfx.upgrade();
-          renderFlooringPanel();
+          renderFlooringPanel(targetId);
           updateHUD();
         });
       });
+    }
+
+    function updateBuildFloorControls() {
+      const btn1 = document.getElementById('btn-build-floor-1f');
+      const btn2 = document.getElementById('btn-build-floor-2f');
+      const hint = document.getElementById('build-floor-hint');
+      const activeClass = 'rounded-lg px-3 py-2 text-xs font-extrabold bg-emerald-600 border border-emerald-700 text-white';
+      const idleClass = 'rounded-lg px-3 py-2 text-xs font-extrabold bg-white border border-stone-200 text-stone-700';
+      if (btn1) btn1.className = state.currentFloor === 1 ? activeClass : idleClass;
+      if (btn2) {
+        btn2.className = state.currentFloor === 2 ? activeClass : idleClass;
+        btn2.disabled = !(state.floor2Unlocked && state.floor2Built);
+        btn2.classList.toggle('opacity-40', btn2.disabled);
+      }
+      if (hint) {
+        hint.textContent = (state.floor2Unlocked && state.floor2Built)
+          ? `Currently editing ${state.currentFloor}F. Furniture and decorations will be placed on this floor.`
+          : '2F is locked or removed. Unlock and build the second floor before selecting it.';
+      }
     }
 
     function applyFloorVisibility(mode) {
@@ -1684,6 +1741,7 @@
 
       const badge = document.getElementById('build-floor-badge');
       if (badge) badge.textContent = `Floor: ${state.currentFloor}F`;
+      updateBuildFloorControls();
 
       document.querySelectorAll('.floor-mode-btn').forEach(btn => {
         const active = btn.dataset.fmode === state.floorViewMode;
@@ -3416,6 +3474,7 @@
         fs.classList.toggle('flex', showSwitcher);
       }
       applyFloorVisibility(state.floorViewMode || '1f');
+      updateBuildFloorControls();
     }
 
     function createShelfProduct3D(prodId) {
@@ -3632,144 +3691,263 @@
     }
 
     function buildFittingRooms() {
-      // Static shop fixtures: deliberately not part of player-owned decoration/save data.
-      // Booths sit against the rear-left wall; entrances face the shop (+Z).
+      // Solid open-top fitting-room suite. The two curtain bays remain separate
+      // interaction targets, while the suite itself is one continuous room shell.
       fittingRooms.forEach(room => { if (room.group) scene.remove(room.group); });
+      if (fittingRoomSuiteGroup) scene.remove(fittingRoomSuiteGroup);
       fittingRooms = [];
-      const cream = new THREE.MeshStandardMaterial({ color: 0xfff7ed, roughness: 0.82 });
-      const trim = new THREE.MeshStandardMaterial({ color: 0xc9ad91, roughness: 0.7 });
-      const gold = new THREE.MeshStandardMaterial({ color: 0xd8b66f, metalness: 0.3, roughness: 0.42 });
-      const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xbfe5ed, metalness: 0.18, roughness: 0.18 });
-      const rugMats = [
-        new THREE.MeshStandardMaterial({ color: 0xf8dce8, roughness: 0.96 }),
-        new THREE.MeshStandardMaterial({ color: 0xdaf1e9, roughness: 0.96 })
-      ];
+      fittingRoomFloorMeshes = [];
+
+      const cream = new THREE.MeshStandardMaterial({ color: 0xf3e5d8, roughness: 0.88 });
+      const blush = new THREE.MeshStandardMaterial({ color: 0xe9b8ca, roughness: 0.82 });
+      const pinkTrim = new THREE.MeshStandardMaterial({ color: 0xe8b7c8, roughness: 0.76 });
+      const baseTrim = new THREE.MeshStandardMaterial({ color: 0xe8b7c8, roughness: 0.72 });
+      const brown = new THREE.MeshStandardMaterial({ color: 0x80654f, roughness: 0.76 });
+      const gold = new THREE.MeshStandardMaterial({ color: 0xc9a568, metalness: 0.28, roughness: 0.48 });
+      const mirrorMat = new THREE.MeshStandardMaterial({ color: 0xc9e5e9, metalness: 0.16, roughness: 0.2 });
+      const woodMat = new THREE.MeshStandardMaterial({ color: 0xe8c5a8, roughness: 0.84 });
+      const plantMat = new THREE.MeshStandardMaterial({ color: 0x78ad7e, roughness: 0.9 });
+      const lampMat = new THREE.MeshStandardMaterial({ color: 0xffe7b0, emissive: 0xffd58a, emissiveIntensity: 0.7 });
+
+      fittingRoomSuiteGroup = new THREE.Group();
+      const suiteCenterX = -5.15, suiteCenterZ = -6.55;
+      const suiteW = 5.55, suiteD = 3.45, suiteH = 4.20, wallT = 0.20;
+      const frontZ = suiteD / 2 - wallT / 2;
+      const suiteAdd = (geo, mat, x, y, z, parent = fittingRoomSuiteGroup) => {
+        const mesh = new THREE.Mesh(geo, mat);
+        mesh.position.set(x, y, z);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        parent.add(mesh);
+        return mesh;
+      };
+
+      // One continuous shared floor, linked to the selected shop-floor material.
+      const suiteFloor = suiteAdd(
+        new THREE.BoxGeometry(suiteW, 0.14, suiteD),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.78 }),
+        0, 0.07, 0
+      );
+      fittingRoomFloorMeshes.push(suiteFloor);
+
+      // Solid rear and side walls: open top, flush rectangular room silhouette.
+      suiteAdd(new THREE.BoxGeometry(suiteW, suiteH, wallT), cream, 0, suiteH / 2 + 0.14, -suiteD / 2 + wallT / 2);
+      suiteAdd(new THREE.BoxGeometry(wallT, suiteH, suiteD), cream, -suiteW / 2 + wallT / 2, suiteH / 2 + 0.14, 0);
+      suiteAdd(new THREE.BoxGeometry(wallT, suiteH, suiteD), cream, suiteW / 2 - wallT / 2, suiteH / 2 + 0.14, 0);
+
+      // Front wall is made from substantial solid wall sections with one broad
+      // rounded-arch opening. No thin perimeter frame pieces or floating bars.
+      const archHalfW = 1.42;
+      const archSpringY = 1.28;
+      const archCrownY = 2.38;
+      const wingW = (suiteW - 2 * archHalfW) / 2;
+      suiteAdd(new THREE.BoxGeometry(wingW, suiteH, wallT), cream,
+        -archHalfW - wingW / 2, suiteH / 2 + 0.14, frontZ);
+      suiteAdd(new THREE.BoxGeometry(wingW, suiteH, wallT), cream,
+        archHalfW + wingW / 2, suiteH / 2 + 0.14, frontZ);
+      suiteAdd(new THREE.BoxGeometry(archHalfW * 2 + 0.18, suiteH - archCrownY + 0.12, wallT),
+        cream, 0, archCrownY + (suiteH - archCrownY) / 2 + 0.14, frontZ);
+
+      // Thick pink arch moulding, following the doorway curve as one substantial trim.
+      const archCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-archHalfW, 0.16, frontZ + wallT / 2 + 0.035),
+        new THREE.Vector3(-archHalfW, archSpringY, frontZ + wallT / 2 + 0.035),
+        new THREE.Vector3(-1.28, 1.78, frontZ + wallT / 2 + 0.035),
+        new THREE.Vector3(-0.82, 2.16, frontZ + wallT / 2 + 0.035),
+        new THREE.Vector3(0, archCrownY, frontZ + wallT / 2 + 0.035),
+        new THREE.Vector3(0.82, 2.16, frontZ + wallT / 2 + 0.035),
+        new THREE.Vector3(1.28, 1.78, frontZ + wallT / 2 + 0.035),
+        new THREE.Vector3(archHalfW, archSpringY, frontZ + wallT / 2 + 0.035),
+        new THREE.Vector3(archHalfW, 0.16, frontZ + wallT / 2 + 0.035)
+      ]);
+      const archTrim = new THREE.Mesh(new THREE.TubeGeometry(archCurve, 72, 0.16, 14, false), pinkTrim);
+      archTrim.castShadow = true;
+      archTrim.receiveShadow = true;
+      fittingRoomSuiteGroup.add(archTrim);
+
+      // Continuous pink top trim and bottom baseboard around the room perimeter.
+      const topY = suiteH + 0.14;
+      suiteAdd(new THREE.BoxGeometry(suiteW + 0.08, 0.13, 0.25), pinkTrim, 0, topY, -suiteD / 2);
+      suiteAdd(new THREE.BoxGeometry(wallT + 0.08, 0.13, suiteD), pinkTrim, -suiteW / 2, topY, 0);
+      suiteAdd(new THREE.BoxGeometry(wallT + 0.08, 0.13, suiteD), pinkTrim, suiteW / 2, topY, 0);
+      suiteAdd(new THREE.BoxGeometry(wingW, 0.13, 0.24), pinkTrim, -archHalfW - wingW / 2, topY, frontZ);
+      suiteAdd(new THREE.BoxGeometry(wingW, 0.13, 0.24), pinkTrim, archHalfW + wingW / 2, topY, frontZ);
+
+      const baseY = 0.24;
+      suiteAdd(new THREE.BoxGeometry(suiteW, 0.20, 0.10), baseTrim, 0, baseY, -suiteD / 2 + wallT);
+      suiteAdd(new THREE.BoxGeometry(0.10, 0.20, suiteD), baseTrim, -suiteW / 2 + wallT, baseY, 0);
+      suiteAdd(new THREE.BoxGeometry(0.10, 0.20, suiteD), baseTrim, suiteW / 2 - wallT, baseY, 0);
+      suiteAdd(new THREE.BoxGeometry(wingW, 0.20, 0.10), baseTrim, -archHalfW - wingW / 2, baseY, frontZ);
+      suiteAdd(new THREE.BoxGeometry(wingW, 0.20, 0.10), baseTrim, archHalfW + wingW / 2, baseY, frontZ);
+
+      // Interior: warm plank floor insert and a small wood-framed mirror on left wall.
+      const plankGroup = new THREE.Group();
+      const plankMat = woodMat;
+      for (let row = 0; row < 5; row++) {
+        const plank = new THREE.Mesh(new THREE.BoxGeometry(suiteW - 0.42, 0.018, 0.36), plankMat);
+        plank.position.set(0, 0.155, -1.30 + row * 0.39);
+        plank.receiveShadow = true;
+        plankGroup.add(plank);
+      }
+      // This subtle wood inset sits above the linked floor surface; floor texture remains authoritative.
+      // Left inner wall mirror.
+      suiteAdd(new THREE.BoxGeometry(0.68, 1.18, 0.09), brown, -suiteW / 2 + wallT + 0.07, 1.18, 0.28);
+      suiteAdd(new THREE.BoxGeometry(0.54, 1.02, 0.035), mirrorMat, -suiteW / 2 + wallT + 0.125, 1.18, 0.28);
+
+      // Exterior right wall: sconce, gold-framed full-length mirror, and small plant.
+      const rightWingX = 2.02;
+      suiteAdd(new THREE.BoxGeometry(0.72, 1.50, 0.09), gold, rightWingX, 1.15, frontZ + 0.15);
+      suiteAdd(new THREE.BoxGeometry(0.58, 1.34, 0.035), mirrorMat, rightWingX, 1.15, frontZ + 0.21);
+      suiteAdd(new THREE.BoxGeometry(0.20, 0.30, 0.14), gold, 1.35, 1.65, frontZ + 0.15);
+      const sconceGlow = new THREE.Mesh(new THREE.SphereGeometry(0.105, 14, 12), lampMat);
+      sconceGlow.position.set(1.35, 1.68, frontZ + 0.25);
+      fittingRoomSuiteGroup.add(sconceGlow);
+      const plantGroup = new THREE.Group();
+      const plantPot = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.13, 0.27, 16), cream);
+      plantPot.position.y = 0.135;
+      plantGroup.add(plantPot);
+      const plantLeaves = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 12), plantMat);
+      plantLeaves.position.y = 0.48;
+      plantLeaves.scale.set(0.78, 1.25, 0.78);
+      plantGroup.add(plantLeaves);
+      plantGroup.position.set(1.78, 0.15, frontZ + 0.38);
+      fittingRoomSuiteGroup.add(plantGroup);
+
+      // One flat cream signboard, mounted directly above the arch.
+      const signCanvas = document.createElement('canvas');
+      signCanvas.width = 768; signCanvas.height = 180;
+      const signCtx = signCanvas.getContext('2d');
+      signCtx.fillStyle = '#f3e5d8';
+      signCtx.fillRect(8, 8, 752, 164);
+      signCtx.strokeStyle = '#80654f';
+      signCtx.lineWidth = 7;
+      signCtx.strokeRect(8, 8, 752, 164);
+      signCtx.strokeStyle = '#80654f';
+      signCtx.lineWidth = 8;
+      signCtx.beginPath();
+      signCtx.moveTo(76, 68); signCtx.lineTo(76, 54);
+      signCtx.quadraticCurveTo(76, 30, 98, 30);
+      signCtx.quadraticCurveTo(120, 30, 120, 54);
+      signCtx.lineTo(120, 68); signCtx.moveTo(48, 75);
+      signCtx.lineTo(148, 75); signCtx.lineTo(98, 120); signCtx.closePath();
+      signCtx.stroke();
+      signCtx.fillStyle = '#80654f';
+      signCtx.font = 'bold 54px Arial, sans-serif';
+      signCtx.textAlign = 'center';
+      signCtx.textBaseline = 'middle';
+      signCtx.fillText('FITTING ROOM', 452, 92);
+      const signTexture = new THREE.CanvasTexture(signCanvas);
+      signTexture.colorSpace = THREE.SRGBColorSpace;
+      const signMaterial = new THREE.MeshStandardMaterial({ map: signTexture, roughness: 0.8 });
+      const signBoard = new THREE.Mesh(new THREE.BoxGeometry(3.72, 0.78, 0.14), [
+        brown, brown, brown, brown, signMaterial, brown
+      ]);
+      signBoard.position.set(0, 2.88, frontZ + 0.17);
+      signBoard.castShadow = true;
+      fittingRoomSuiteGroup.add(signBoard);
+
+      // The main entrance remains completely open: no hanging doorway curtain.
+
+      // Solid opaque roof: blocks overhead camera views into the changing area.
+      // A pink fascia around the roof edge matches the room's top trim.
+      const roof = suiteAdd(
+        new THREE.BoxGeometry(suiteW + 0.18, 0.24, suiteD + 0.18),
+        cream, 0, suiteH + 0.14 + 0.12, 0
+      );
+      roof.name = 'fitting-room-solid-roof';
+      suiteAdd(new THREE.BoxGeometry(suiteW + 0.24, 0.10, 0.16), pinkTrim,
+        0, suiteH + 0.14 + 0.02, suiteD / 2);
+      suiteAdd(new THREE.BoxGeometry(0.16, 0.10, suiteD + 0.24), pinkTrim,
+        -suiteW / 2, suiteH + 0.14 + 0.02, 0);
+      suiteAdd(new THREE.BoxGeometry(0.16, 0.10, suiteD + 0.24), pinkTrim,
+        suiteW / 2, suiteH + 0.14 + 0.02, 0);
+
+      // Full-height privacy divider separates MEN and WOMEN changing bays.
+      suiteAdd(new THREE.BoxGeometry(0.18, suiteH - 0.35, suiteD - 0.55),
+        cream, 0, (suiteH - 0.35) / 2 + 0.16, -0.08);
+
+      fittingRoomSuiteGroup.position.set(suiteCenterX, 0, suiteCenterZ);
+      scene.add(fittingRoomSuiteGroup);
+
+      // Two private changing bays remain functional. Their visuals are curtains
+      // and mounted labels only; removing the old stacked booth wall frames avoids
+      // the thin, messy, overlapping appearance from the previous build.
       FITTING_ROOM_LAYOUT.forEach((spec, index) => {
         const group = new THREE.Group();
-        const boothW = 2.22, boothD = 1.92, wallH = 2.35, wallT = 0.12;
-        const add = (geo, mat, x, y, z, parent = group) => {
-          const m = new THREE.Mesh(geo, mat);
-          m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true;
-          parent.add(m); return m;
-        };
-        // Raised cream floor and rear/side walls; the front remains open for the curtain.
-        add(new THREE.BoxGeometry(boothW, 0.12, boothD), cream, 0, 0.08, 0);
-        add(new THREE.BoxGeometry(boothW + 0.12, 0.08, boothD + 0.12), trim, 0, 0.025, 0);
-        add(new THREE.BoxGeometry(boothW, wallH, wallT), cream, 0, wallH / 2 + 0.12, -boothD / 2 + wallT / 2);
-        add(new THREE.BoxGeometry(wallT, wallH, boothD), cream, -boothW / 2 + wallT / 2, wallH / 2 + 0.12, 0);
-        add(new THREE.BoxGeometry(wallT, wallH, boothD), cream, boothW / 2 - wallT / 2, wallH / 2 + 0.12, 0);
-        // Molding trims around the booth perimeter.
-        add(new THREE.BoxGeometry(boothW, 0.075, 0.075), trim, 0, 0.24, boothD / 2 - 0.03);
-        add(new THREE.BoxGeometry(boothW, 0.075, 0.075), trim, 0, wallH + 0.12, -boothD / 2);
-        [-1, 1].forEach(side => {
-          add(new THREE.BoxGeometry(0.075, 0.075, boothD), trim, side * (boothW / 2 - 0.02), 0.24, 0);
-          add(new THREE.BoxGeometry(0.075, 0.075, boothD), trim, side * (boothW / 2 - 0.02), wallH + 0.12, 0);
+        const boothW = 2.22, boothD = 1.92, wallH = 2.35;
+        const curtainMat = new THREE.MeshStandardMaterial({
+          color: spec.curtainColor, roughness: 0.94, side: THREE.DoubleSide
         });
-        // Mirror on the back wall, with a rounded-looking gold frame.
-        const mirrorFrame = add(new THREE.BoxGeometry(0.66, 1.28, 0.09), gold, 0.42, 1.05, -boothD / 2 + 0.075);
-        const mirror = add(new THREE.BoxGeometry(0.53, 1.13, 0.035), mirrorMat, 0.42, 1.05, -boothD / 2 + 0.125);
-        mirrorFrame.userData.isFittingMirror = true;
-        // Small round stool and wall hook.
-        add(new THREE.CylinderGeometry(0.24, 0.27, 0.13, 18), rugMats[index], -0.48, 0.24, -0.12);
-        add(new THREE.CylinderGeometry(0.055, 0.07, 0.30, 10), trim, -0.48, 0.07, -0.12);
-        add(new THREE.TorusGeometry(0.065, 0.022, 7, 12, Math.PI), gold, -0.68, 1.72, -boothD / 2 + 0.11);
-        // Curved-look curtain rail, with two pleated panels that slide outward when open.
-        add(new THREE.CylinderGeometry(0.045, 0.045, boothW + 0.12, 12), gold, 0, wallH + 0.12, boothD / 2 - 0.10).rotation.z = Math.PI / 2;
-        const curtainMat = new THREE.MeshStandardMaterial({ color: spec.curtainColor, roughness: 0.92, side: THREE.DoubleSide });
         const curtainGroup = new THREE.Group();
         const panels = [];
         [-1, 1].forEach(side => {
           const panel = new THREE.Group();
           const panelW = boothW * 0.51;
-          for (let pleat = 0; pleat < 7; pleat++) {
-            const pleatMesh = new THREE.Mesh(new THREE.BoxGeometry(panelW / 7, wallH * 0.78, 0.055), curtainMat);
-            pleatMesh.position.set((pleat - 3) * (panelW / 7), 0, 0);
-            pleatMesh.castShadow = true; panel.add(pleatMesh);
+          for (let pleat = 0; pleat < 9; pleat++) {
+            const pleatMesh = new THREE.Mesh(
+              new THREE.BoxGeometry(panelW / 9, wallH * 0.78, 0.06), curtainMat
+            );
+            pleatMesh.position.set((pleat - 4) * (panelW / 9), 0, 0);
+            pleatMesh.castShadow = true;
+            panel.add(pleatMesh);
           }
-          const hem = new THREE.Mesh(new THREE.BoxGeometry(panelW, 0.07, 0.065), curtainMat);
-          hem.position.y = -wallH * 0.39; panel.add(hem);
+          const hem = new THREE.Mesh(new THREE.BoxGeometry(panelW, 0.07, 0.07), curtainMat);
+          hem.position.y = -wallH * 0.39;
+          panel.add(hem);
           panel.position.set(side * panelW * 0.245, wallH * 0.52, boothD / 2 - 0.11);
           curtainGroup.add(panel);
-          // Keep each curtain panel on the front track and strictly inside the booth footprint.
-          // The panels slide sideways along the doorway; they never swing outward.
           const maxPanelCenterX = Math.max(0, boothW / 2 - panelW / 2 - 0.055);
           panels.push({
-            mesh: panel,
-            side,
-            minX: -maxPanelCenterX,
-            maxX: maxPanelCenterX,
+            mesh: panel, side, minX: -maxPanelCenterX, maxX: maxPanelCenterX,
             openX: side * maxPanelCenterX,
             closedX: side * Math.min(maxPanelCenterX, panelW * 0.245)
           });
         });
         group.add(curtainGroup);
-        // Pastel sign above entrance and soft mat outside.
-        const sign = add(new THREE.BoxGeometry(1.85, 0.34, 0.10), index === 0 ? rugMats[0] : rugMats[1], 0, wallH + 0.56, boothD / 2 - 0.02);
-        // Physical, non-billboarding sign plaque. The canvas is only a texture;
-        // the sign itself is a BoxGeometry mesh parented directly to this booth.
-        const makeFittingRoomSign = (text, background, width, height, depth = 0.07) => {
+
+        const makeFittingRoomSign = (text, background, width, height) => {
           const canvas = document.createElement('canvas');
-          canvas.width = 512;
-          canvas.height = 128;
+          canvas.width = 512; canvas.height = 128;
           const ctx = canvas.getContext('2d');
-          ctx.clearRect(0, 0, canvas.width, canvas.height);
           ctx.fillStyle = background;
-          ctx.beginPath();
-          ctx.roundRect(8, 8, 496, 112, 26);
-          ctx.fill();
-          ctx.strokeStyle = '#c9ad91';
+          ctx.fillRect(4, 4, 504, 120);
+          ctx.strokeStyle = '#80654f';
           ctx.lineWidth = 5;
-          ctx.stroke();
+          ctx.strokeRect(4, 4, 504, 120);
           ctx.fillStyle = '#59483d';
-          ctx.font = 'bold 43px Inter, Arial, sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(text, 256, 66, 470);
+          ctx.font = 'bold 43px Arial, sans-serif';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(text, 256, 66);
           const texture = new THREE.CanvasTexture(canvas);
           texture.colorSpace = THREE.SRGBColorSpace;
-          texture.needsUpdate = true;
-          const frontMaterial = new THREE.MeshStandardMaterial({
-            map: texture, roughness: 0.78, metalness: 0.02
-          });
-          const edgeMaterial = new THREE.MeshStandardMaterial({
-            color: 0xc9ad91, roughness: 0.72
-          });
-          const materials = [
-            edgeMaterial, edgeMaterial, edgeMaterial, edgeMaterial,
-            frontMaterial, edgeMaterial
-          ];
-          const signMesh = new THREE.Mesh(
-            new THREE.BoxGeometry(width, height, depth),
-            materials
-          );
-          signMesh.castShadow = true;
-          signMesh.receiveShadow = true;
-          signMesh.rotation.set(0, 0, 0);
-          signMesh.userData.isFittingRoomSign = true;
-          group.add(signMesh);
-          return signMesh;
+          const front = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.8 });
+          const edge = new THREE.MeshStandardMaterial({ color: 0xc9ad91, roughness: 0.75 });
+          const sign = new THREE.Mesh(new THREE.BoxGeometry(width, height, 0.055),
+            [edge, edge, edge, edge, front, edge]);
+          sign.castShadow = true;
+          group.add(sign);
+          return sign;
         };
-        const signLabel = makeFittingRoomSign(
-          index === 0 ? 'FITTING ROOM 1' : 'FITTING ROOM 2',
-          index === 0 ? '#f8dce8' : '#daf1e9',
-          1.85, 0.34, 0.075
-        );
-        signLabel.name = `fitting-room-${index + 1}-static-sign`;
-        signLabel.position.set(0, wallH + 0.58, boothD / 2 + 0.045);
-
-        add(new THREE.BoxGeometry(1.85, 0.045, 0.72), rugMats[index], 0, 0.035, boothD / 2 + 0.40);
-        // OPEN / IN USE badges are also fixed physical plaques, not camera-facing sprites.
-        const statusOpen = makeFittingRoomSign('OPEN', '#d8f1e8', 0.90, 0.25, 0.055);
-        statusOpen.name = `fitting-room-${index + 1}-open-sign`;
-        statusOpen.position.set(0, wallH + 0.20, boothD / 2 + 0.045);
-        const statusBusy = makeFittingRoomSign('IN USE', '#f4c7d7', 0.90, 0.25, 0.055);
-        statusBusy.name = `fitting-room-${index + 1}-busy-sign`;
+        const roomLabel = makeFittingRoomSign(spec.name, index === 0 ? '#f8dce8' : '#daf1e9', 1.02, 0.27);
+        roomLabel.position.set(0, wallH + 0.10, boothD / 2 + 0.035);
+        const statusOpen = makeFittingRoomSign('OPEN', '#d8f1e8', 0.72, 0.22);
+        statusOpen.position.set(0, wallH - 0.18, boothD / 2 + 0.04);
+        const statusBusy = makeFittingRoomSign('IN USE', '#f4c7d7', 0.72, 0.22);
         statusBusy.position.copy(statusOpen.position);
         statusBusy.visible = false;
+
         group.position.set(spec.x, 0, spec.z);
         scene.add(group);
-        fittingRooms.push({ id: index + 1, group, pos: new THREE.Vector3(spec.x, 0, spec.z), entrance: new THREE.Vector3(spec.x, 0, spec.z + boothD / 2 + 0.38), inside: new THREE.Vector3(spec.x, 0, spec.z + 0.02), panels, statusOpen, statusBusy, occupied: false, curtainClosed: false, curtainColor: spec.curtainColor });
+        fittingRooms.push({
+          id: index + 1, group,
+          pos: new THREE.Vector3(spec.x, 0, spec.z),
+          entrance: new THREE.Vector3(spec.x, 0, spec.z + boothD / 2 + 0.38),
+          inside: new THREE.Vector3(spec.x, 0, spec.z + 0.02),
+          panels, statusOpen, statusBusy,
+          occupied: false, curtainClosed: false, curtainColor: spec.curtainColor
+        });
       });
+      applyFloorStyle(1);
     }
 
     function setFittingRoomCurtain(room, closed, dt = 1) {
@@ -5112,7 +5290,10 @@
 
     function renderUpgradeModal() {
       updateHUD();
-      renderFlooringPanel();
+      if (document.getElementById('build-panel-floor') && !document.getElementById('build-panel-floor').classList.contains('hidden')) {
+        updateBuildFloorControls();
+        renderFlooringPanel('build-flooring-panel');
+      }
       const container = document.getElementById('upgrade-list');
       container.innerHTML = '';
       getUpgrades().forEach(u => {
@@ -5547,7 +5728,8 @@
         ['tab-build-plants', 'build-panel-plants'],
         ['tab-build-walls', 'build-panel-walls'],
         ['tab-build-lights', 'build-panel-lights'],
-        ['tab-build-shop', 'build-panel-shop']
+        ['tab-build-shop', 'build-panel-shop'],
+        ['tab-build-floor', 'build-panel-floor']
       ];
       tabIds.forEach(([tId, pId]) => {
         const tEl = document.getElementById(tId);
@@ -5564,7 +5746,25 @@
               op.classList.toggle('flex', otherP === pId);
             }
           });
+          if (tId === 'tab-build-floor') {
+            updateBuildFloorControls();
+            renderFlooringPanel('build-flooring-panel');
+          }
         });
+      });
+
+      const buildFloor1Btn = document.getElementById('btn-build-floor-1f');
+      const buildFloor2Btn = document.getElementById('btn-build-floor-2f');
+      if (buildFloor1Btn) buildFloor1Btn.addEventListener('click', () => {
+        applyFloorVisibility('1f');
+        updateBuildFloorControls();
+        renderFlooringPanel('build-flooring-panel');
+      });
+      if (buildFloor2Btn) buildFloor2Btn.addEventListener('click', () => {
+        if (!state.floor2Unlocked || !state.floor2Built) return;
+        applyFloorVisibility('2f');
+        updateBuildFloorControls();
+        renderFlooringPanel('build-flooring-panel');
       });
 
       const mBtnContext = document.getElementById('m-btn-context');
@@ -5875,6 +6075,17 @@
         e.currentTarget.classList.toggle('opacity-50', !on);
       });
 
+      document.querySelectorAll('.floor-mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const mode = btn.dataset.fmode;
+          if (mode === '2f' || mode === 'hide1f') {
+            if (!state.floor2Unlocked || !state.floor2Built) return;
+          }
+          applyFloorVisibility(mode);
+          updateBuildFloorControls();
+        });
+      });
+
       document.getElementById('btn-manage').addEventListener('click', () => {
         renderUpgradeModal();
         document.getElementById('manage-modal').classList.remove('hidden');
@@ -6178,6 +6389,13 @@
         if (typeof d.floorViewMode !== 'string') d.floorViewMode = '1f';
         if (!['wood', 'mosaic', 'carpet'].includes(d.floor1Style)) d.floor1Style = 'wood';
         if (!['wood', 'mosaic', 'carpet'].includes(d.floor2Style)) d.floor2Style = 'wood';
+        // Backward compatibility: a previously selected paid floor is treated as already purchased.
+        if (!Array.isArray(d.floor1OwnedStyles)) d.floor1OwnedStyles = ['wood'];
+        if (!Array.isArray(d.floor2OwnedStyles)) d.floor2OwnedStyles = ['wood'];
+        d.floor1OwnedStyles = ['wood', ...d.floor1OwnedStyles.filter(v => ['mosaic', 'carpet'].includes(v))];
+        d.floor2OwnedStyles = ['wood', ...d.floor2OwnedStyles.filter(v => ['mosaic', 'carpet'].includes(v))];
+        if (d.floor1Style !== 'wood' && !d.floor1OwnedStyles.includes(d.floor1Style)) d.floor1OwnedStyles.push(d.floor1Style);
+        if (d.floor2Style !== 'wood' && !d.floor2OwnedStyles.includes(d.floor2Style)) d.floor2OwnedStyles.push(d.floor2Style);
         if (typeof d.xpBonus !== 'number') d.xpBonus = 0;
         if (typeof d.playerTitle !== 'string' || !d.playerTitle.trim()) d.playerTitle = 'Starter Owner';
         if (typeof d.boutiqueTheme !== 'string' || !d.boutiqueTheme.trim()) d.boutiqueTheme = 'Classic Sage';
@@ -6356,6 +6574,10 @@
       }
       if (['wood', 'mosaic', 'carpet'].includes(d.floor1Style)) api.state.floor1Style = d.floor1Style;
       if (['wood', 'mosaic', 'carpet'].includes(d.floor2Style)) api.state.floor2Style = d.floor2Style;
+      api.state.floor1OwnedStyles = Array.isArray(d.floor1OwnedStyles) ? ['wood', ...d.floor1OwnedStyles.filter(v => ['mosaic', 'carpet'].includes(v))] : ['wood'];
+      api.state.floor2OwnedStyles = Array.isArray(d.floor2OwnedStyles) ? ['wood', ...d.floor2OwnedStyles.filter(v => ['mosaic', 'carpet'].includes(v))] : ['wood'];
+      if (api.state.floor1Style !== 'wood' && !api.state.floor1OwnedStyles.includes(api.state.floor1Style)) api.state.floor1OwnedStyles.push(api.state.floor1Style);
+      if (api.state.floor2Style !== 'wood' && !api.state.floor2OwnedStyles.includes(api.state.floor2Style)) api.state.floor2OwnedStyles.push(api.state.floor2Style);
       if (api.applyFloorStyle) { api.applyFloorStyle(1); api.applyFloorStyle(2); }
       if (typeof d.rating === 'number') api.state.rating = d.rating;
       if (typeof d.playerName === 'string' && d.playerName.trim()) api.state.playerName = d.playerName.trim();
@@ -6562,6 +6784,8 @@
         floorViewMode: api.state.floorViewMode || '1f',
         floor1Style: api.state.floor1Style || 'wood',
         floor2Style: api.state.floor2Style || 'wood',
+        floor1OwnedStyles: Array.isArray(api.state.floor1OwnedStyles) ? api.state.floor1OwnedStyles : ['wood'],
+        floor2OwnedStyles: Array.isArray(api.state.floor2OwnedStyles) ? api.state.floor2OwnedStyles : ['wood'],
         rating: api.state.rating,
         playerName: api.state.playerName || 'Owner',
         shopName: api.state.shopName || 'AHZ INDIE GAME',
