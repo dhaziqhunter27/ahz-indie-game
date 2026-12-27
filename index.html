@@ -214,6 +214,46 @@
         max-height: calc(100vh - 220px);
       }
     }
+
+
+    /* Admin Dashboard: allow the long controls list to scroll on touch and desktop.
+       The page itself stays locked; scrolling is contained inside this modal. */
+    #admin-modal {
+      align-items: flex-start !important;
+      justify-content: center !important;
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y !important;
+      padding-top: max(12px, env(safe-area-inset-top, 0px));
+      padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    }
+    #admin-modal > .glass-panel {
+      width: 100%;
+      max-height: calc(100vh - 24px);
+      max-height: calc(100dvh - max(24px, env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)));
+      overflow-y: auto !important;
+      overflow-x: hidden !important;
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+      touch-action: pan-y !important;
+      flex: 0 0 auto;
+      margin-top: auto;
+      margin-bottom: auto;
+      scrollbar-width: thin;
+    }
+    #admin-modal button,
+    #admin-modal input {
+      touch-action: manipulation;
+    }
+    @media (max-width: 640px) {
+      #admin-modal { padding-left: 10px; padding-right: 10px; }
+      #admin-modal > .glass-panel {
+        padding: 16px;
+        border-radius: 22px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -435,6 +475,26 @@
           🏗️
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Compact, collapsible mobile quick-restock selector. Five product slots remain available. -->
+  <div id="restock-selector" class="fixed bottom-[112px] sm:bottom-5 left-1/2 -translate-x-1/2 z-30 hidden pointer-events-auto w-[min(90vw,360px)]">
+    <div class="rounded-xl border border-white/70 bg-slate-900/80 backdrop-blur-md shadow-xl px-2 py-1.5">
+      <div class="flex items-center gap-2">
+        <div class="text-[9px] font-black uppercase tracking-wide text-white/85 whitespace-nowrap">📦 Quick Restock</div>
+        <div id="restock-collapsed-summary" class="flex-1 min-w-0 flex items-center gap-1.5 rounded-lg bg-white/10 border border-white/15 px-2 py-1">
+          <span id="restock-collapsed-icon" class="text-base leading-none">👕</span>
+          <span id="restock-collapsed-name" class="text-[10px] font-bold text-white truncate">T-Shirt</span>
+          <span class="text-[9px] text-emerald-200 ml-auto">Selected</span>
+        </div>
+        <button id="btn-restock-expand" type="button" aria-expanded="false" aria-label="Expand restock products" class="shrink-0 w-7 h-7 rounded-lg bg-white/15 border border-white/20 text-white text-sm font-black">⌃</button>
+      </div>
+      <div id="restock-expanded-content" class="hidden">
+        <div id="restock-slot-list" class="grid grid-cols-5 gap-1 mt-2"></div>
+        <div class="text-[8px] text-center text-white/65 mt-1">Choose one of the five available product slots.</div>
+      </div>
+      <button id="btn-restock-selected" type="button" class="mt-1.5 w-full rounded-lg bg-gradient-to-r from-pink-500 to-fuchsia-600 border border-pink-200/70 text-white text-[10px] font-black py-1.5 shadow-md active:scale-[0.98] transition">RESTOCK SELECTED ITEM</button>
     </div>
   </div>
 
@@ -1341,6 +1401,9 @@
       sneaker:{ id: 'sneaker',name: 'Sneakers', short: 'Sneaker', icon: '👟', color: 0x10b981, boxColor: 0x6ee7b7, basePrice: 80, unlocked: false, maxStock: 6 }
     };
 
+    let selectedRestockCategory = 'tshirt';
+    let restockSelectorExpanded = false;
+
     const DECOR_PRICES = {
       table: 35,
       chair: 25,
@@ -1578,6 +1641,42 @@
       }
     }
 
+    function renderRestockSelector() {
+      const list = document.getElementById('restock-slot-list');
+      const label = document.getElementById('restock-selected-label');
+      if (!list) return;
+      list.innerHTML = '';
+      Object.values(CATEGORIES).forEach((cat, index) => {
+        const unlocked = !!cat.unlocked;
+        const selected = selectedRestockCategory === cat.id;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.restockCategory = cat.id;
+        button.disabled = !unlocked;
+        button.className = `min-w-0 rounded-lg border px-0.5 py-1 flex flex-col items-center justify-center gap-0 transition ${selected ? 'bg-amber-300 border-amber-100 text-slate-900 ring-1 ring-amber-200' : unlocked ? 'bg-white/15 border-white/30 text-white' : 'bg-slate-700/70 border-white/10 text-white/45 opacity-70'}`;
+        button.innerHTML = `<span class="text-[8px] font-black">${index + 1}</span><span class="text-base leading-none">${unlocked ? cat.icon : '🔒'}</span><span class="text-[7px] font-bold leading-tight">${cat.short}</span>`;
+        button.addEventListener('pointerdown', event => {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!cat.unlocked) return;
+          selectedRestockCategory = cat.id;
+          renderRestockSelector();
+          updateMobileContextButtons();
+        });
+        list.appendChild(button);
+      });
+      const selectedCat = CATEGORIES[selectedRestockCategory] || CATEGORIES.tshirt;
+      if (label) label.textContent = `Selected: ${selectedCat.short}`;
+      const collapsedIcon = document.getElementById('restock-collapsed-icon');
+      const collapsedName = document.getElementById('restock-collapsed-name');
+      if (collapsedIcon) collapsedIcon.textContent = selectedCat.icon;
+      if (collapsedName) collapsedName.textContent = selectedCat.short;
+      const expanded = document.getElementById('restock-expanded-content');
+      const expandBtn = document.getElementById('btn-restock-expand');
+      if (expanded) expanded.classList.toggle('hidden', !restockSelectorExpanded);
+      if (expandBtn) { expandBtn.textContent = restockSelectorExpanded ? '⌄' : '⌃'; expandBtn.setAttribute('aria-expanded', String(restockSelectorExpanded)); expandBtn.setAttribute('aria-label', restockSelectorExpanded ? 'Collapse restock products' : 'Expand restock products'); }
+    }
+
     function updateMobileControlsVisibility() {
       const mc = document.getElementById('mobile-controls');
       const hint = document.getElementById('controls-hint');
@@ -1590,6 +1689,9 @@
         hint.classList.toggle('flex', showDesktopHint);
       }
 
+      const restockPanel = document.getElementById('restock-selector');
+      const shouldShowRestock = state.started && !state.buildMode && state.currentFloor === 1;
+      if (restockPanel) restockPanel.classList.toggle('hidden', !shouldShowRestock);
       if (!mc) return;
       const shouldShow = state.started && touch;
       mc.classList.toggle('hidden', !shouldShow);
@@ -1919,7 +2021,7 @@
       if (checkRingMesh) checkRingMesh.visible = show1;
       if (checkLabelSprite) checkLabelSprite.visible = show1;
       racks.forEach(r => { if (r.group) r.group.visible = show1 && CATEGORIES[r.id].unlocked; });
-      stockBoxes.forEach(b => { if (b.group) b.group.visible = show1 && CATEGORIES[b.id].unlocked; });
+      stockBoxes.forEach(b => { if (b.group) b.group.visible = false; });
       if (cashierNPC) cashierNPC.visible = show1;
       if (restockerNPC) restockerNPC.visible = show1;
 
@@ -4527,7 +4629,7 @@
 
         group.add(box1, box2, stripe, label);
         group.position.set(pos.x, 0, pos.z);
-        group.visible = cat.unlocked;
+        group.visible = false; // Replaced by the five-slot mobile restock selector.
         scene.add(group);
         stockBoxes.push({ id: cat.id, group, pos: new THREE.Vector3(pos.x, 0, pos.z) });
       });
@@ -6187,17 +6289,10 @@
         foundType = 'checkout'; foundObj = waiting; label = 'Ring Up Customer'; requiredTime = 0.85;
       }
 
-      if (!foundType && state.heldItem) {
-        const rack = racks.find(r => r.id === state.heldItem && CATEGORIES[r.id].unlocked && r.stock < r.maxStock && player.position.distanceTo(r.pos) < 2.3);
+      if (!foundType && !state.heldItem) {
+        const rack = racks.find(r => r.id === selectedRestockCategory && CATEGORIES[r.id].unlocked && r.stock < r.maxStock && player.position.distanceTo(r.pos) < 2.3);
         if (rack) {
           foundType = 'restock'; foundObj = rack; label = `Restock ${CATEGORIES[rack.id].short}`; requiredTime = 0.55;
-        }
-      }
-
-      if (!foundType && !state.heldItem) {
-        const box = stockBoxes.find(b => CATEGORIES[b.id].unlocked && player.position.distanceTo(b.pos) < 2.0);
-        if (box) {
-          foundType = 'pickup'; foundObj = box; label = `Grab ${CATEGORIES[box.id].short} Box`; requiredTime = 0.45;
         }
       }
 
@@ -6223,15 +6318,10 @@
 
         if (state.interactProgress >= 1) {
           state.interactProgress = 0;
-          if (foundType === 'pickup') {
-            state.heldItem = foundObj.id;
-            sfx.pickup();
-            updateHUD();
-          } else if (foundType === 'restock') {
+          if (foundType === 'restock') {
             const added = foundObj.maxStock - foundObj.stock;
             foundObj.stock = foundObj.maxStock;
             updateRackVisuals(foundObj);
-            state.heldItem = null;
             sfx.restock();
             spawnBurst(foundObj.pos, CATEGORIES[foundObj.id].color, 10);
             showFloatingText(foundObj.pos, `+${added} ${CATEGORIES[foundObj.id].short}`, '#2563eb');
@@ -6250,6 +6340,7 @@
     }
 
     function updateHUD() {
+      renderRestockSelector();
       document.getElementById('hud-cash').textContent = state.infiniteMoney ? '∞' : `$${state.cash}`;
       document.getElementById('hud-served').textContent = `${state.served}`;
       document.getElementById('hud-day').textContent = `${state.day}`;
@@ -6374,7 +6465,8 @@
     function unlockCategory(catId) {
       CATEGORIES[catId].unlocked = true;
       const box = stockBoxes.find(b => b.id === catId);
-      if (box) box.group.visible = isFloor1Visible();
+      if (box) box.group.visible = false;
+      renderRestockSelector();
       const rack = racks.find(r => r.id === catId);
       if (rack) {
         rack.group.visible = isFloor1Visible();
@@ -6897,6 +6989,36 @@
           state.interactProgress = 1;
         }
       });
+
+      const restockExpandBtn = document.getElementById('btn-restock-expand');
+      if (restockExpandBtn) restockExpandBtn.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        restockSelectorExpanded = !restockSelectorExpanded;
+        renderRestockSelector();
+      });
+
+      const restockNowBtn = document.getElementById('btn-restock-selected');
+      if (restockNowBtn) restockNowBtn.addEventListener('pointerdown', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        sfx.init();
+        if (!state.started || state.buildMode || state.currentFloor !== 1) return;
+        const rack = racks.find(r => r.id === selectedRestockCategory && CATEGORIES[r.id].unlocked);
+        if (!rack) return;
+        const distance = player.position.distanceTo(rack.pos);
+        if (distance >= 2.3) {
+          showFloatingText(player.position, `Go to the ${CATEGORIES[selectedRestockCategory].short} rack`, '#b45309');
+          return;
+        }
+        if (rack.stock >= rack.maxStock) {
+          showFloatingText(player.position, 'This rack is already full!', '#64748b');
+          return;
+        }
+        state.interactTarget = rack;
+        state.interactProgress = 1;
+      });
+      renderRestockSelector();
 
       const mBtnRotItem = document.getElementById('m-btn-rotate-item');
       if (mBtnRotItem) mBtnRotItem.addEventListener('pointerdown', (e) => {
