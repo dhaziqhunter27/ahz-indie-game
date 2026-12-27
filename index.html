@@ -317,6 +317,9 @@
         <button type="button" data-fmode="hide1f" class="floor-mode-btn px-2 py-2 text-[11px] font-bold text-stone-700 hover:bg-white transition">Hide 1F</button>
         <button type="button" data-fmode="all" class="floor-mode-btn px-2 py-2 text-[11px] font-bold text-stone-700 hover:bg-white transition">All</button>
       </div>
+      <button id="btn-weapon-inventory" type="button" title="Weapon Collection" class="glass-panel rounded-xl px-3 py-2 text-indigo-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
+        <span>🔫</span> <span class="hidden sm:inline">Weapons</span>
+      </button>
       <button id="btn-challenges" type="button" title="Daily & Weekly Challenges" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition relative">
         <span>🎯</span> <span class="hidden sm:inline">Challenges</span>
         <span id="challenge-reward-dot" class="hidden w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white"></span>
@@ -350,6 +353,60 @@
     <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">Q / Drag</kbd> Rotate</span>
     <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">Scroll / ±</kbd> Zoom</span>
     <span><kbd class="bg-stone-200 px-1.5 py-0.5 rounded font-bold text-stone-800">E</kbd> Put / Drop</span>
+  </div>
+
+  <!-- Zombie Night Shift HUD -->
+  <div id="night-shift-hud" class="fixed top-20 left-1/2 -translate-x-1/2 z-30 hidden pointer-events-none w-[min(92vw,360px)]">
+    <div class="rounded-2xl border-2 border-indigo-200 bg-slate-950/85 text-white shadow-xl px-4 py-3 text-center backdrop-blur">
+      <div class="text-[10px] uppercase tracking-[0.2em] font-black text-indigo-200">🧟 Zombie Night Shift</div>
+      <div class="flex items-center justify-center gap-3 mt-1">
+        <span class="text-xs font-bold">SURVIVE</span>
+        <span id="night-countdown" class="text-2xl font-black tabular-nums text-amber-300">60</span>
+        <span class="text-xs font-bold">SEC</span>
+      </div>
+      <div class="mt-2 flex items-center gap-2">
+        <span>❤️</span><div class="flex-1 h-3 rounded-full bg-white/20 overflow-hidden"><div id="night-health-bar" class="h-full rounded-full bg-rose-500 transition-all" style="width:100%"></div></div>
+        <span id="night-health-text" class="text-xs font-black tabular-nums">100/100</span>
+      </div>
+      <div id="night-hint" class="text-[10px] text-indigo-100 mt-1">Hold SPACE / click to fire · Mobile: tap SHOOT</div>
+    </div>
+  </div>
+  <div id="weapon-inventory-modal" class="fixed inset-0 z-[85] hidden items-center justify-center bg-slate-950/75 backdrop-blur-sm p-3 sm:p-5">
+    <div class="w-full max-w-4xl max-h-[90vh] overflow-hidden rounded-3xl border-2 border-indigo-200 bg-gradient-to-b from-slate-50 to-indigo-50 shadow-2xl flex flex-col">
+      <div class="p-4 sm:p-5 bg-indigo-950 text-white flex items-center justify-between gap-3">
+        <div>
+          <div class="text-xl sm:text-2xl font-black">🔫 WEAPON COLLECTION</div>
+          <div id="weapon-inventory-count" class="text-xs text-indigo-200 mt-1">1 / 10 unlocked</div>
+        </div>
+        <button id="btn-close-weapon-inventory" type="button" class="rounded-xl bg-white/15 hover:bg-white/25 px-3 py-2 font-bold">✕</button>
+      </div>
+      <div class="p-3 sm:p-5 overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="text-xs font-bold text-slate-600">Tap an unlocked weapon to equip it for your next Zombie Night.</div>
+          <div id="weapon-equipped-label" class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-1 text-[11px] font-black">EQUIPPED: STARTER SPARK</div>
+        </div>
+        <div id="weapon-inventory-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="weapon-reward-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div class="w-full max-w-2xl rounded-3xl border-2 border-amber-300 bg-gradient-to-b from-indigo-950 via-slate-900 to-slate-950 p-4 sm:p-6 text-white shadow-2xl">
+      <div class="text-center">
+        <div class="text-3xl">🏆 🎁 ✨</div>
+        <div class="mt-1 text-2xl sm:text-3xl font-black text-amber-300">NIGHT SURVIVED!</div>
+        <div class="mt-1 text-sm text-indigo-100">Choose ONE weapon to add to your collection.</div>
+        <div class="mt-1 text-[11px] text-indigo-200">Your new weapon will be equipped for the next night.</div>
+      </div>
+      <div id="weapon-reward-choices" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5"></div>
+      <div class="text-center text-[10px] text-indigo-200 mt-4">One choice only · Your other two rewards will disappear.</div>
+    </div>
+  </div>
+
+  <div id="night-mobile-shoot" class="fixed bottom-7 right-6 z-40 hidden pointer-events-auto">
+    <button id="night-shoot-btn" type="button" class="rounded-full w-20 h-20 border-4 border-white bg-rose-500 text-white font-black shadow-xl active:scale-95">
+      SHOOT
+    </button>
   </div>
 
   <!-- Mobile Touch Controls (PUBG / MLBB Style — Auto-Hidden on Desktop) -->
@@ -740,6 +797,27 @@
           <button id="btn-admin-floor-test" type="button" class="shrink-0 px-4 py-1.5 rounded-xl text-xs font-extrabold bg-stone-200 text-stone-700 transition">OFF</button>
         </div>
         <div class="text-[10px] text-amber-800 mt-2">ON = bypass level and cash requirements. Test choices are saved separately on this device and never sent to the normal cloud save.</div>
+      </div>
+
+      <div class="bg-violet-50 rounded-2xl p-4 border border-violet-200 mb-3">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs font-extrabold text-violet-900">D. Weapon Testing Unlock</div>
+            <div id="admin-weapon-test-status" class="text-[11px] text-violet-800 mt-1">OFF · Normal weapon unlocks active.</div>
+          </div>
+          <button id="btn-admin-weapons-all" type="button" class="shrink-0 px-4 py-1.5 rounded-xl text-xs font-extrabold bg-stone-200 text-stone-700 transition">OFF</button>
+        </div>
+        <div class="text-[10px] text-violet-800 mt-2">ON = preview and equip all 10 weapons for testing. Test unlocks and test-only equipment are not written to the normal player cloud save.</div>
+      </div>
+
+      <div class="bg-sky-50 rounded-2xl p-4 border border-sky-200 mb-3">
+        <div class="text-xs font-extrabold text-sky-900 mb-2">E. Set Game Time</div>
+        <div id="admin-time-status" class="text-[11px] text-sky-800 mb-2">Current game phase: DAY</div>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-admin-set-day" type="button" class="rounded-xl px-3 py-2 text-xs font-black bg-amber-400 hover:bg-amber-500 text-amber-950 transition">☀️ FORCE DAY</button>
+          <button id="btn-admin-set-night" type="button" class="rounded-xl px-3 py-2 text-xs font-black bg-indigo-700 hover:bg-indigo-800 text-white transition">🌙 START ZOMBIE NIGHT</button>
+        </div>
+        <div class="text-[10px] text-sky-800 mt-2">Start or end Zombie Night Shift whenever you want. Forcing DAY ends an active night without a survival reward.</div>
       </div>
 
       <div class="bg-white/80 rounded-2xl p-4 border border-stone-200 mb-3">
@@ -1189,6 +1267,34 @@
         setTimeout(() => this.playTone(784, 0.18, 'triangle', 0.14), 160);
       }
       door() { this.playTone(660, 0.14, 'sine', 0.06, -40); }
+      nightGun() {
+        this.playTone(210, 0.055, 'sawtooth', 0.075, -115);
+        setTimeout(() => this.playTone(620, 0.045, 'triangle', 0.035, -250), 18);
+      }
+      zombieGroan() {
+        this.playTone(105 + Math.random() * 35, 0.42, 'sawtooth', 0.035, -42);
+        setTimeout(() => this.playTone(82, 0.28, 'triangle', 0.022, -24), 100);
+      }
+      zombieHit() { this.playTone(185, 0.07, 'square', 0.035, -75); }
+      zombieDefeat() {
+        this.playTone(390, 0.11, 'triangle', 0.07, -160);
+        setTimeout(() => this.playTone(245, 0.16, 'sine', 0.055, -100), 65);
+      }
+      heartPickup() {
+        this.playTone(660, 0.09, 'sine', 0.07, 180);
+        setTimeout(() => this.playTone(990, 0.16, 'sine', 0.055, 180), 75);
+      }
+      nightAlarm() {
+        this.playTone(440, 0.18, 'square', 0.045, 150);
+        setTimeout(() => this.playTone(330, 0.2, 'square', 0.04, -100), 210);
+        setTimeout(() => this.playTone(440, 0.18, 'square', 0.045, 150), 430);
+      }
+      morningJingle() {
+        [523, 659, 784, 1046].forEach((n, i) => setTimeout(() => this.playTone(n, 0.18, 'triangle', 0.055), i * 95));
+      }
+      lootReveal() {
+        [392, 523, 659, 784].forEach((n, i) => setTimeout(() => this.playTone(n, 0.13, 'sine', 0.05), i * 80));
+      }
     }
     const sfx = new SoundFX();
 
@@ -1309,6 +1415,8 @@
       day: 1,
       dayTimer: 0,
       dayDuration: 90,
+      weaponInventory: [],
+      equippedNightWeapon: 'starter_spark',
       playerLevel: 1,
       xp: 0,
       xpBonus: 0,
@@ -1408,6 +1516,21 @@
       { x: -3.85, z: -6.55, curtainColor: 0xb9e5d9, name: 'WOMEN' }
     ];
     let clock = new THREE.Clock();
+    // Zombie Night Shift is a temporary gameplay phase; it is deliberately not
+    // added to the cloud-save schema, so existing player saves remain compatible.
+    let nightPhase = 'day';
+    let nightTimer = 0;
+    let nightHealth = 100;
+    let nightFireCooldown = 0;
+    let nightSpawnCooldown = 0;
+    let nightDamageCooldown = 0;
+    let nightZombies = [];
+    let nightHearts = [];
+    let nightBlaster = null;
+    let adminWeaponPreviewAll = false;
+    let nightDirectionalLight = null;
+    let nightAmbientLight = null;
+    let nightOriginalBackground = null;
 
     let SHOP_W = 18;
     let SHOP_D = 16;
@@ -5167,6 +5290,572 @@
       if (window.scheduleCloudSave) window.scheduleCloudSave();
     }
 
+    const NIGHT_WEAPON_CATALOG = {
+      starter_spark: { id: 'starter_spark', name: 'Starter Spark', rarity: 'Common', color: '#cbd5e1', damage: 1, icon: '🔹', description: 'A trusty little energy blaster.' },
+      bubble_burst: { id: 'bubble_burst', name: 'Bubble Burst', rarity: 'Common', color: '#cbd5e1', damage: 1, icon: '🫧', description: 'A bubbly basic blaster.' },
+      pop_star: { id: 'pop_star', name: 'Pop Star', rarity: 'Uncommon', color: '#60a5fa', damage: 2, icon: '⭐', description: 'A brighter burst with extra punch.' },
+      mint_comet: { id: 'mint_comet', name: 'Mint Comet', rarity: 'Uncommon', color: '#60a5fa', damage: 2, icon: '☄️', description: 'A cool comet of energy.' },
+      candy_cannon: { id: 'candy_cannon', name: 'Candy Cannon', rarity: 'Rare', color: '#c084fc', damage: 3, icon: '🍬', description: 'A colourful high-power blaster.' },
+      rainbow_ray: { id: 'rainbow_ray', name: 'Rainbow Ray', rarity: 'Rare', color: '#c084fc', damage: 3, icon: '🌈', description: 'A focused beam of rainbow energy.' },
+      solar_flare: { id: 'solar_flare', name: 'Solar Flare', rarity: 'Gold', color: '#fbbf24', damage: 4, icon: '☀️', description: 'A golden blast with serious sparkle.' },
+      royal_comet: { id: 'royal_comet', name: 'Royal Comet', rarity: 'Gold', color: '#fbbf24', damage: 4, icon: '👑', description: 'A royal-grade energy weapon.' },
+      galaxy_crown: { id: 'galaxy_crown', name: 'Galaxy Crown', rarity: 'Legendary', color: '#fb7185', damage: 6, icon: '💫', description: 'An ultra-rare cosmic blaster.' },
+      starfall_legend: { id: 'starfall_legend', name: 'Starfall Legend', rarity: 'Legendary', color: '#fb7185', damage: 6, icon: '🌠', description: 'A legendary burst of starlight.' }
+    };
+
+    function rollWeaponRarity() {
+      const roll = Math.random() * 100;
+      if (roll < 1) return 'Legendary';
+      if (roll < 10) return 'Gold';
+      if (roll < 35) return 'Rare';
+      if (roll < 70) return 'Uncommon';
+      return 'Common';
+    }
+
+    function rollOneWeapon() {
+      const rarity = rollWeaponRarity();
+      const pool = Object.values(NIGHT_WEAPON_CATALOG).filter(w => w.rarity === rarity && w.id !== 'starter_spark');
+      return pool[Math.floor(Math.random() * pool.length)] || NIGHT_WEAPON_CATALOG.starter_spark;
+    }
+
+    function getPersistentlyOwnedNightWeaponIds() {
+      const ids = new Set(['starter_spark']);
+      (Array.isArray(state.weaponInventory) ? state.weaponInventory : []).forEach(item => {
+        if (item && NIGHT_WEAPON_CATALOG[item.id]) ids.add(item.id);
+      });
+      return ids;
+    }
+
+    function getOwnedNightWeaponIds() {
+      const ids = getPersistentlyOwnedNightWeaponIds();
+      if (state.isAdmin && adminWeaponPreviewAll) {
+        Object.keys(NIGHT_WEAPON_CATALOG).forEach(id => ids.add(id));
+      }
+      return ids;
+    }
+
+    function updateAdminWeaponTestButton() {
+      const button = document.getElementById('btn-admin-weapons-all');
+      const status = document.getElementById('admin-weapon-test-status');
+      if (!button || !status) return;
+      const enabled = Boolean(state.isAdmin && adminWeaponPreviewAll);
+      button.textContent = enabled ? 'ON' : 'OFF';
+      button.className = enabled
+        ? 'shrink-0 px-4 py-1.5 rounded-xl text-xs font-extrabold bg-violet-600 text-white transition'
+        : 'shrink-0 px-4 py-1.5 rounded-xl text-xs font-extrabold bg-stone-200 text-stone-700 transition';
+      status.textContent = enabled
+        ? 'ON · All 10 weapons available for admin testing only.'
+        : 'OFF · Normal weapon unlocks active.';
+    }
+
+    function updateAdminTimeStatus() {
+      const status = document.getElementById('admin-time-status');
+      if (status) status.textContent = `Current game phase: ${nightPhase === 'night' ? 'ZOMBIE NIGHT' : 'DAY'}`;
+    }
+
+    function setAdminGameTime(mode) {
+      if (!state.isAdmin) return;
+      if (mode === 'night') {
+        const rewardModal = document.getElementById('weapon-reward-modal');
+        if (rewardModal) { rewardModal.classList.add('hidden'); rewardModal.classList.remove('flex'); }
+        state.dayPaused = false;
+        if (nightPhase !== 'night') beginZombieNight();
+      } else {
+        if (nightPhase === 'night') {
+          finishZombieNight(false);
+        } else {
+          nightPhase = 'day';
+          nightTimer = 0;
+          if (nightBlaster) nightBlaster.visible = false;
+          nightZombies.forEach(z => scene.remove(z));
+          nightHearts.forEach(h => scene.remove(h.mesh));
+          nightZombies.length = 0;
+          nightHearts.length = 0;
+          setNightLighting(false);
+          customers.forEach(c => { if (c.mesh) c.mesh.visible = true; });
+          updateNightHUD();
+        }
+        const rewardModal = document.getElementById('weapon-reward-modal');
+        if (rewardModal) { rewardModal.classList.add('hidden'); rewardModal.classList.remove('flex'); }
+        state.dayPaused = false;
+        state.dayTimer = 0;
+      }
+      updateAdminTimeStatus();
+      updateHUD();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function renderWeaponInventory() {
+      const grid = document.getElementById('weapon-inventory-grid');
+      const count = document.getElementById('weapon-inventory-count');
+      const equippedLabel = document.getElementById('weapon-equipped-label');
+      if (!grid) return;
+      const owned = getOwnedNightWeaponIds();
+      const equipped = state.equippedNightWeapon || 'starter_spark';
+      const catalog = Object.values(NIGHT_WEAPON_CATALOG);
+      if (count) count.textContent = `${owned.size} / ${catalog.length} unlocked`;
+      const equippedWeapon = NIGHT_WEAPON_CATALOG[equipped] || NIGHT_WEAPON_CATALOG.starter_spark;
+      if (equippedLabel) equippedLabel.textContent = `EQUIPPED: ${equippedWeapon.name.toUpperCase()}`;
+      grid.innerHTML = '';
+      catalog.forEach(weapon => {
+        const unlocked = owned.has(weapon.id);
+        const isEquipped = equipped === weapon.id;
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border-2 p-3 ${unlocked ? 'bg-white shadow-sm' : 'bg-slate-200/70 opacity-75'}`;
+        card.style.borderColor = isEquipped ? '#10b981' : (unlocked ? weapon.color : '#cbd5e1');
+        const action = unlocked
+          ? `<button type="button" data-equip-weapon="${weapon.id}" class="mt-3 w-full rounded-xl px-3 py-2 text-xs font-black ${isEquipped ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-600 hover:bg-indigo-700 text-white'}">${isEquipped ? '✓ CURRENTLY EQUIPPED' : 'EQUIP WEAPON'}</button>`
+          : `<div class="mt-3 w-full rounded-xl bg-slate-300 text-slate-600 px-3 py-2 text-center text-xs font-black">🔒 NOT UNLOCKED</div>`;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-3xl ${unlocked ? '' : 'grayscale'}">${unlocked ? weapon.icon : '🔒'}</span>
+            <span class="rounded-full px-2 py-1 text-[9px] font-black" style="background:${unlocked ? weapon.color : '#cbd5e1'};color:#172033">${weapon.rarity.toUpperCase()}</span>
+          </div>
+          <div class="mt-2 font-black text-slate-800">${unlocked ? weapon.name : '??? Mystery Weapon'}</div>
+          <div class="text-[11px] text-slate-500 mt-1">${unlocked ? weapon.description : 'Survive Zombie Nights and choose this weapon from a reward.'}</div>
+          <div class="mt-2 text-xs font-bold text-indigo-700">⚡ Damage: ${unlocked ? weapon.damage : '???'}</div>
+          ${action}`;
+        grid.appendChild(card);
+      });
+      grid.querySelectorAll('[data-equip-weapon]').forEach(button => {
+        button.addEventListener('click', () => {
+          const id = button.getAttribute('data-equip-weapon');
+          if (!getOwnedNightWeaponIds().has(id)) return;
+          const persistentlyOwned = getPersistentlyOwnedNightWeaponIds().has(id);
+          if (!persistentlyOwned && !(state.isAdmin && adminWeaponPreviewAll)) return;
+          state.equippedNightWeapon = id;
+          updateNightBlasterAppearance();
+          renderWeaponInventory();
+          if (persistentlyOwned && window.scheduleCloudSave) window.scheduleCloudSave();
+          if (player) showFloatingText(player.position, `${NIGHT_WEAPON_CATALOG[id].icon} ${NIGHT_WEAPON_CATALOG[id].name} equipped!`, '#059669');
+          sfx.upgrade();
+        });
+      });
+    }
+
+    function openWeaponInventory() {
+      const modal = document.getElementById('weapon-inventory-modal');
+      if (!modal) return;
+      renderWeaponInventory();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeWeaponInventory() {
+      const modal = document.getElementById('weapon-inventory-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function showWeaponRewardChoices() {
+      const modal = document.getElementById('weapon-reward-modal');
+      const container = document.getElementById('weapon-reward-choices');
+      if (!modal || !container) return;
+      const choices = [rollOneWeapon(), rollOneWeapon(), rollOneWeapon()];
+      // Avoid presenting the exact same weapon more than once in one reward screen.
+      for (let i = 1; i < choices.length; i++) {
+        let attempts = 0;
+        while (choices.slice(0, i).some(w => w.id === choices[i].id) && attempts++ < 8) choices[i] = rollOneWeapon();
+      }
+      container.innerHTML = '';
+      choices.forEach((weapon, index) => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'rounded-2xl border-2 bg-white/10 hover:bg-white/20 p-4 text-left transition active:scale-[0.98] min-h-[172px]';
+        card.style.borderColor = weapon.color;
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-3xl">${weapon.icon}</span>
+            <span class="rounded-full px-2 py-1 text-[10px] font-black" style="background:${weapon.color};color:#171717">${weapon.rarity.toUpperCase()}</span>
+          </div>
+          <div class="mt-3 font-black text-base">${weapon.name}</div>
+          <div class="text-[11px] text-indigo-100 mt-1">${weapon.description}</div>
+          <div class="mt-3 text-xs font-bold text-amber-200">⚡ Damage ${weapon.damage}</div>
+          <div class="mt-2 text-[10px] text-emerald-200 font-bold">CHOOSE THIS WEAPON →</div>`;
+        card.addEventListener('click', () => chooseNightWeapon(weapon));
+        container.appendChild(card);
+      });
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      state.dayPaused = true;
+      sfx.init();
+      sfx.lootReveal();
+    }
+
+    function chooseNightWeapon(weapon) {
+      if (!weapon || !state.dayPaused) return;
+      const owned = Array.isArray(state.weaponInventory) ? state.weaponInventory : [];
+      owned.push({ id: weapon.id, obtainedAtDay: state.day, rarity: weapon.rarity });
+      state.weaponInventory = owned;
+      state.equippedNightWeapon = weapon.id;
+      updateNightBlasterAppearance();
+      const modal = document.getElementById('weapon-reward-modal');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+      state.dayPaused = false;
+      if (player) showFloatingText(player.position, `${weapon.icon} ${weapon.name} equipped!`, weapon.color);
+      sfx.upgrade();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function addWeaponPart(group, geometry, material, position, rotation = null, scale = null) {
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.position.set(position[0], position[1], position[2]);
+      if (rotation) mesh.rotation.set(rotation[0], rotation[1], rotation[2]);
+      if (scale) mesh.scale.set(scale[0], scale[1], scale[2]);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+      return mesh;
+    }
+
+    // Each catalog weapon gets its own silhouette and signature 3D details.
+    // The group is parented to the Shop Owner, so it follows the character in every view.
+    function buildNightWeaponModel(group, weaponId) {
+      const weapon = NIGHT_WEAPON_CATALOG[weaponId] || NIGHT_WEAPON_CATALOG.starter_spark;
+      const palettes = {
+        starter_spark: [0x6b8de3, 0xf8a6c8, 0xb8f3ff],
+        bubble_burst: [0x65cde0, 0xe5fbff, 0x9cecff],
+        pop_star: [0x477de8, 0xf5c7ff, 0xffe17a],
+        mint_comet: [0x55bda4, 0xd8fff0, 0x8affd2],
+        candy_cannon: [0xb65bd8, 0xff9ecb, 0xffe4f1],
+        rainbow_ray: [0x5c78db, 0x9cecff, 0xffa7df],
+        solar_flare: [0xd18a24, 0xffdc72, 0xfff3b0],
+        royal_comet: [0x9c6a25, 0xf4d47a, 0xffe7a3],
+        galaxy_crown: [0x49327f, 0xf08acb, 0xb7a5ff],
+        starfall_legend: [0x273e80, 0xffd36e, 0x9beaff]
+      };
+      const [base, accent, glow] = palettes[weaponId] || palettes.starter_spark;
+      const bodyMat = new THREE.MeshStandardMaterial({ color: base, roughness: 0.34, metalness: weapon.rarity === 'Legendary' || weapon.rarity === 'Gold' ? 0.48 : 0.18 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: accent, roughness: 0.3, metalness: 0.24 });
+      const glowMat = new THREE.MeshStandardMaterial({ color: glow, emissive: glow, emissiveIntensity: weapon.rarity === 'Legendary' ? 1.25 : 0.72, roughness: 0.22, metalness: 0.12 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x30334d, roughness: 0.62, metalness: 0.16 });
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd36e, roughness: 0.26, metalness: 0.72 });
+      const box = (w,h,d) => new THREE.BoxGeometry(w,h,d);
+      const sphere = new THREE.SphereGeometry(1, 12, 10);
+      const cylinder = (r1,r2,h,n=12) => new THREE.CylinderGeometry(r1,r2,h,n);
+
+      // Common foundation: grip, central chassis and muzzle. Individual silhouettes are layered on top.
+      addWeaponPart(group, box(0.13,0.25,0.18), darkMat, [0,-0.17,0.10], [0.18,0,0]);
+      addWeaponPart(group, box(0.22,0.18,0.48), bodyMat, [0,0,0.17]);
+      addWeaponPart(group, box(0.235,0.035,0.34), accentMat, [0,0.105,0.15]);
+      addWeaponPart(group, cylinder(0.065,0.09,0.24), glowMat, [0,0.015,0.53], [Math.PI/2,0,0]);
+      addWeaponPart(group, sphere, glowMat, [0,0.02,0.67], null, [0.085,0.085,0.07]);
+
+      switch (weaponId) {
+        case 'starter_spark':
+          addWeaponPart(group, box(0.29,0.075,0.22), accentMat, [0,0.14,0.12]);
+          addWeaponPart(group, box(0.055,0.12,0.08), glowMat, [0,0.205,0.13]);
+          break;
+        case 'bubble_burst':
+          addWeaponPart(group, sphere, glowMat, [0,0.02,0.56], null, [0.16,0.16,0.16]);
+          [-1,1].forEach(side => addWeaponPart(group, sphere, accentMat, [side*0.13,0.11,0.23], null, [0.075,0.075,0.075]));
+          addWeaponPart(group, cylinder(0.025,0.025,0.2), accentMat, [0,-0.01,0.43], [Math.PI/2,0,0]);
+          break;
+        case 'pop_star':
+          addWeaponPart(group, new THREE.OctahedronGeometry(0.17,0), glowMat, [0,0.13,0.19], null, [1,0.75,0.42]);
+          [-1,1].forEach(side => addWeaponPart(group, box(0.12,0.045,0.25), accentMat, [side*0.16,0.015,0.17], [0,0,side*0.32]));
+          break;
+        case 'mint_comet':
+          addWeaponPart(group, cylinder(0.015,0.105,0.56,7), glowMat, [0,0.015,0.39], [Math.PI/2,0,0]);
+          addWeaponPart(group, new THREE.ConeGeometry(0.12,0.24,7), accentMat, [0,0.02,0.72], [Math.PI/2,0,0]);
+          addWeaponPart(group, box(0.28,0.045,0.18), accentMat, [0,0.16,0.08]);
+          break;
+        case 'candy_cannon':
+          addWeaponPart(group, cylinder(0.13,0.16,0.52,12), accentMat, [0,0.015,0.40], [Math.PI/2,0,0]);
+          addWeaponPart(group, cylinder(0.17,0.17,0.07,12), glowMat, [0,0.015,0.68], [Math.PI/2,0,0]);
+          addWeaponPart(group, sphere, glowMat, [0.17,0.10,0.22], null, [0.085,0.085,0.085]);
+          addWeaponPart(group, sphere, accentMat, [-0.17,0.10,0.22], null, [0.085,0.085,0.085]);
+          break;
+        case 'rainbow_ray':
+          [-1,1].forEach(side => {
+            addWeaponPart(group, cylinder(0.045,0.055,0.55,8), glowMat, [side*0.105,0.025,0.40], [Math.PI/2,0,side*0.05]);
+            addWeaponPart(group, sphere, accentMat, [side*0.105,0.025,0.70], null, [0.07,0.07,0.07]);
+          });
+          addWeaponPart(group, new THREE.TorusGeometry(0.18,0.025,6,16), accentMat, [0,0.02,0.32], [Math.PI/2,0,0]);
+          break;
+        case 'solar_flare':
+          addWeaponPart(group, new THREE.CylinderGeometry(0.17,0.13,0.46,10), goldMat, [0,0.02,0.40], [Math.PI/2,0,0]);
+          addWeaponPart(group, new THREE.TorusGeometry(0.21,0.035,8,20), glowMat, [0,0.02,0.25], [Math.PI/2,0,0]);
+          for (let i=0;i<8;i++) { const a=i*Math.PI/4; addWeaponPart(group, box(0.045,0.045,0.19), goldMat, [Math.cos(a)*0.19,0.02+Math.sin(a)*0.19,0.25], [0,0,a]); }
+          break;
+        case 'royal_comet':
+          addWeaponPart(group, box(0.34,0.10,0.28), goldMat, [0,0.17,0.13]);
+          [-1,0,1].forEach((v,i) => addWeaponPart(group, new THREE.ConeGeometry(0.07,0.19,5), accentMat, [v*0.12,0.30,0.13], [0,0,(i-1)*-0.18]));
+          addWeaponPart(group, new THREE.OctahedronGeometry(0.11,0), glowMat, [0,0.39,0.14]);
+          break;
+        case 'galaxy_crown':
+          addWeaponPart(group, new THREE.TorusGeometry(0.23,0.045,8,24), glowMat, [0,0.03,0.25], [Math.PI/2,0,0]);
+          addWeaponPart(group, new THREE.IcosahedronGeometry(0.17,1), accentMat, [0,0.02,0.36]);
+          [-1,1].forEach(side => addWeaponPart(group, new THREE.TorusGeometry(0.15,0.018,6,18), goldMat, [side*0.17,0.03,0.27], [Math.PI/2,side*0.45,0]));
+          addWeaponPart(group, new THREE.OctahedronGeometry(0.09,1), glowMat, [0,0.22,0.15]);
+          break;
+        case 'starfall_legend':
+          addWeaponPart(group, box(0.34,0.07,0.62), goldMat, [0,0.13,0.22]);
+          [-1,1].forEach(side => {
+            addWeaponPart(group, new THREE.ConeGeometry(0.13,0.48,5), accentMat, [side*0.22,0.02,0.23], [0,0,side*Math.PI/2]);
+            addWeaponPart(group, new THREE.OctahedronGeometry(0.10,1), glowMat, [side*0.19,0.12,0.52]);
+          });
+          addWeaponPart(group, new THREE.OctahedronGeometry(0.16,1), glowMat, [0,0.16,0.69]);
+          addWeaponPart(group, new THREE.TorusGeometry(0.19,0.018,6,20), goldMat, [0,0.02,0.37], [Math.PI/2,0,0]);
+          break;
+      }
+      // Tiny rarity jewel makes the weapon tier readable even at gameplay camera distance.
+      if (weapon.rarity === 'Legendary' || weapon.rarity === 'Gold') {
+        addWeaponPart(group, new THREE.OctahedronGeometry(0.075,1), goldMat, [0,0.22,0.30]);
+      }
+      group.userData.weaponId = weaponId;
+    }
+
+    function updateNightBlasterAppearance() {
+      if (!nightBlaster) return;
+      nightBlaster.traverse(object => {
+        if (!object.isMesh) return;
+        if (object.geometry) object.geometry.dispose();
+        if (Array.isArray(object.material)) object.material.forEach(material => material && material.dispose());
+        else if (object.material) object.material.dispose();
+      });
+      nightBlaster.clear();
+      buildNightWeaponModel(nightBlaster, state.equippedNightWeapon || 'starter_spark');
+    }
+
+    function createNightBlaster() {
+      if (nightBlaster || !player) return;
+      const group = new THREE.Group();
+      group.name = 'AHZ-Equipped-Night-Weapon';
+      group.position.set(0.42, 0.96, 0.36);
+      group.rotation.x = -0.08;
+      group.visible = false;
+      player.add(group);
+      nightBlaster = group;
+      updateNightBlasterAppearance();
+    }
+
+    function makeNightZombie() {
+      const group = new THREE.Group();
+      const skin = new THREE.MeshStandardMaterial({ color: 0x91b98b, roughness: 0.9 });
+      const dark = new THREE.MeshStandardMaterial({ color: 0x3e6650, roughness: 0.9 });
+      const shirt = new THREE.MeshStandardMaterial({ color: Math.random() < 0.5 ? 0x8c79b8 : 0x648da7, roughness: 0.85 });
+      const eye = new THREE.MeshBasicMaterial({ color: 0x25213a });
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.58, 0.34), shirt);
+      body.position.y = 0.72;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.31, 10, 8), skin);
+      head.position.y = 1.22;
+      const leftEye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 7, 6), eye);
+      leftEye.position.set(-0.11, 1.25, 0.27);
+      const rightEye = leftEye.clone();
+      rightEye.position.x = 0.11;
+      const mouth = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.035, 0.025), dark);
+      mouth.position.set(0, 1.09, 0.29);
+      const armGeo = new THREE.BoxGeometry(0.14, 0.48, 0.14);
+      const armL = new THREE.Mesh(armGeo, skin); armL.position.set(-0.36, 0.72, 0.12); armL.rotation.x = -0.55;
+      const armR = new THREE.Mesh(armGeo, skin); armR.position.set(0.36, 0.72, 0.12); armR.rotation.x = -0.55;
+      const legGeo = new THREE.BoxGeometry(0.17, 0.36, 0.18);
+      const legL = new THREE.Mesh(legGeo, dark); legL.position.set(-0.14, 0.18, 0);
+      const legR = new THREE.Mesh(legGeo, dark); legR.position.set(0.14, 0.18, 0);
+      group.add(body, head, leftEye, rightEye, mouth, armL, armR, legL, legR);
+      group.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      const level = Math.max(1, state.playerLevel || 1);
+      group.userData.hp = 1 + Math.floor((level - 1) / 12);
+      group.userData.speed = 0.75 + Math.min(0.75, level * 0.012) + Math.random() * 0.22;
+      group.userData.hitCooldown = 0;
+      group.userData.groanCooldown = 1.5 + Math.random() * 3;
+      group.userData.wobble = Math.random() * Math.PI * 2;
+      const side = Math.floor(Math.random() * 4);
+      const dims = getShopDimensions();
+      const x = side === 0 ? -dims.w / 2 + 1 : side === 1 ? dims.w / 2 - 1 : (Math.random() - 0.5) * (dims.w - 2);
+      const z = side === 2 ? -dims.d / 2 + 1 : side === 3 ? dims.d / 2 - 1 : (Math.random() - 0.5) * (dims.d - 2);
+      group.position.set(x, 0, z);
+      group.scale.setScalar(0.9 + Math.min(0.25, level * 0.003));
+      scene.add(group);
+      nightZombies.push(group);
+    }
+
+    function dropNightHeart(position) {
+      const group = new THREE.Group();
+      const red = new THREE.MeshStandardMaterial({ color: 0xff5b86, emissive: 0x7a1637, emissiveIntensity: 0.28 });
+      const lobe = new THREE.SphereGeometry(0.14, 9, 7);
+      const a = new THREE.Mesh(lobe, red); a.position.set(-0.09, 0.13, 0);
+      const b = new THREE.Mesh(lobe, red); b.position.set(0.09, 0.13, 0);
+      const point = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.24, 4), red);
+      point.rotation.x = Math.PI; point.position.set(0, -0.01, 0);
+      group.add(a, b, point);
+      group.position.copy(position); group.position.y = 0.55;
+      scene.add(group);
+      nightHearts.push({ mesh: group, life: 12 });
+    }
+
+    function updateNightHUD() {
+      const hud = document.getElementById('night-shift-hud');
+      const mobileShoot = document.getElementById('night-mobile-shoot');
+      if (hud) hud.classList.toggle('hidden', nightPhase !== 'night');
+      if (mobileShoot) mobileShoot.classList.toggle('hidden', nightPhase !== 'night' || !isTouchDevice());
+      const seconds = Math.max(0, Math.ceil(nightTimer));
+      const timerEl = document.getElementById('night-countdown');
+      const bar = document.getElementById('night-health-bar');
+      const text = document.getElementById('night-health-text');
+      if (timerEl) timerEl.textContent = `${seconds}`;
+      if (bar) bar.style.width = `${nightHealth}%`;
+      if (text) text.textContent = `${nightHealth}/100`;
+    }
+
+    function setNightLighting(active) {
+      if (!scene) return;
+      if (active) {
+        if (!nightOriginalBackground) nightOriginalBackground = {
+          background: scene.background ? scene.background.clone() : new THREE.Color(0xfdf2f8),
+          fog: scene.fog ? scene.fog.color.clone() : new THREE.Color(0xfdf2f8)
+        };
+        scene.background = new THREE.Color(0x17213f);
+        if (scene.fog) scene.fog.color.setHex(0x17213f);
+        if (nightDirectionalLight) nightDirectionalLight.intensity = 0.16;
+        if (nightAmbientLight) nightAmbientLight.intensity = 0.22;
+      } else {
+        if (nightOriginalBackground) {
+          scene.background = nightOriginalBackground.background.clone();
+          if (scene.fog) scene.fog.color.copy(nightOriginalBackground.fog);
+        } else {
+          scene.background = new THREE.Color(0xfdf2f8);
+          if (scene.fog) scene.fog.color.setHex(0xfdf2f8);
+        }
+        if (nightDirectionalLight) nightDirectionalLight.intensity = 0.72;
+        if (nightAmbientLight) nightAmbientLight.intensity = 0.48;
+      }
+    }
+
+    function beginZombieNight() {
+      nightPhase = 'night';
+      nightTimer = 60;
+      nightHealth = 100;
+      nightFireCooldown = 0;
+      nightSpawnCooldown = 0.8;
+      nightDamageCooldown = 0;
+      state.playerTarget = null;
+      state.interactTarget = null;
+      state.buildMode = false;
+      if (nightBlaster) nightBlaster.visible = true;
+      customers.forEach(c => { if (c.mesh) c.mesh.visible = false; });
+      setNightLighting(true);
+      updateNightHUD();
+      updateAdminTimeStatus();
+      if (player) showFloatingText(player.position, '🧟 ZOMBIE NIGHT SHIFT!', '#a5b4fc');
+      sfx.init();
+      sfx.nightAlarm();
+    }
+
+    function finishZombieNight(survived) {
+      nightPhase = 'day';
+      nightTimer = 0;
+      if (nightBlaster) nightBlaster.visible = false;
+      nightZombies.forEach(z => scene.remove(z));
+      nightHearts.forEach(h => scene.remove(h.mesh));
+      nightZombies.length = 0;
+      nightHearts.length = 0;
+      setNightLighting(false);
+      customers.forEach(c => { if (c.mesh) c.mesh.visible = true; });
+      updateNightHUD();
+      updateAdminTimeStatus();
+      if (survived) {
+        state.day += 1;
+        addXP(100, `Survived Night ${state.day - 1}`);
+        if (player) showFloatingText(player.position, `🌅 Morning! +100 XP`, '#059669');
+        sfx.morningJingle();
+        showWeaponRewardChoices();
+      } else {
+        if (player) showFloatingText(player.position, '🌅 Morning! Rest and try again.', '#64748b');
+      }
+      state.dayTimer = 0;
+      updateHUD();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
+    function fireNightBlaster() {
+      if (nightPhase !== 'night' || nightFireCooldown > 0 || !player) return;
+      nightFireCooldown = 0.32;
+      sfx.nightGun();
+      let target = null, best = 13.5;
+      for (const z of nightZombies) {
+        const d = player.position.distanceTo(z.position);
+        if (d < best) { best = d; target = z; }
+      }
+      if (!target) return;
+      const start = player.position.clone().add(new THREE.Vector3(0, 1.05, 0));
+      const end = target.position.clone().add(new THREE.Vector3(0, 0.85, 0));
+      const beamGeo = new THREE.BufferGeometry().setFromPoints([start, end]);
+      const beam = new THREE.Line(beamGeo, new THREE.LineBasicMaterial({ color: 0x9cecff, transparent: true, opacity: 0.95 }));
+      scene.add(beam);
+      setTimeout(() => { if (scene) { scene.remove(beam); beam.geometry.dispose(); beam.material.dispose(); } }, 90);
+      target.userData.hp -= Math.max(1, (NIGHT_WEAPON_CATALOG[state.equippedNightWeapon] || NIGHT_WEAPON_CATALOG.starter_spark).damage);
+      target.rotation.y = Math.atan2(start.x - target.position.x, start.z - target.position.z);
+      sfx.zombieHit();
+      if (target.userData.hp <= 0) {
+        const dropPos = target.position.clone();
+        scene.remove(target);
+        nightZombies = nightZombies.filter(z => z !== target);
+        dropNightHeart(dropPos);
+        sfx.zombieDefeat();
+        if (player) showFloatingText(dropPos, '+ HEART', '#fb7185');
+      } else {
+        target.scale.multiplyScalar(0.96);
+      }
+    }
+
+    function updateZombieNight(dt) {
+      nightTimer -= dt;
+      nightFireCooldown = Math.max(0, nightFireCooldown - dt);
+      nightSpawnCooldown -= dt;
+      nightDamageCooldown = Math.max(0, nightDamageCooldown - dt);
+      if (nightSpawnCooldown <= 0 && nightZombies.length < 9) {
+        makeNightZombie();
+        nightSpawnCooldown = Math.max(1.15, 3.2 - Math.min(1.4, (state.playerLevel || 1) * 0.018));
+      }
+      const wantsFire = keys['Space'] || keys['Mouse0'];
+      if (wantsFire) fireNightBlaster();
+      for (let i = nightZombies.length - 1; i >= 0; i--) {
+        const z = nightZombies[i];
+        const dx = player.position.x - z.position.x;
+        const dz = player.position.z - z.position.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.72) {
+          z.position.x += (dx / Math.max(0.001, dist)) * z.userData.speed * dt;
+          z.position.z += (dz / Math.max(0.001, dist)) * z.userData.speed * dt;
+          z.rotation.y = Math.atan2(dx, dz);
+        } else if (nightDamageCooldown <= 0) {
+          nightHealth = Math.max(0, nightHealth - 10);
+          nightDamageCooldown = 0.85;
+          if (player) showFloatingText(player.position, '-10 HP', '#fb7185');
+          if (nightHealth <= 0) {
+            updateNightHUD();
+            finishZombieNight(false);
+            return;
+          }
+        }
+        z.userData.wobble += dt * 5;
+        z.userData.groanCooldown -= dt;
+        if (z.userData.groanCooldown <= 0 && player.position.distanceTo(z.position) < 12) {
+          sfx.zombieGroan();
+          z.userData.groanCooldown = 3.5 + Math.random() * 4.5;
+        }
+        z.position.y = Math.abs(Math.sin(z.userData.wobble)) * 0.035;
+      }
+      for (let i = nightHearts.length - 1; i >= 0; i--) {
+        const h = nightHearts[i];
+        h.life -= dt;
+        h.mesh.rotation.y += dt * 1.8;
+        h.mesh.position.y = 0.55 + Math.sin((12 - h.life) * 4) * 0.08;
+        if (h.mesh.position.distanceTo(player.position.clone().add(new THREE.Vector3(0, 0.5, 0))) < 1.15) {
+          nightHealth = Math.min(100, nightHealth + 15);
+          sfx.heartPickup();
+          scene.remove(h.mesh);
+          nightHearts.splice(i, 1);
+          if (player) showFloatingText(player.position, '+15 HP ❤️', '#fb7185');
+        } else if (h.life <= 0) {
+          scene.remove(h.mesh);
+          nightHearts.splice(i, 1);
+        }
+      }
+      updateNightHUD();
+      if (nightTimer <= 0) finishZombieNight(true);
+    }
+
     function advanceDayContinuously() {
       state.day += 1;
       state.dayTimer = 0;
@@ -5585,6 +6274,8 @@
       if (infBadge) infBadge.classList.toggle('hidden', !state.infiniteMoney);
       const adminBtn = document.getElementById('btn-admin-open');
       if (adminBtn) adminBtn.classList.toggle('hidden', !state.isAdmin);
+      updateAdminWeaponTestButton();
+      updateAdminTimeStatus();
       const adminInfBtn = document.getElementById('btn-admin-infinite');
       if (adminInfBtn) {
         adminInfBtn.textContent = state.infiniteMoney ? 'ON' : 'OFF';
@@ -5994,8 +6685,10 @@
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 0.80;
 
-      scene.add(new THREE.HemisphereLight(0xfff1f5, 0xcab8d9, 0.48));
+      nightAmbientLight = new THREE.HemisphereLight(0xfff1f5, 0xcab8d9, 0.48);
+      scene.add(nightAmbientLight);
       const dirLight = new THREE.DirectionalLight(0xffe9d2, 0.72);
+      nightDirectionalLight = dirLight;
       dirLight.position.set(14, 24, 16);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.set(2048, 2048);
@@ -6034,6 +6727,7 @@
       player = createCharacter(0xf5f0e6, 0x3b2618, 0x6b4c35, 0xfde2cf, 'owner');
       player.position.set(0, 0, 1.5);
       scene.add(player);
+      createNightBlaster();
 
       playerHeldBox = new THREE.Mesh(
         new THREE.BoxGeometry(0.62, 0.48, 0.62),
@@ -6054,6 +6748,11 @@
 
       window.addEventListener('keydown', e => {
         keys[e.code] = true;
+        if (e.code === 'Space' && nightPhase === 'night') {
+          e.preventDefault();
+          sfx.init();
+          fireNightBlaster();
+        }
         if (e.code === 'KeyB' && state.started && !e.ctrlKey && !e.metaKey) {
           setBuildMode(!state.buildMode);
           sfx.pickup();
@@ -6095,6 +6794,18 @@
       document.getElementById('btn-zoom-out').addEventListener('click', () => {
         state.targetZoom = Math.min(36, state.targetZoom + 3);
       });
+
+      // Weapon Collection Modal Listeners
+      const weaponInventoryModal = document.getElementById('weapon-inventory-modal');
+      const weaponInventoryButton = document.getElementById('btn-weapon-inventory');
+      if (weaponInventoryButton) weaponInventoryButton.addEventListener('click', openWeaponInventory);
+      const closeWeaponInventoryButton = document.getElementById('btn-close-weapon-inventory');
+      if (closeWeaponInventoryButton) closeWeaponInventoryButton.addEventListener('click', closeWeaponInventory);
+      if (weaponInventoryModal) {
+        weaponInventoryModal.addEventListener('click', event => {
+          if (event.target === weaponInventoryModal) closeWeaponInventory();
+        });
+      }
 
       // Challenges Modal Listeners
       const challengesModal = document.getElementById('challenges-modal');
@@ -6331,6 +7042,23 @@
         });
       });
 
+      canvas.addEventListener('click', e => {
+        if (nightPhase === 'night') {
+          sfx.init();
+          fireNightBlaster();
+        }
+      });
+
+      const nightShootButton = document.getElementById('night-shoot-btn');
+      if (nightShootButton) {
+        nightShootButton.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          e.stopPropagation();
+          sfx.init();
+          fireNightBlaster();
+        });
+      }
+
       canvas.addEventListener('pointerdown', e => {
         sfx.init();
         if (e.pointerId === mobileInput.joystickPointerId) return;
@@ -6473,6 +7201,7 @@
         document.getElementById('hud').classList.remove('hidden');
         updateMobileControlsVisibility();
         updateHUD();
+        updateNightHUD();
         spawnCustomer();
       });
 
@@ -6570,6 +7299,8 @@
         if (!state.isAdmin) return;
         updateHUD();
         updateAdminFloorTestButton();
+        updateAdminWeaponTestButton();
+        updateAdminTimeStatus();
         document.getElementById('admin-modal').classList.remove('hidden');
       });
       document.getElementById('btn-close-admin').addEventListener('click', () => document.getElementById('admin-modal').classList.add('hidden'));
@@ -6608,6 +7339,29 @@
         updateAdminFloorTestButton();
         renderUpgradeModal();
       });
+      document.getElementById('btn-admin-weapons-all').addEventListener('click', () => {
+        if (!state.isAdmin) return;
+        adminWeaponPreviewAll = !adminWeaponPreviewAll;
+        if (!adminWeaponPreviewAll && !getPersistentlyOwnedNightWeaponIds().has(state.equippedNightWeapon)) {
+          state.equippedNightWeapon = 'starter_spark';
+          updateNightBlasterAppearance();
+        }
+        updateAdminWeaponTestButton();
+        renderWeaponInventory();
+        if (window.scheduleCloudSave && getPersistentlyOwnedNightWeaponIds().has(state.equippedNightWeapon)) {
+          window.scheduleCloudSave();
+        }
+      });
+      document.getElementById('btn-admin-set-day').addEventListener('click', () => {
+        if (!state.isAdmin) return;
+        setAdminGameTime('day');
+      });
+      document.getElementById('btn-admin-set-night').addEventListener('click', () => {
+        if (!state.isAdmin) return;
+        setAdminGameTime('night');
+        document.getElementById('admin-modal').classList.add('hidden');
+      });
+
       document.getElementById('btn-admin-infinite').addEventListener('click', () => {
         if (!state.isAdmin) return;
         state.infiniteMoney = !state.infiniteMoney;
@@ -6623,6 +7377,7 @@
 
       window.gameAPI = {
         state, CATEGORIES, racks, stockBoxes, decorations, rebuildShelfVisuals,
+        getNightWeaponInventory: () => Array.isArray(state.weaponInventory) ? state.weaponInventory : [],
         unlockCategory, hireCashier, hireCashier2F, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2, applyFloorVisibility, applyFloorStyle, loadAdminFloorTest, updateAdminFloorTestButton, updateMobileControlsVisibility, toggleFloor2Built, addXP, ensureChallengesValid, trackChallengeProgress,
         clearDecorations: () => {
           decorations.forEach(d => { if (d.group) scene.remove(d.group); });
@@ -6676,16 +7431,20 @@
         updateNPCs(dt);
         updatePedestrians(dt);
 
-        state.dayTimer += dt;
-        if (state.dayTimer >= state.dayDuration) {
-          advanceDayContinuously();
-        }
-
-        state.spawnTimer -= dt;
-        if (state.spawnTimer <= 0) {
-          spawnCustomer();
-          const tierTrafficBoost = Math.min(1.4, (state.playerLevel || 1) * 0.015);
-          state.spawnTimer = Math.max(1.8, 5.8 - state.marketingLevel * 0.65 - tierTrafficBoost);
+        if (nightPhase === 'day') {
+          state.dayTimer += dt;
+          if (state.dayTimer >= state.dayDuration) {
+            state.dayTimer = 0;
+            beginZombieNight();
+          }
+          state.spawnTimer -= dt;
+          if (nightPhase === 'day' && state.spawnTimer <= 0) {
+            spawnCustomer();
+            const tierTrafficBoost = Math.min(1.4, (state.playerLevel || 1) * 0.015);
+            state.spawnTimer = Math.max(1.8, 5.8 - state.marketingLevel * 0.65 - tierTrafficBoost);
+          }
+        } else {
+          updateZombieNight(dt);
         }
       }
 
@@ -6972,6 +7731,12 @@
         api.state.playerLevel = Math.max(1, Math.min(100, d.playerLevel));
         api.state.xp = typeof d.xp === 'number' ? Math.max(0, d.xp) : 0;
       }
+      if (Array.isArray(d.weaponInventory)) {
+        api.state.weaponInventory = d.weaponInventory.filter(w => w && typeof w.id === 'string').slice(0, 500);
+      }
+      if (typeof d.equippedNightWeapon === 'string') {
+        api.state.equippedNightWeapon = d.equippedNightWeapon;
+      }
       if (typeof d.playerTitle === 'string' && d.playerTitle.trim()) api.state.playerTitle = d.playerTitle.trim();
       if (typeof d.xpBonus === 'number') api.state.xpBonus = Math.max(0, Math.min(0.6, d.xpBonus));
       if (typeof d.boutiqueTheme === 'string' && d.boutiqueTheme.trim()) api.state.boutiqueTheme = d.boutiqueTheme.trim();
@@ -7193,6 +7958,8 @@
         day: api.state.day,
         dayTimer: Math.max(0, api.state.dayTimer || 0),
         playerLevel: api.state.playerLevel || 1,
+        weaponInventory: Array.isArray(api.state.weaponInventory) ? api.state.weaponInventory : [],
+        equippedNightWeapon: api.state.equippedNightWeapon || 'starter_spark',
         xp: api.state.xp || 0,
         xpBonus: api.state.xpBonus || 0,
         boutiqueTheme: api.state.boutiqueTheme || 'Classic Sage',
