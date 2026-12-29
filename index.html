@@ -216,6 +216,52 @@
     }
 
 
+    /* Bottom-centre Build / Decor carousel */
+    #build-toolbar {
+      top: auto !important; left: 50% !important;
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+      transform: translateX(-50%); width: min(760px, calc(100vw - 24px)) !important;
+      max-width: calc(100vw - 20px) !important; max-height: min(43vh, 350px) !important;
+      padding: 10px 12px !important; gap: 7px !important;
+      background: rgba(238,240,255,.95) !important; border: 2px solid rgba(133,166,255,.82) !important;
+      box-shadow: 0 10px 30px rgba(53,70,145,.24), inset 0 1px 0 rgba(255,255,255,.9) !important;
+      border-radius: 20px !important; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    }
+    #build-toolbar.collapsed { width: auto !important; max-height: none !important; }
+    #build-toolbar-body { min-height: 0; }
+    #build-category-tabs { scrollbar-width: none; }
+    #build-category-tabs::-webkit-scrollbar { display:none; }
+    .build-category-tab { flex:0 0 auto; padding:7px 12px; border-radius:12px; font-size:11px; font-weight:800; color:#526080; background:rgba(255,255,255,.72); border:1px solid rgba(160,174,220,.65); white-space:nowrap; }
+    .build-category-tab.active { color:#5b3b12; background:linear-gradient(180deg,#fff4a9,#ffd85b); border:2px solid #ffbf35; box-shadow:0 3px 10px rgba(245,158,11,.24); }
+    #build-items-scroll.build-carousel-shell { display:flex; align-items:center; gap:6px; min-height:112px; max-height:158px; overflow:hidden; padding:2px 0; touch-action:pan-x; }
+    .build-carousel-track { display:flex; align-items:stretch; gap:9px; min-width:0; flex:1; overflow-x:auto; overflow-y:hidden; padding:4px 2px 9px; scroll-snap-type:x mandatory; scroll-behavior:smooth; -webkit-overflow-scrolling:touch; scrollbar-width:thin; touch-action:pan-x; }
+    .build-carousel-track::-webkit-scrollbar { height:4px; }
+    .build-carousel-track::-webkit-scrollbar-thumb { background:rgba(103,123,205,.42); border-radius:8px; }
+    .build-buy-btn { flex:0 0 112px; width:112px !important; min-height:112px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; text-align:center !important; white-space:normal; padding:7px 6px !important; border-radius:15px !important; border:1.5px solid rgba(150,164,220,.65) !important; background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(232,236,255,.96)) !important; box-shadow:0 3px 8px rgba(66,78,145,.12); scroll-snap-align:start; color:#344064 !important; font-size:10px !important; line-height:1.2; }
+    .build-item-thumb { width:58px; height:54px; display:flex; align-items:center; justify-content:center; border-radius:12px; background:radial-gradient(circle at 50% 32%,#fff 0%,#edf1ff 68%,#dce5ff 100%); font-size:31px; line-height:1; filter:drop-shadow(0 3px 2px rgba(50,60,100,.16)); }
+    .build-item-name { font-size:10px; font-weight:800; min-height:23px; display:flex; align-items:center; justify-content:center; }
+    .build-item-cost { font-size:9px; font-weight:900; color:#a66a00; }
+    .build-buy-btn.selected { border:2px solid #ffbd27 !important; background:linear-gradient(180deg,#fff6c7,#ffe38a) !important; box-shadow:0 0 0 2px rgba(255,255,255,.9),0 4px 13px rgba(245,158,11,.25); }
+    .build-carousel-arrow,.build-page-btn { flex:0 0 auto; width:29px; height:38px; border-radius:11px; color:#5267b0; font-size:24px; font-weight:900; background:rgba(255,255,255,.88); border:1px solid rgba(139,157,220,.65); }
+    .build-page-btn { width:25px; height:22px; font-size:14px; }
+    #build-floor-slot:empty { display:none; }
+    #build-floor-slot #build-panel-floor { display:flex; max-height:125px; overflow-y:auto; }
+    @media (max-width:640px) {
+      #build-toolbar { bottom:calc(env(safe-area-inset-bottom,0px) + 8px) !important; max-height:min(39vh,300px) !important; width:calc(100vw - 16px) !important; padding:8px !important; }
+      #build-items-scroll.build-carousel-shell { min-height:100px; max-height:122px; gap:3px; }
+      .build-buy-btn { flex-basis:91px; width:91px !important; min-height:98px; padding:5px 4px !important; }
+      .build-item-thumb { width:48px; height:45px; font-size:27px; }
+      .build-carousel-track { gap:6px; }
+      .build-carousel-arrow { width:23px; height:32px; font-size:19px; }
+      .build-category-tab { padding:6px 9px; font-size:10px; }
+    }
+    @media (orientation:landscape) and (max-height:500px) {
+      #build-toolbar { bottom:6px !important; max-height:52vh !important; width:min(700px,calc(100vw - 20px)) !important; }
+      #build-items-scroll.build-carousel-shell { min-height:82px; max-height:92px; }
+      .build-buy-btn { min-height:78px; flex-basis:90px; }
+      .build-item-thumb { height:34px; font-size:23px; }
+    }
+
     /* Admin Dashboard: allow the long controls list to scroll on touch and desktop.
        The page itself stays locked; scrolling is contained inside this modal. */
     #admin-modal {
@@ -254,9 +300,83 @@
         border-radius: 22px;
       }
     }
+
+
+    /* AHZ Graphics Test: kawaii pastel 3D + polished mobile HUD.
+       Presentation-only overrides; gameplay, controls and save logic remain unchanged. */
+    body { background: #fff1f7; }
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(255,255,255,.94), rgba(255,239,249,.88)) !important;
+      border: 1.5px solid rgba(255,255,255,.92) !important;
+      box-shadow: 0 8px 24px rgba(113,75,126,.16), inset 0 1px 0 rgba(255,255,255,.95) !important;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #ff79b7, #d946ef) !important;
+      box-shadow: 0 5px 0 rgba(173,55,145,.25), 0 9px 22px rgba(217,70,239,.24) !important;
+      border: 1px solid rgba(255,255,255,.8) !important;
+      color: #fff !important;
+    }
+    .btn-primary:hover:not(:disabled) { box-shadow: 0 6px 0 rgba(173,55,145,.22), 0 12px 26px rgba(217,70,239,.3) !important; }
+    .mobile-action-btn {
+      background: linear-gradient(145deg, rgba(255,255,255,.88), rgba(229,222,255,.82)) !important;
+      border: 2px solid rgba(255,255,255,.94) !important;
+      box-shadow: 0 5px 0 rgba(92,83,157,.18), 0 9px 22px rgba(80,65,130,.2) !important;
+      color: #51427e !important;
+    }
+    .mobile-action-btn.primary {
+      background: linear-gradient(145deg, #648cff, #7657d9) !important;
+      border-color: #dce5ff !important;
+      color: #fff !important;
+    }
+    .joystick-base {
+      background: linear-gradient(145deg, rgba(100,125,205,.38), rgba(83,68,145,.42)) !important;
+      border: 2px solid rgba(255,255,255,.82) !important;
+      box-shadow: 0 8px 24px rgba(58,48,112,.2), inset 0 0 20px rgba(255,255,255,.28) !important;
+    }
+    .joystick-knob {
+      background: radial-gradient(circle at 32% 25%, #fff, #dce5ff 72%) !important;
+      border: 2px solid rgba(111,111,190,.65) !important;
+      box-shadow: 0 5px 14px rgba(48,43,100,.25) !important;
+    }
+    #build-toolbar {
+      background: linear-gradient(150deg, rgba(255,250,255,.95), rgba(245,230,255,.91)) !important;
+      border: 1.5px solid rgba(244,177,219,.85) !important;
+      box-shadow: 0 12px 30px rgba(126,72,139,.2), inset 0 1px 0 #fff !important;
+    }
+    #restock-selector > div {
+      background: linear-gradient(145deg, rgba(76,83,145,.96), rgba(62,53,119,.96)) !important;
+      border: 1.5px solid rgba(255,255,255,.85) !important;
+      box-shadow: 0 8px 24px rgba(55,43,113,.3), inset 0 1px 0 rgba(255,255,255,.25) !important;
+    }
+    #restock-selector #btn-restock-selected {
+      background: linear-gradient(100deg, #ff4eaa, #d52cce) !important;
+      border: 1px solid rgba(255,255,255,.8) !important;
+      box-shadow: 0 4px 0 rgba(130,35,125,.35), 0 7px 16px rgba(231,61,174,.25) !important;
+    }
+    #restock-selector button[data-restock-category]:not(:disabled) {
+      background: linear-gradient(145deg, #fff, #e9e5ff) !important;
+      border-color: rgba(255,255,255,.9) !important;
+      color: #433b70 !important;
+      box-shadow: 0 2px 7px rgba(31,25,75,.14) !important;
+    }
+    #restock-selector button[data-restock-category].bg-amber-300,
+    #restock-selector button[data-restock-category][aria-pressed="true"] {
+      background: linear-gradient(145deg, #fff4bd, #ffd96a) !important;
+      border: 2px solid #fff1a8 !important;
+      color: #60421a !important;
+      box-shadow: 0 0 0 2px rgba(255,198,67,.25), 0 3px 10px rgba(255,193,59,.28) !important;
+    }
+    #hud .glass-panel { border-radius: 20px !important; }
+    .modal-backdrop { background: rgba(50,39,82,.38) !important; backdrop-filter: blur(7px) !important; }
+    @media (max-width: 640px) {
+      #restock-selector { filter: drop-shadow(0 5px 12px rgba(55,43,113,.16)); }
+    }
+
   </style>
 </head>
 <body>
+  <div id="graphics-test-badge" style="position:fixed;left:8px;bottom:8px;z-index:60;padding:4px 8px;border-radius:999px;background:rgba(91,65,145,.78);border:1px solid rgba(255,255,255,.8);color:#fff;font:800 9px/1.2 Inter,sans-serif;letter-spacing:.08em;pointer-events:none;backdrop-filter:blur(6px)">GRAPHICS TEST</div>
+
   <!-- 3D Canvas Container -->
   <canvas id="game-canvas"></canvas>
 
@@ -677,15 +797,12 @@
 
     <!-- Collapsible Body -->
     <div id="build-toolbar-body" class="flex flex-col gap-1.5 min-h-0">
-      <!-- Category Tabs -->
-      <div class="flex flex-wrap gap-1 bg-pink-100/70 p-1 rounded-xl">
-        <button id="tab-build-items" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-white text-stone-900 shadow-sm transition">🛋️ Furn</button>
-        <button id="tab-build-plants" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">🪴 Plant</button>
-        <button id="tab-build-walls" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">🧱 Wall</button>
-        <button id="tab-build-lights" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">💡 Light</button>
-        <button id="tab-build-shop" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">👗 Shop</button>
-        <button id="tab-build-decor" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">✨ Decor</button>
-        <button id="tab-build-floor" type="button" class="px-2 py-1 rounded-lg text-[10px] font-bold text-stone-600 transition">🪵 Floor</button>
+      <!-- Build categories: large touch-friendly tabs -->
+      <div id="build-category-tabs" class="flex gap-1.5 overflow-x-auto pb-1">
+        <button id="tab-build-furniture" type="button" class="build-category-tab active">🛋️ Furniture</button>
+        <button id="tab-build-decoration" type="button" class="build-category-tab">🪴 Decoration</button>
+        <button id="tab-build-racks" type="button" class="build-category-tab">👗 Racks</button>
+        <button id="tab-build-others" type="button" class="build-category-tab">🧱 Others</button>
       </div>
 
       <!-- Compact Action Controls -->
@@ -702,10 +819,24 @@
         <button id="btn-build-remove" type="button" class="hidden text-[10px] font-bold text-red-700 bg-red-100 hover:bg-red-200 px-2 py-1 rounded-lg transition">🗑 Remove</button>
       </div>
 
-      <span id="build-status" class="text-[10px] font-bold text-stone-600 px-0.5">Drag to move</span>
+      <span id="build-status" class="text-[10px] font-bold text-stone-600 px-0.5">Swipe items left or right · Drag placed items to move</span>
 
       <!-- Vertically Scrollable Item List -->
-      <div id="build-items-scroll">
+      <div id="build-items-scroll" class="build-carousel-shell">
+        <button type="button" id="build-carousel-prev" class="build-carousel-arrow" aria-label="Scroll items left">‹</button>
+        <div id="build-carousel-track" class="build-carousel-track" aria-label="Build item previews"></div>
+        <button type="button" id="build-carousel-next" class="build-carousel-arrow" aria-label="Scroll items right">›</button>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <div id="build-item-selection" class="text-[10px] font-bold text-stone-700 truncate">Swipe to browse · Select an item to build</div>
+        <div class="flex items-center gap-1 shrink-0">
+          <button id="build-carousel-page-prev" type="button" class="build-page-btn" aria-label="Previous items">◂</button>
+          <span id="build-carousel-page" class="text-[9px] font-bold text-stone-500 min-w-[34px] text-center">1 / 1</span>
+          <button id="build-carousel-page-next" type="button" class="build-page-btn" aria-label="Next items">▸</button>
+        </div>
+      </div>
+      <div id="build-floor-slot" class="hidden"></div>
+      <div id="build-source-panels" class="hidden">
         <!-- Category 1: Furniture -->
         <div id="build-panel-items" class="flex flex-col gap-1">
           <button data-buy="sofa" type="button" class="build-buy-btn bg-pink-50 hover:bg-white border border-pink-200 rounded-xl font-bold text-stone-800 transition">🛋️ Sofa ($45)</button>
@@ -5818,8 +5949,8 @@
           scene.background = new THREE.Color(0xfdf2f8);
           if (scene.fog) scene.fog.color.setHex(0xfdf2f8);
         }
-        if (nightDirectionalLight) nightDirectionalLight.intensity = 0.72;
-        if (nightAmbientLight) nightAmbientLight.intensity = 0.48;
+        if (nightDirectionalLight) nightDirectionalLight.intensity = 0.84;
+        if (nightAmbientLight) nightAmbientLight.intensity = 0.60;
       }
     }
 
@@ -6775,11 +6906,11 @@
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.outputEncoding = THREE.sRGBEncoding;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 0.80;
+      renderer.toneMappingExposure = 0.88;
 
-      nightAmbientLight = new THREE.HemisphereLight(0xfff1f5, 0xcab8d9, 0.48);
+      nightAmbientLight = new THREE.HemisphereLight(0xfff4fa, 0xd8c5e3, 0.60);
       scene.add(nightAmbientLight);
-      const dirLight = new THREE.DirectionalLight(0xffe9d2, 0.72);
+      const dirLight = new THREE.DirectionalLight(0xffeadb, 0.84);
       nightDirectionalLight = dirLight;
       dirLight.position.set(14, 24, 16);
       dirLight.castShadow = true;
@@ -6931,36 +7062,63 @@
           closeChallengesModal();
         }
       });
-      const tabIds = [
-        ['tab-build-items', 'build-panel-items'],
-        ['tab-build-plants', 'build-panel-plants'],
-        ['tab-build-walls', 'build-panel-walls'],
-        ['tab-build-lights', 'build-panel-lights'],
-        ['tab-build-shop', 'build-panel-shop'],
-        ['tab-build-decor', 'build-panel-decor'],
-        ['tab-build-floor', 'build-panel-floor']
-      ];
-      tabIds.forEach(([tId, pId]) => {
-        const tEl = document.getElementById(tId);
-        if (!tEl) return;
-        tEl.addEventListener('click', () => {
-          tabIds.forEach(([otherT, otherP]) => {
-            const ot = document.getElementById(otherT);
-            const op = document.getElementById(otherP);
-            if (ot) ot.className = otherT === tId
-              ? 'px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-stone-900 shadow-sm transition'
-              : 'px-2.5 py-1 rounded-lg text-[11px] font-bold text-stone-600 transition';
-            if (op) {
-              op.classList.toggle('hidden', otherP !== pId);
-              op.classList.toggle('flex', otherP === pId);
-            }
-          });
-          if (tId === 'tab-build-floor') {
-            updateBuildFloorControls();
-            renderFlooringPanel('build-flooring-panel');
-          }
-        });
+      const buildCategoryMap = {
+        furniture: ['sofa','table','chair','rug','cabinet','shelf','counter','pinksofa','waitingchair','roundtable','sidetable','ottoman','displaycabinet','bookshelf','roomdivider','heartrug','pastelrug','teddybear','giftbox','goldmannequin','perfumedisplay','ribbonsculpture','flowersculpture'],
+        decoration: ['plant','largeplant','hangplant','tree','rosepot','tulipvase','cactuspot','sunflowerpot','indoorpalm','cherryblossom','hangingbasket','decorplant','flowerframe','pinkclock','catart','fashionposter','wallshelfdecor','butterflywall','flowerwallpanel','boutiquelogo'],
+        racks: ['mannequin','handbags','shoes','accessories','basket','cutesign'],
+        others: ['wall','frame','poster','clock','mirror','heart','flower','wallshelf','window','door','pinklamp','lamp','pendant','ceilinglight','pinkchandelier','goldfloorlamp','mushroomlamp','heartneon','boutiquesign','tablelamp','starlights','crystallight']
+      };
+      const buildTabs = [['tab-build-furniture','furniture'],['tab-build-decoration','decoration'],['tab-build-racks','racks'],['tab-build-others','others']];
+      const buildTrack = document.getElementById('build-carousel-track');
+      const buildFloorPanel = document.getElementById('build-panel-floor');
+      const buildFloorSlot = document.getElementById('build-floor-slot');
+      const allBuildButtons = Array.from(document.querySelectorAll('#build-source-panels .build-buy-btn'));
+      const buildButtonByType = new Map(allBuildButtons.map(button => [button.dataset.buy,button]));
+      const buildItemMeta = new Map();
+      allBuildButtons.forEach(button => {
+        const raw = button.textContent.trim().replace(/\s+/g,' ');
+        const emojiMatch = raw.match(/^([\p{Extended_Pictographic}][\uFE0F\u200D\p{Extended_Pictographic}]*)/u);
+        const icon = emojiMatch ? emojiMatch[1] : '🧸';
+        const clean = raw.replace(/^([\p{Extended_Pictographic}][\uFE0F\u200D\p{Extended_Pictographic}]*)\s*/u,'');
+        const name = clean.split(/(?:\s*[·(]\s*(?:Lv|\$)|\s*\()/)[0].trim() || clean;
+        const costMatch = raw.match(/\$\s*(\d+)/);
+        buildItemMeta.set(button.dataset.buy,{icon,name,cost:costMatch?'$'+costMatch[1]:'Build'});
+        button.innerHTML = `<span class="build-item-thumb" aria-hidden="true">${icon}</span><span class="build-item-name">${name}</span><span class="build-item-cost">${costMatch?'🪙 $'+costMatch[1]:'Select item'}</span>`;
+        button.classList.add('build-item-card');
+        button.title = raw;
       });
+      let selectedBuildButton = null;
+      const updateBuildCarouselPage = () => {
+        const max = Math.max(0,buildTrack.scrollWidth-buildTrack.clientWidth);
+        const current = buildTrack.scrollLeft;
+        const pageSize = Math.max(1,buildTrack.clientWidth);
+        const pages = Math.max(1,Math.ceil(buildTrack.scrollWidth/pageSize));
+        const page = Math.min(pages,Math.floor(current/pageSize)+1);
+        const label=document.getElementById('build-carousel-page'); if(label) label.textContent=`${page} / ${pages}`;
+        const prev=document.getElementById('build-carousel-prev'); const next=document.getElementById('build-carousel-next');
+        if(prev) prev.disabled=current<=2; if(next) next.disabled=current>=max-2;
+      };
+      const selectBuildCategory = category => {
+        buildTabs.forEach(([tabId,key])=>{const tab=document.getElementById(tabId);if(tab)tab.classList.toggle('active',key===category);});
+        buildTrack.innerHTML='';
+        if(selectedBuildButton) selectedBuildButton.classList.remove('selected');
+        selectedBuildButton=null;
+        (buildCategoryMap[category]||[]).forEach(type=>{const button=buildButtonByType.get(type);if(button)buildTrack.appendChild(button);});
+        buildTrack.scrollLeft=0;
+        if(buildFloorPanel && buildFloorSlot){if(category==='others'){buildFloorSlot.appendChild(buildFloorPanel);buildFloorPanel.classList.remove('hidden');buildFloorPanel.classList.add('flex');buildFloorSlot.classList.remove('hidden');}else{buildFloorPanel.classList.add('hidden');buildFloorPanel.classList.remove('flex');buildFloorSlot.classList.add('hidden');}}
+        const label=document.getElementById('build-item-selection');if(label)label.textContent=category==='others'?'Browse walls, lighting and floor settings':'Swipe to browse · Select an item to build';
+        requestAnimationFrame(updateBuildCarouselPage);
+      };
+      buildTabs.forEach(([tabId,category])=>{const tab=document.getElementById(tabId);if(tab)tab.addEventListener('click',()=>selectBuildCategory(category));});
+      const scrollBuildTrack=direction=>buildTrack.scrollBy({left:direction*Math.max(180,buildTrack.clientWidth*.72),behavior:'smooth'});
+      document.getElementById('build-carousel-prev')?.addEventListener('click',()=>scrollBuildTrack(-1));
+      document.getElementById('build-carousel-next')?.addEventListener('click',()=>scrollBuildTrack(1));
+      document.getElementById('build-carousel-page-prev')?.addEventListener('click',()=>scrollBuildTrack(-1));
+      document.getElementById('build-carousel-page-next')?.addEventListener('click',()=>scrollBuildTrack(1));
+      buildTrack.addEventListener('scroll',updateBuildCarouselPage,{passive:true});
+      window.addEventListener('resize',updateBuildCarouselPage);
+      buildTrack.addEventListener('click',event=>{const button=event.target.closest('.build-buy-btn');if(!button)return;if(selectedBuildButton)selectedBuildButton.classList.remove('selected');selectedBuildButton=button;button.classList.add('selected');const meta=buildItemMeta.get(button.dataset.buy);const label=document.getElementById('build-item-selection');if(label&&meta)label.textContent=`${meta.name} · ${meta.cost}`;});
+      selectBuildCategory('furniture');
 
       const buildFloor1Btn = document.getElementById('btn-build-floor-1f');
       const buildFloor2Btn = document.getElementById('btn-build-floor-2f');
@@ -7056,22 +7214,7 @@
 
       document.getElementById('btn-drop-item').addEventListener('click', dropHeldItem);
 
-      const tabItems = document.getElementById('tab-build-items');
-      const tabWalls = document.getElementById('tab-build-walls');
-      const panelItems = document.getElementById('build-panel-items');
-      const panelWalls = document.getElementById('build-panel-walls');
-      tabItems.addEventListener('click', () => {
-        tabItems.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-stone-900 shadow-sm transition';
-        tabWalls.className = 'px-3 py-1 rounded-lg text-[11px] font-bold text-stone-600 transition';
-        panelItems.classList.remove('hidden'); panelItems.classList.add('flex');
-        panelWalls.classList.add('hidden'); panelWalls.classList.remove('flex');
-      });
-      tabWalls.addEventListener('click', () => {
-        tabWalls.className = 'px-3 py-1 rounded-lg text-[11px] font-bold bg-white text-stone-900 shadow-sm transition';
-        tabItems.className = 'px-3 py-1 rounded-lg text-[11px] font-bold text-stone-600 transition';
-        panelWalls.classList.remove('hidden'); panelWalls.classList.add('flex');
-        panelItems.classList.add('hidden'); panelItems.classList.remove('flex');
-      });
+
 
       document.getElementById('btn-build').addEventListener('click', () => setBuildMode(!state.buildMode));
       document.getElementById('btn-build-place-e').addEventListener('click', placeBuildItemWithE);
@@ -7140,6 +7283,12 @@
       document.querySelectorAll('.build-buy-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const type = btn.dataset.buy;
+          if (selectedBuildButton && selectedBuildButton !== btn) selectedBuildButton.classList.remove('selected');
+          selectedBuildButton = btn;
+          btn.classList.add('selected');
+          const meta = buildItemMeta.get(type);
+          const selectionLabel = document.getElementById('build-item-selection');
+          if (selectionLabel && meta) selectionLabel.textContent = `${meta.name} · ${meta.cost}`;
           const cost = DECOR_PRICES[type] || 25;
           const requiredLevel = DECOR_UNLOCK_LEVELS[type] || 1;
           if ((state.playerLevel || 1) < requiredLevel) {
