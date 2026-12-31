@@ -31,6 +31,10 @@
       display: block; width: 100%; height: 100%;
       touch-action: none;
     }
+    .character-choice-btn { min-width:0; padding:8px 4px; border-radius:11px; border:1px solid #ddd6fe; background:rgba(255,255,255,.9); color:#51456f; font-size:10px; font-weight:800; line-height:1.2; }
+    .character-choice-btn.active { border:2px solid #8b5cf6; background:#ede9fe; color:#5b21b6; box-shadow:0 0 0 2px rgba(139,92,246,.12); }
+    #character-preview-canvas { touch-action:none; cursor:grab; }
+    #character-preview-canvas:active { cursor:grabbing; }
     .glass-panel {
       background: rgba(255, 255, 255, 0.88);
       backdrop-filter: blur(12px);
@@ -484,9 +488,13 @@
         <span>🎯</span> <span class="hidden sm:inline">Challenges</span>
         <span id="challenge-reward-dot" class="hidden w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white"></span>
       </button>
+      <button id="btn-game-mode" type="button" title="Switch between Shop Mode and Zombie Mode" class="glass-panel rounded-xl px-3 py-2 text-emerald-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
+        <span id="game-mode-icon">🛍️</span> <span id="game-mode-label" class="hidden sm:inline">Shop Mode</span>
+      </button>
       <button id="btn-build" type="button" title="Build / Decor Mode (B)" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition">
         <span>🏗️</span> <span class="hidden sm:inline">Build / Decor</span> <kbd class="bg-stone-200 px-1.5 py-0.5 rounded text-[10px] font-bold text-stone-700 hidden sm:inline">B</kbd>
       </button>
+      <button id="btn-locations" type="button" title="Travel between business locations" class="glass-panel rounded-xl px-3 py-2 text-violet-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition"><span>🗺️</span><span class="hidden sm:inline">Locations</span></button>
       <button id="btn-profile" type="button" title="Player Profile & Level Rewards" class="glass-panel rounded-xl px-3 py-2 text-stone-800 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition relative">
         <span id="hud-profile-icon">👨</span> <span id="hud-profile-name" class="hidden sm:inline">Owner</span>
         <span id="prof-reward-dot" class="hidden w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-white"></span>
@@ -715,6 +723,13 @@
       </div>
 
       <div class="overflow-y-auto pr-1 space-y-3">
+        <section class="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-pink-50 p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2"><div><div class="text-sm font-extrabold text-violet-900">✨ Character Studio</div><div class="text-[10px] text-violet-700">Drag to rotate your character 360°</div></div><button id="btn-character-auto-rotate" type="button" class="px-2.5 py-1 rounded-lg bg-violet-100 text-violet-800 text-[10px] font-bold">Auto Rotate: OFF</button></div>
+          <div id="character-preview-wrap" class="relative h-52 rounded-xl overflow-hidden border border-violet-100 bg-gradient-to-b from-white to-violet-100" style="touch-action:none"><canvas id="character-preview-canvas" class="w-full h-full block" aria-label="Rotatable 3D character preview"></canvas><div class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-white/80 px-2.5 py-1 text-[9px] font-bold text-violet-700 pointer-events-none">360° Character Preview</div></div>
+          <div class="space-y-1.5"><div class="text-[11px] font-extrabold text-stone-700">HAIRSTYLE</div><div class="grid grid-cols-3 gap-1.5"><button type="button" data-hair-style="0" class="character-choice-btn">✂️ Classic Short</button><button type="button" data-hair-style="1" class="character-choice-btn">⚡ Soft Spiky</button><button type="button" data-hair-style="2" class="character-choice-btn">↗️ Side Swept</button></div></div>
+          <div class="space-y-1.5"><div class="text-[11px] font-extrabold text-stone-700">OUTFIT</div><div class="grid grid-cols-3 gap-1.5"><button type="button" data-outfit="tshirt" class="character-choice-btn">👕 T-Shirt</button><button type="button" data-outfit="hoodie" class="character-choice-btn">🧥 Hoodie</button><button type="button" data-outfit="jacket" class="character-choice-btn">🧥 Jacket</button></div></div>
+          <div class="text-[9px] text-center text-violet-700">Your appearance is saved with your player profile.</div>
+        </section>
         <!-- Level & XP Card -->
         <div class="bg-gradient-to-br from-emerald-50 to-amber-50 rounded-2xl p-3.5 border border-emerald-200">
           <div class="flex items-center justify-between mb-1.5">
@@ -743,6 +758,7 @@
             <div id="prof-locations" class="text-lg font-extrabold text-stone-800">1/10</div>
           </div>
         </div>
+
 
         <!-- Milestone Rewards List -->
         <div class="bg-white/75 rounded-2xl p-3 border border-stone-200">
@@ -779,6 +795,69 @@
       </div>
     </div>
   </div>
+
+  <!-- Business location selector: travel is separate from Player Profile -->
+  <div id="location-select-modal" class="fixed inset-0 z-[64] hidden modal-backdrop p-4 flex items-center justify-center">
+    <div class="w-full max-w-lg rounded-3xl border border-violet-200 bg-gradient-to-br from-white via-rose-50 to-violet-100 p-5 shadow-2xl">
+      <div class="flex items-center justify-between mb-4"><div><div class="text-xl font-black text-violet-950">🗺️ Your Locations</div><div class="text-xs text-violet-700">Choose a business to travel to.</div></div><button id="btn-close-locations" type="button" class="w-9 h-9 rounded-xl bg-[#292638] text-white font-black shadow">✕</button></div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button id="btn-location-boutique" type="button" class="text-left rounded-2xl border-2 border-emerald-200 bg-white p-4 shadow-sm"><div class="text-3xl mb-2">🛍️</div><div class="font-black text-emerald-900">Location 01</div><div class="text-sm font-extrabold text-stone-800">Clothing Boutique</div><div class="text-[10px] text-stone-500 mt-1">Return to your original shop map.</div><div class="mt-3 inline-block rounded-full bg-emerald-100 px-3 py-1 text-[10px] font-extrabold text-emerald-800">TRAVEL TO BOUTIQUE</div></button>
+        <button id="btn-location-hotel" type="button" class="text-left rounded-2xl border-2 border-violet-200 bg-white p-4 shadow-sm"><div class="text-3xl mb-2">🏨</div><div class="font-black text-violet-900">Location 02</div><div class="text-sm font-extrabold text-stone-800">AHZ Hotel</div><div id="location-hotel-lock-copy" class="text-[10px] text-stone-500 mt-1">Unlock at Player Level 20.</div><div class="mt-3 inline-block rounded-full bg-violet-100 px-3 py-1 text-[10px] font-extrabold text-violet-800">TRAVEL TO HOTEL</div></button>
+      </div>
+      <div class="text-[10px] text-center text-violet-700 mt-4">Your player level, money, XP and cloud save are shared between locations.</div>
+    </div>
+  </div>
+
+  <!-- AHZ Hotel Management: separate walkable 3D business location -->
+  <div id="hotel-modal" class="fixed inset-0 z-[65] hidden modal-backdrop p-1 sm:p-3 flex items-center justify-center">
+    <div class="w-full h-[100dvh] max-w-none max-h-none overflow-hidden rounded-none sm:rounded-3xl border-0 sm:border sm:border-violet-200 bg-[#11121b] shadow-2xl flex flex-col">
+      <div class="flex items-center justify-between gap-2 px-3 py-2 sm:px-5 sm:py-3 shrink-0">
+        <div><div class="text-lg sm:text-2xl font-black text-violet-100">🏨 AHZ HOTEL</div><div class="text-[10px] sm:text-xs font-semibold text-violet-300">Separate 3D location · Walk to reception and check in guests</div></div>
+        <div class="flex items-center gap-2"><span id="hotel-nearby-hint" class="hidden sm:inline text-[10px] font-bold text-violet-300">Walk to the reception desk</span><button id="btn-hotel-upgrades" type="button" class="rounded-xl bg-amber-400 text-stone-950 px-3 py-2 text-[10px] font-black shadow">⭐ UPGRADES</button><button id="btn-close-hotel" type="button" class="w-9 h-9 rounded-xl bg-[#292638] text-white font-black shadow">✕</button></div>
+      </div>
+      <div class="grid grid-cols-3 gap-2 px-3 pb-2 sm:px-5 shrink-0 text-center">
+        <div class="rounded-xl bg-[#242333] border border-violet-900 p-1.5"><div class="text-[9px] uppercase font-bold text-violet-200">Rooms occupied</div><div id="hotel-room-summary" class="text-base sm:text-lg font-black text-violet-800">0 / 5</div></div>
+        <div class="rounded-xl bg-[#242333] border border-violet-900 p-1.5"><div class="text-[9px] uppercase font-bold text-violet-200">Guests served</div><div id="hotel-guests-served" class="text-base sm:text-lg font-black text-violet-800">0</div></div>
+        <div class="rounded-xl bg-[#242333] border border-violet-900 p-1.5"><div class="text-[9px] uppercase font-bold text-violet-200">Hotel earnings</div><div id="hotel-total-earnings" class="text-base sm:text-lg font-black text-emerald-700">$0</div></div>
+      </div>
+      <div class="relative flex-1 min-h-0 mx-2 sm:mx-4 rounded-2xl overflow-hidden border-2 border-violet-900/60 bg-[#090a10] shadow-inner">
+        <div id="hotel-3d-scene" class="absolute inset-0"></div>
+        <div class="absolute top-2 left-2 right-2 flex justify-between gap-2 pointer-events-none">
+          <div class="rounded-xl bg-violet-950/85 text-white px-3 py-2 shadow-lg"><div class="text-[9px] font-bold uppercase tracking-wider text-violet-200">AHZ HOTEL</div><div id="hotel-guest-queue" class="text-xs font-extrabold">No guest waiting</div></div>
+          <div class="rounded-xl bg-[#242333]/95 text-violet-100 px-3 py-2 shadow-lg text-right"><div class="text-[9px] font-bold uppercase tracking-wider text-violet-300">Checkout reward</div><div class="text-xs font-black">+$150 + tips · +60 XP</div><div id="hotel-checkout-board" class="mt-1 text-[10px] font-bold text-amber-200">No guests checked in</div></div>
+        </div>
+        <div id="hotel-interact-wrap" class="absolute left-1/2 -translate-x-1/2 bottom-3 pointer-events-none hidden">
+          <button id="btn-hotel-interact" type="button" class="pointer-events-auto rounded-2xl border-2 border-white bg-gradient-to-r from-fuchsia-600 to-violet-600 px-5 py-3 text-sm font-black text-white shadow-xl">🛎️ CHECK IN GUEST</button>
+        </div>
+        <div id="hotel-touch-controls" class="absolute bottom-3 left-3 z-20 sm:hidden pointer-events-auto">
+          <div id="hotel-joystick-base" class="hotel-joystick-base" aria-label="Hotel movement joystick">
+            <div class="hotel-joystick-ring"></div>
+            <div id="hotel-joystick-knob" class="hotel-joystick-knob"></div>
+          </div>
+          <div class="text-center text-[9px] font-extrabold text-violet-950 bg-white/80 rounded-full px-2 py-0.5 mt-1 shadow">DRAG TO MOVE</div>
+        </div>
+        <div class="absolute bottom-3 right-3 rounded-xl bg-violet-950/80 text-white px-2.5 py-2 text-[9px] font-bold shadow-lg pointer-events-none">Drag joystick to move<br>Walk to desk to check in</div>
+      </div>
+      <div id="hotel-upgrades-panel" class="hidden absolute z-40 inset-3 sm:inset-10 rounded-3xl border border-violet-400/40 bg-[#171522]/95 backdrop-blur-md shadow-2xl p-4 overflow-y-auto">
+        <div class="flex items-center justify-between gap-2 mb-3"><div><div class="text-lg font-black text-white">🏨 Hotel Upgrades</div><div class="text-[10px] text-violet-200">Hire staff and improve the guest lounge.</div></div><button id="btn-close-hotel-upgrades" class="w-9 h-9 rounded-xl bg-white/10 text-white font-black">✕</button></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="rounded-2xl border border-violet-300/25 bg-white/5 p-3"><div class="text-2xl">🛎️</div><div class="font-black text-white">Hotel Receptionist</div><div class="text-xs text-violet-200 mt-1">Automatically checks in guests after they reach reception. You can still check guests in yourself.</div><div id="hotel-cashier-status" class="text-xs font-bold text-emerald-300 mt-2">Not hired</div><button id="btn-hire-hotel-cashier" class="mt-2 w-full rounded-xl bg-amber-400 text-stone-950 py-2 text-xs font-black">HIRE · $2,500</button></div>
+          <div class="rounded-2xl border border-violet-300/25 bg-white/5 p-3"><div class="text-2xl">🛏️</div><div class="font-black text-white">Room Bed Quality</div><div class="text-xs text-violet-200 mt-1">Better beds improve guest satisfaction and increase checkout tips.</div><div id="hotel-bed-status" class="text-xs font-bold text-emerald-300 mt-2">Level 1 · Standard Bed</div><div id="hotel-bed-next" class="text-[10px] text-violet-200 mt-1">Next: Premium Bed</div><button id="btn-upgrade-hotel-bed" class="mt-2 w-full rounded-xl bg-fuchsia-500 text-white py-2 text-xs font-black">UPGRADE</button></div>
+        </div>
+        <div class="text-[10px] text-violet-200 mt-3">Purchases use your shared game cash and are saved with your hotel progress.</div>
+      </div>
+      <div class="flex items-center justify-between gap-2 px-3 py-2 sm:px-5 shrink-0">
+        <div id="hotel-toast" class="min-h-8 flex-1 rounded-xl bg-[#193d35] text-emerald-200 text-[10px] sm:text-xs font-extrabold p-2 flex items-center">Welcome! Walk to the reception desk.</div>
+      </div>
+    </div>
+  </div>
+  <style>
+    .hotel-joystick-base{position:relative;width:116px;height:116px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.92),rgba(112,83,157,.76) 58%,rgba(54,36,91,.9));border:3px solid rgba(255,255,255,.9);box-shadow:0 5px 18px rgba(39,24,67,.32),inset 0 0 0 5px rgba(255,255,255,.22);touch-action:none;user-select:none;-webkit-user-select:none}
+    .hotel-joystick-ring{position:absolute;inset:17px;border:2px dashed rgba(255,255,255,.55);border-radius:50%;pointer-events:none}
+    .hotel-joystick-knob{position:absolute;left:50%;top:50%;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;background:linear-gradient(145deg,#fff,#e6dcf7);border:3px solid #fff;box-shadow:0 3px 9px rgba(36,20,67,.38);pointer-events:none;transform:translate3d(0,0,0)}
+    .hotel-joystick-base.active .hotel-joystick-knob{background:linear-gradient(145deg,#fff4c7,#d7c5ff)}
+    #hotel-3d-scene canvas{display:block;width:100%;height:100%;touch-action:none}
+  </style>
 
   <!-- Build / Decor Toolbar (Compact Top-Left Floating Panel) -->
   <div id="build-toolbar" class="hidden">
@@ -1349,6 +1428,7 @@
         if (state.xp >= needed) {
           state.xp -= needed;
           state.playerLevel += 1;
+          if (state.playerLevel >= 20) state.locationsUnlocked = Math.max(2, state.locationsUnlocked || 1);
           leveled = true;
           sfx.upgrade();
           showLevelUpToast(state.playerLevel);
@@ -1652,8 +1732,13 @@
       playerName: 'Owner',
       shopName: 'AHZ INDIE GAME',
       playerGender: 'male',
+      playerHairStyle: 0,
+      playerOutfit: 'tshirt',
       locationsUnlocked: 1,
       maxLocations: 10,
+      hotelRooms: Array.from({ length: 5 }, () => ({ guest: '', checkoutAt: 0 })),
+      hotelGuestsServed: 0,
+      hotelLifetimeEarnings: 0,
       cameraAngle: Math.PI * 0.25,
       targetCameraAngle: Math.PI * 0.25,
       cameraPitch: 0.90,
@@ -1713,6 +1798,7 @@
     // Zombie Night Shift is a temporary gameplay phase; it is deliberately not
     // added to the cloud-save schema, so existing player saves remain compatible.
     let nightPhase = 'day';
+    let gameMode = 'shop'; // 'shop' or persistent 'zombie'; never written to player cloud saves.
     let nightTimer = 0;
     let nightHealth = 100;
     let nightFireCooldown = 0;
@@ -2363,10 +2449,10 @@
         skinLight: new THREE.MeshStandardMaterial({ color: 0xffdfca, roughness: 0.76 }),
         hair: new THREE.MeshStandardMaterial({ color: 0x5b3c2a, roughness: 0.78 }),
         hairLight: new THREE.MeshStandardMaterial({ color: 0x76503a, roughness: 0.76 }),
-        sweater: new THREE.MeshStandardMaterial({ color: 0xe6ddd0, roughness: 0.84 }),
+        sweater: new THREE.MeshStandardMaterial({ color: 0xf4f0e8, roughness: 0.9 }),
         sweaterShade: new THREE.MeshStandardMaterial({ color: 0xd3c5b4, roughness: 0.86 }),
-        apron: new THREE.MeshStandardMaterial({ color: 0x2d503e, roughness: 0.78 }),
-        apronLight: new THREE.MeshStandardMaterial({ color: 0x3d6a50, roughness: 0.78 }),
+        apron: new THREE.MeshStandardMaterial({ color: 0x5c9678, roughness: 0.72 }),
+        apronLight: new THREE.MeshStandardMaterial({ color: 0x78ad8d, roughness: 0.72 }),
         apronStrap: new THREE.MeshStandardMaterial({ color: 0xc6a36b, roughness: 0.82 }),
         pocketPatch: new THREE.MeshStandardMaterial({ color: 0xf4eee3, roughness: 0.88 }),
         pants: new THREE.MeshStandardMaterial({ color: 0x694c38, roughness: 0.82 }),
@@ -2383,6 +2469,20 @@
         gold: new THREE.MeshStandardMaterial({ color: 0xc99b45, roughness: 0.58, metalness: 0.12 }),
         tape: new THREE.MeshStandardMaterial({ color: 0xe6c34f, roughness: 0.7 })
       };
+      // Tiny procedural knit pattern, matching the supplied sweater reference.
+      const knitCanvas = document.createElement('canvas');
+      knitCanvas.width = 64; knitCanvas.height = 64;
+      const knitCtx = knitCanvas.getContext('2d');
+      knitCtx.fillStyle = '#f4f0e8'; knitCtx.fillRect(0, 0, 64, 64);
+      knitCtx.fillStyle = '#e4ded3';
+      for (let y = 0; y < 64; y += 8) for (let x = 0; x < 64; x += 8) {
+        knitCtx.fillRect(x + 1, y + 1, 2, 5); knitCtx.fillRect(x + 5, y + 3, 2, 5);
+      }
+      const knitTexture = new THREE.CanvasTexture(knitCanvas);
+      knitTexture.wrapS = knitTexture.wrapT = THREE.RepeatWrapping;
+      knitTexture.repeat.set(2, 2);
+      mats.sweater.map = knitTexture;
+      mats.sweater.needsUpdate = true;
       const bodyPivot = new THREE.Group();
       group.add(bodyPivot);
 
@@ -2416,9 +2516,9 @@
       rightLeg.position.set(0.14, 0.53, 0);
       bodyPivot.add(leftLeg, rightLeg);
       [leftLeg, rightLeg].forEach((pivot, idx) => {
-        addMesh(pivot, box(0.205, 0.43, 0.22), mats.pants, [0, -0.22, 0], [1, 1, 1], idx ? 'right-trouser' : 'left-trouser');
-        addMesh(pivot, box(0.22, 0.075, 0.235), mats.pants, [0, -0.405, 0.012], null, 'rolled-trouser-cuff');
-        addMesh(pivot, box(0.255, 0.13, 0.38), mats.shoe, [0, -0.48, 0.085], null, 'leather-shoe');
+        addMesh(pivot, new THREE.CylinderGeometry(0.145, 0.16, 0.43, 18), mats.pants, [0, -0.22, 0], [1, 1, 0.9], idx ? 'right-trouser' : 'left-trouser');
+        addMesh(pivot, new THREE.CylinderGeometry(0.165, 0.165, 0.075, 18), mats.pants, [0, -0.405, 0.012], [1,1,0.9], 'rolled-trouser-cuff');
+        addMesh(pivot, sphere, mats.shoe, [0, -0.48, 0.105], [0.145, 0.085, 0.22], 'rounded-leather-shoe');
         addMesh(pivot, box(0.26, 0.045, 0.385), mats.sole, [0, -0.55, 0.085], null, 'shoe-sole');
         addMesh(pivot, sphere, mats.shoe, [0, -0.45, 0.20], [0.105, 0.045, 0.10], 'shoe-toe');
       });
@@ -2427,7 +2527,7 @@
       const torsoPivot = new THREE.Group();
       torsoPivot.position.set(0, 0.84, 0);
       bodyPivot.add(torsoPivot);
-      addMesh(torsoPivot, box(0.54, 0.57, 0.34), mats.sweater, [0, 0.02, 0], null, 'oatmeal-knit-sweater');
+      addMesh(torsoPivot, new THREE.CylinderGeometry(0.34, 0.42, 0.66, 24), mats.sweater, [0, 0.02, 0], [1, 1, 0.78], 'oatmeal-knit-sweater');
       addMesh(torsoPivot, new THREE.CylinderGeometry(0.205, 0.205, 0.075, 16), mats.sweaterShade, [0, 0.30, 0], [1, 1, 0.88], 'ribbed-knit-collar');
       // Small raised knit seams on the sweater front.
       for (let k = -2; k <= 2; k++) {
@@ -2439,11 +2539,11 @@
       addMesh(torsoPivot, box(0.34, 0.18, 0.025), mats.apronLight, [0, -0.15, 0.242], null, 'apron-front-pocket');
       addMesh(torsoPivot, box(0.345, 0.018, 0.03), mats.apron, [0, -0.055, 0.246], null, 'apron-pocket-top');
       // Cross-back straps, routed behind the torso.
-      cylinderBetween(torsoPivot, [-0.17, 0.27, -0.17], [0.13, -0.18, -0.18], 0.035, mats.apronStrap, 7);
-      cylinderBetween(torsoPivot, [0.17, 0.27, -0.17], [-0.13, -0.18, -0.18], 0.035, mats.apronStrap, 7);
+      const backStrapL = cylinderBetween(torsoPivot, [-0.17, 0.27, -0.17], [0.13, -0.18, -0.18], 0.035, mats.apronStrap, 7); backStrapL.name = 'apron-back-strap-left';
+      const backStrapR = cylinderBetween(torsoPivot, [0.17, 0.27, -0.17], [-0.13, -0.18, -0.18], 0.035, mats.apronStrap, 7); backStrapR.name = 'apron-back-strap-right';
       // Tan/yellow shoulder straps visible over the cream sweater.
-      cylinderBetween(torsoPivot, [-0.17, 0.24, 0.12], [-0.12, 0.48, 0.08], 0.038, mats.apronStrap, 8);
-      cylinderBetween(torsoPivot, [0.17, 0.24, 0.12], [0.12, 0.48, 0.08], 0.038, mats.apronStrap, 8);
+      const frontStrapL = cylinderBetween(torsoPivot, [-0.17, 0.24, 0.12], [-0.12, 0.48, 0.08], 0.038, mats.apronStrap, 8); frontStrapL.name = 'apron-front-strap-left';
+      const frontStrapR = cylinderBetween(torsoPivot, [0.17, 0.24, 0.12], [0.12, 0.48, 0.08], 0.038, mats.apronStrap, 8); frontStrapR.name = 'apron-front-strap-right';
       [-0.12, 0.12].forEach(x => addMesh(torsoPivot, sphere, mats.gold, [x, 0.235, 0.238], [0.035, 0.035, 0.018], 'apron-strap-button'));
 
       // OWNER badge: tiny canvas label on a real thin 3D plaque.
@@ -2460,7 +2560,7 @@
         mats.gold, mats.gold, mats.gold, mats.gold,
         new THREE.MeshStandardMaterial({ map: badgeTex, roughness: 0.8 }), mats.gold
       ]);
-      badge.position.set(0, 0.135, 0.245); badge.castShadow = true; torsoPivot.add(badge);
+      badge.name = 'owner-badge'; badge.position.set(0, 0.135, 0.245); badge.castShadow = true; torsoPivot.add(badge);
 
       // Reference-sheet pocket: white square patch on the left, two yellow tools on the right.
       addMesh(torsoPivot, box(0.075, 0.075, 0.018), mats.pocketPatch, [-0.115, -0.105, 0.272], null, 'small-white-pocket-patch');
@@ -2478,6 +2578,71 @@
         addMesh(pivot, new THREE.TorusGeometry(0.105, 0.025, 7, 12), mats.sweaterShade, [0, -0.32, 0], [1, 1, 1], 'ribbed-cuff');
         addMesh(pivot, sphere, mats.skin, [0, -0.39, 0.045], [0.085, 0.09, 0.09], 'hand');
       });
+
+      // Distinct 3D outfit silhouettes: each outfit has its own body, sleeves and raised details.
+      const outfitStyles = {};
+      const makeOutfit = (key, cfg) => {
+        const bodyGroup = new THREE.Group(); bodyGroup.name = `outfit-${key}-body`; torsoPivot.add(bodyGroup);
+        const sleeveGroups = [new THREE.Group(), new THREE.Group()];
+        leftArm.add(sleeveGroups[0]); rightArm.add(sleeveGroups[1]);
+        const cloth = new THREE.MeshStandardMaterial({ color: cfg.color, roughness: cfg.roughness ?? 0.76 });
+        const accent = new THREE.MeshStandardMaterial({ color: cfg.accent, roughness: 0.7 });
+        const trim = new THREE.MeshStandardMaterial({ color: cfg.trim ?? cfg.accent, roughness: 0.68 });
+        const dark = new THREE.MeshStandardMaterial({ color: cfg.dark ?? 0x34445b, roughness: 0.78 });
+        const addO = (parent, geo, mat, pos, scale=null, name='') => {
+          const m = new THREE.Mesh(geo, mat); m.position.set(...pos); if(scale)m.scale.set(...scale);
+          m.name=name; m.castShadow=true; m.receiveShadow=true; parent.add(m); return m;
+        };
+        const softSphere = new THREE.SphereGeometry(1, 20, 16);
+        if (key === 'tshirt') {
+          // Lightweight short-sleeve tee with a clear waist hem and crew neck.
+          addO(bodyGroup, new THREE.CylinderGeometry(0.335,0.39,0.61,28), cloth, [0,0.015,0], [1,1,0.82], 'tee-shaped-body');
+          addO(bodyGroup, new THREE.TorusGeometry(0.185,0.035,9,24), accent, [0,0.315,0], [1,1,0.82], 'tee-ribbed-crew-neck').rotation.x=Math.PI/2;
+          addO(bodyGroup, new THREE.CylinderGeometry(0.385,0.385,0.055,28), accent, [0,-0.285,0], [1,1,0.82], 'tee-bottom-hem');
+          addO(bodyGroup, new THREE.BoxGeometry(0.105,0.13,0.022), accent, [-0.19,0.06,0.337], null, 'tee-chest-pocket');
+          sleeveGroups.forEach((sg,i)=>{
+            addO(sg,softSphere,cloth,[0,-0.105,0],[0.145,0.13,0.14],`tee-short-sleeve-${i}`);
+            addO(sg,new THREE.TorusGeometry(0.105,0.018,7,16),accent,[0,-0.205,0],[1,1,1],`tee-sleeve-edge-${i}`);
+          });
+        } else if (key === 'hoodie') {
+          // Oversized hoodie: thicker torso, raised hood, pouch, drawstrings and ribbed cuffs/hem.
+          addO(bodyGroup, new THREE.CylinderGeometry(0.37,0.43,0.68,28), cloth, [0,0.005,0], [1.06,1,0.9], 'hoodie-oversized-body');
+          addO(bodyGroup,softSphere,cloth,[0,0.365,-0.205],[0.275,0.285,0.205],'hoodie-hood-back');
+          addO(bodyGroup,new THREE.TorusGeometry(0.205,0.055,10,24),accent,[0,0.31,0.105],[1,1,0.78],'hoodie-hood-opening').rotation.x=Math.PI/2;
+          addO(bodyGroup,softSphere,accent,[0,-0.17,0.305],[0.255,0.145,0.055],null,'hoodie-kangaroo-pocket');
+          addO(bodyGroup,new THREE.BoxGeometry(0.42,0.045,0.035),trim,[0,-0.305,0.02],null,'hoodie-ribbed-waistband');
+          [-0.075,0.075].forEach((x,i)=>{
+            addO(bodyGroup,new THREE.CylinderGeometry(0.012,0.012,0.22,8),accent,[x,0.16,0.205],null,`hoodie-drawstring-${i}`);
+            addO(bodyGroup,new THREE.SphereGeometry(0.018,8,8),trim,[x,0.045,0.205],null,`hoodie-drawstring-tip-${i}`);
+          });
+          sleeveGroups.forEach((sg,i)=>{
+            addO(sg,softSphere,cloth,[0,-0.16,0],[0.155,0.245,0.15],`hoodie-puffy-sleeve-${i}`);
+            addO(sg,new THREE.CylinderGeometry(0.115,0.125,0.095,16),accent,[0,-0.335,0],[1,1,1],`hoodie-ribbed-cuff-${i}`);
+          });
+        } else {
+          // Varsity-style jacket: separate front panels, contrasting sleeves, collar, placket and pockets.
+          addO(bodyGroup,new THREE.CylinderGeometry(0.355,0.415,0.66,28),cloth,[0,0.015,0],[1.04,1,0.84],'jacket-back-and-body');
+          addO(bodyGroup,new THREE.BoxGeometry(0.19,0.61,0.045),accent,[-0.105,0.015,0.342],null,'jacket-left-front-panel');
+          addO(bodyGroup,new THREE.BoxGeometry(0.19,0.61,0.045),accent,[0.105,0.015,0.342],null,'jacket-right-front-panel');
+          addO(bodyGroup,new THREE.BoxGeometry(0.035,0.61,0.052),trim,[0,0.015,0.37],null,'jacket-center-placket');
+          addO(bodyGroup,new THREE.BoxGeometry(0.23,0.09,0.07),cloth,[-0.13,0.335,0.12],null,'jacket-left-collar');
+          addO(bodyGroup,new THREE.BoxGeometry(0.23,0.09,0.07),cloth,[0.13,0.335,0.12],null,'jacket-right-collar');
+          [-0.12,0.12].forEach((x,i)=>{
+            addO(bodyGroup,new THREE.BoxGeometry(0.12,0.12,0.035),trim,[x,-0.17,0.39],null,`jacket-pocket-${i}`);
+            [-0.20,-0.05,0.10,0.24].forEach((y,j)=>addO(bodyGroup,new THREE.SphereGeometry(0.018,8,8),dark,[0,y,0.405],null,`jacket-button-${j}`));
+          });
+          addO(bodyGroup,new THREE.BoxGeometry(0.43,0.055,0.04),trim,[0,-0.315,0.02],null,'jacket-ribbed-waist');
+          sleeveGroups.forEach((sg,i)=>{
+            addO(sg,softSphere,accent,[0,-0.16,0],[0.15,0.235,0.145],`jacket-contrasting-sleeve-${i}`);
+            addO(sg,new THREE.CylinderGeometry(0.12,0.125,0.10,16),trim,[0,-0.335,0],null,`jacket-striped-cuff-${i}`);
+            addO(sg,new THREE.TorusGeometry(0.12,0.012,6,16),cloth,[0,-0.29,0],[1,1,1],`jacket-cuff-stripe-${i}`);
+          });
+        }
+        outfitStyles[key] = { bodyGroup, sleeveGroups };
+      };
+      makeOutfit('tshirt',{color:0xf5dce7,accent:0xffffff,trim:0xd98bad});
+      makeOutfit('hoodie',{color:0x568bd5,accent:0x9ec5ff,trim:0xe7f2ff,dark:0x28518c});
+      makeOutfit('jacket',{color:0xb94f59,accent:0xf1e4d7,trim:0xf5c36c,dark:0x78343d});
 
       // Shop Owner head and expressive face restored from the earlier v1.0.8 character design.
       const headPivot = new THREE.Group();
@@ -2511,191 +2676,120 @@
       smile.name = 'gentle-smile';
       headPivot.add(smile);
 
-      // Style 1 reference recreation: layered, scalp-following, wind-swept anime locks.
+      // Supplied character reference: rounded textured two-block / comma hairstyle.
+      // Built as real Three.js meshes and kept under the existing head pivot.
       function buildSpikyHair(R) {
         const hairGroup = new THREE.Group();
-        hairGroup.name = 'shop-owner-hair-group';
-        const hairMat = new THREE.MeshStandardMaterial({
-          color: 0x7b4c2e,
-          roughness: 0.75,
-          metalness: 0.04
+        hairGroup.name = 'shop-owner-two-block-comma-hair';
+        const hairMat = new THREE.MeshStandardMaterial({ color: 0x70472f, roughness: 0.52, metalness: 0.015 });
+        const hairShade = new THREE.MeshStandardMaterial({ color: 0x56351f, roughness: 0.58 });
+        const hairHighlight = new THREE.MeshStandardMaterial({ color: 0x8a5a3a, roughness: 0.5 });
+        const addHair = (geo, mat, pos, scale, rot = [0,0,0], name = '') => {
+          const mesh = new THREE.Mesh(geo, mat);
+          mesh.position.set(...pos); mesh.scale.set(...scale);
+          mesh.rotation.set(...rot); mesh.name = name;
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          hairGroup.add(mesh); return mesh;
+        };
+        const ellipsoid = new THREE.SphereGeometry(1, 24, 18);
+
+        // Smooth scalp cap and lifted crown volume.
+        addHair(new THREE.SphereGeometry(R * 1.035, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.57), hairMat,
+          [0, R * 0.12, -R * 0.12], [1.02, 1.0, 1.0], [0.12,0,0], 'two-block-scalp-cap');
+        addHair(ellipsoid, hairMat, [0, R * 0.67, -R * 0.02], [R * 1.10, R * 0.42, R * 0.88], [-0.06,0,0], 'rounded-top-crown');
+
+        // Broad swept fringe pieces create the comma silhouette without covering the eyes.
+        addHair(ellipsoid, hairHighlight, [-R * 0.34, R * 0.64, R * 0.56], [R * 0.66, R * 0.28, R * 0.30], [-0.28,-0.30,0.28], 'left-swept-fringe');
+        addHair(ellipsoid, hairMat, [R * 0.28, R * 0.61, R * 0.58], [R * 0.62, R * 0.26, R * 0.28], [-0.24,0.28,-0.24], 'right-swept-fringe');
+        addHair(ellipsoid, hairMat, [R * 0.03, R * 0.82, R * 0.32], [R * 0.82, R * 0.22, R * 0.36], [-0.34,0.05,-0.10], 'soft-comma-top-lock');
+
+        // Rounded temple locks and close two-block sides.
+        [-1,1].forEach(side => {
+          addHair(ellipsoid, hairMat, [side * R * 0.91, R * 0.03, R * 0.08], [R * 0.24, R * 0.66, R * 0.30], [0,0,side * -0.08], side < 0 ? 'left-side-block' : 'right-side-block');
+          addHair(ellipsoid, hairShade, [side * R * 0.83, -R * 0.42, R * 0.16], [R * 0.22, R * 0.40, R * 0.25], [0,0,side * 0.12], side < 0 ? 'left-temple-taper' : 'right-temple-taper');
         });
 
-        // The dome is the continuous base under every overlapping lock.
-        // Stop the cap at the brow line; do not let the dome wrap over the face.
-        // Keep the solid cap on the crown; do not wrap it down over the face.
-        const capGeo = new THREE.SphereGeometry(R * 1.13, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.44);
-        const cap = new THREE.Mesh(capGeo, hairMat);
-        cap.name = 'continuous-hair-scalp-cap';
-        cap.rotation.x = 0.18;
-        cap.castShadow = true;
-        cap.receiveShadow = true;
-        hairGroup.add(cap);
-
-        // Continuous side/back mantle fills exposed scalp between the layered locks.
-        // It sits behind the face-facing head surface, so it cannot cover the eyes.
-        const rearMantle = new THREE.Mesh(
-          new THREE.SphereGeometry(R * 1.075, 32, 24),
-          hairMat
-        );
-        rearMantle.name = 'continuous-side-and-back-hair-underlayer';
-        rearMantle.position.set(0, -0.005, -R * 0.28);
-        rearMantle.scale.set(1.055, 1.08, 0.88);
-        rearMantle.castShadow = true;
-        rearMantle.receiveShadow = true;
-        hairGroup.add(rearMantle);
-
-        // Broad leaf-shaped strand. Local +Y runs from the embedded root to the tip;
-        // local +Z faces away from the scalp, so the lock has visible width from every view.
-        function makeHairLock(width, length, depth, curve = 0.06) {
-          const shape = new THREE.Shape();
-          shape.moveTo(-width * 0.12, 0);
-          shape.quadraticCurveTo(-width * 0.60, length * 0.20, -width * 0.47, length * 0.48);
-          shape.quadraticCurveTo(-width * 0.34, length * 0.78, curve, length);
-          shape.quadraticCurveTo(width * 0.36, length * 0.77, width * 0.48, length * 0.47);
-          shape.quadraticCurveTo(width * 0.58, length * 0.18, width * 0.12, 0);
-          shape.closePath();
-
-          const geometry = new THREE.ExtrudeGeometry(shape, {
-            depth,
-            bevelEnabled: true,
-            bevelThickness: depth * 0.30,
-            bevelSize: width * 0.075,
-            bevelSegments: 3,
-            curveSegments: 12
-          });
-          geometry.translate(0, 0, -depth * 0.5);
-          const mesh = new THREE.Mesh(geometry, hairMat);
-          mesh.castShadow = true;
-          mesh.receiveShadow = true;
-          return mesh;
+        // Back underlayer gives a complete silhouette when the player rotates.
+        addHair(ellipsoid, hairMat, [0, -R * 0.03, -R * 0.55], [R * 1.00, R * 0.94, R * 0.48], [0,0,0], 'rounded-back-hair');
+        // Small overlapping rear locks add the layered finish from the supplied code.
+        for (let i = 0; i < 5; i++) {
+          const x = (i - 2) * R * 0.34;
+          addHair(ellipsoid, i % 2 ? hairMat : hairShade, [x, -R * 0.55, -R * 0.58], [R * 0.30, R * 0.42, R * 0.22], [0,0,(i-2)*0.06], `back-layer-${i+1}`);
         }
-
-        const V = (x, y, z) => new THREE.Vector3(x, y, z).normalize();
-
-        // Position each strand on the spherical scalp and orient its full leaf face
-        // outward. This avoids the edge-on flat strips produced by Euler-only placement.
-        function addScalpLock(name, baseDirection, sweepDirection, width, length, depth, lift = 0.38, curve = 0.06) {
-          const normal = baseDirection.clone().normalize();
-          const tangent = sweepDirection.clone()
-            .addScaledVector(normal, -sweepDirection.dot(normal))
-            .normalize();
-
-          // Blend a little outward lift with a strong tangent sweep so the hair flows
-          // over the skull instead of sticking straight out like a hedgehog.
-          const axis = tangent.multiplyScalar(Math.sqrt(1 - lift * lift))
-            .addScaledVector(normal, lift)
-            .normalize();
-          const right = new THREE.Vector3().crossVectors(axis, normal).normalize();
-          const correctedAxis = new THREE.Vector3().crossVectors(normal, right).normalize();
-          const frame = new THREE.Matrix4().makeBasis(right, correctedAxis, normal);
-
-          const lock = makeHairLock(width * R, length * R, depth * R, curve * R);
-          lock.name = name;
-          lock.position.copy(normal).multiplyScalar(R * 0.985); // roots sink into the cap
-          lock.quaternion.setFromRotationMatrix(frame);
-          hairGroup.add(lock);
-          return lock;
-        }
-
-        // Front fringe: five layered locks stay above the eyebrows and sweep sideways,
-        // leaving the eyes and the central face decal unobstructed.
-        const fringe = [
-          { p: V(-0.66, 0.66, 0.36), d: V(-0.70, -0.48, 0.18), w: 0.46, l: 0.66, c: -0.08 },
-          { p: V(-0.38, 0.82, 0.42), d: V(-0.52, -0.52, 0.16), w: 0.48, l: 0.70, c: -0.04 },
-          { p: V(-0.06, 0.88, 0.44), d: V(-0.12, -0.58, 0.14), w: 0.49, l: 0.72, c:  0.02 },
-          { p: V( 0.30, 0.82, 0.43), d: V( 0.42, -0.54, 0.15), w: 0.47, l: 0.69, c:  0.07 },
-          { p: V( 0.62, 0.67, 0.37), d: V( 0.68, -0.46, 0.17), w: 0.44, l: 0.64, c:  0.10 }
-        ];
-        fringe.forEach((s, i) =>
-          addScalpLock(`layered-forehead-fringe-${i + 1}`, s.p, s.d, s.w, s.l, 0.19, 0.20, s.c)
-        );
-
-        // Crown: broad locks sweep diagonally outward and backward from the crown.
-        const crown = [
-          { p: V(-0.68, 0.70,  0.18), d: V(-0.90, 0.20, -0.38), w: 0.49, l: 0.92 },
-          { p: V(-0.38, 0.88,  0.20), d: V(-0.72, 0.20, -0.66), w: 0.53, l: 1.00 },
-          { p: V(-0.08, 0.98,  0.05), d: V(-0.35, 0.15, -0.92), w: 0.54, l: 1.02 },
-          { p: V( 0.26, 0.94,  0.12), d: V( 0.25, 0.20, -0.94), w: 0.54, l: 1.00 },
-          { p: V( 0.58, 0.78,  0.20), d: V( 0.78, 0.18, -0.60), w: 0.50, l: 0.94 },
-          { p: V( 0.80, 0.52, -0.12), d: V( 0.92, 0.05, -0.38), w: 0.46, l: 0.86 }
-        ];
-        crown.forEach((s, i) =>
-          addScalpLock(`swept-crown-layer-${i + 1}`, s.p, s.d, s.w, s.l, 0.23, 0.42, (i % 2 ? 0.08 : -0.06))
-        );
-
-        // Side layers wrap the temples and flow down in front of the ears.
-        [
-          { p: V(-0.88, 0.28, 0.38), d: V(-0.20, -0.88, 0.42), w: 0.43, l: 0.82 },
-          { p: V(-0.94, -0.02, 0.28), d: V(-0.10, -0.96, 0.24), w: 0.40, l: 0.76 },
-          { p: V( 0.88, 0.28, 0.38), d: V( 0.22, -0.88, 0.42), w: 0.43, l: 0.82 },
-          { p: V( 0.94, -0.02, 0.28), d: V( 0.12, -0.96, 0.24), w: 0.40, l: 0.76 }
-        ].forEach((s, i) =>
-          addScalpLock(`curved-temple-layer-${i + 1}`, s.p, s.d, s.w, s.l, 0.22, 0.30, i < 2 ? -0.04 : 0.04)
-        );
-
-        // Back layers: staggered rows of overlapping locks, not a radial ring of spikes.
-        const backLocks = [
-          { p: V(-0.72, 0.56, -0.42), d: V(-0.72, -0.45, -0.52), w: 0.47, l: 0.82 },
-          { p: V(-0.42, 0.78, -0.50), d: V(-0.45, -0.55, -0.70), w: 0.50, l: 0.88 },
-          { p: V(-0.12, 0.86, -0.50), d: V(-0.18, -0.62, -0.76), w: 0.50, l: 0.90 },
-          { p: V( 0.22, 0.82, -0.52), d: V( 0.20, -0.62, -0.76), w: 0.50, l: 0.90 },
-          { p: V( 0.52, 0.68, -0.50), d: V( 0.55, -0.55, -0.62), w: 0.48, l: 0.86 },
-          { p: V( 0.78, 0.40, -0.46), d: V( 0.78, -0.52, -0.36), w: 0.45, l: 0.82 },
-          { p: V(-0.82, 0.20, -0.48), d: V(-0.65, -0.68, -0.34), w: 0.44, l: 0.78 },
-          { p: V(-0.48, 0.18, -0.86), d: V(-0.42, -0.82, -0.36), w: 0.48, l: 0.82 },
-          { p: V(-0.16, 0.20, -0.96), d: V(-0.15, -0.88, -0.44), w: 0.48, l: 0.84 },
-          { p: V( 0.18, 0.20, -0.96), d: V( 0.16, -0.88, -0.44), w: 0.48, l: 0.84 },
-          { p: V( 0.50, 0.18, -0.84), d: V( 0.45, -0.82, -0.34), w: 0.47, l: 0.82 },
-          { p: V( 0.84, 0.12, -0.46), d: V( 0.70, -0.68, -0.22), w: 0.43, l: 0.76 }
-        ];
-        backLocks.forEach((s, i) =>
-          addScalpLock(`overlapping-back-layer-${i + 1}`, s.p, s.d, s.w, s.l, 0.22, 0.30, (i % 2 ? 0.06 : -0.06))
-        );
-
-        // Extra overlapping side panels close the left/right scalp gaps.
-        const sideFillLocks = [
-          { p: V(-0.99,  0.18, -0.02), d: V(-0.24, -0.88, -0.36), w: 0.46, l: 0.78 },
-          { p: V(-0.96, -0.24, -0.10), d: V(-0.18, -0.88, -0.42), w: 0.47, l: 0.78 },
-          { p: V( 0.99,  0.18, -0.02), d: V( 0.24, -0.88, -0.36), w: 0.46, l: 0.78 },
-          { p: V( 0.96, -0.24, -0.10), d: V( 0.18, -0.88, -0.42), w: 0.47, l: 0.78 }
-        ];
-        sideFillLocks.forEach((s, i) =>
-          addScalpLock(`side-scalp-coverage-lock-${i + 1}`, s.p, s.d, s.w, s.l, 0.23, 0.28, i % 2 ? 0.05 : -0.05)
-        );
-
-        // Lower rear/nape row creates a continuous overlapping hair edge at the back.
-        const napeLocks = [
-          { p: V(-0.72, -0.48, -0.52), d: V(-0.52, -0.78, -0.34), w: 0.46, l: 0.70 },
-          { p: V(-0.42, -0.58, -0.68), d: V(-0.30, -0.88, -0.34), w: 0.48, l: 0.72 },
-          { p: V(-0.14, -0.62, -0.76), d: V(-0.10, -0.92, -0.30), w: 0.48, l: 0.72 },
-          { p: V( 0.16, -0.62, -0.76), d: V( 0.10, -0.92, -0.30), w: 0.48, l: 0.72 },
-          { p: V( 0.45, -0.56, -0.68), d: V( 0.32, -0.88, -0.34), w: 0.48, l: 0.72 },
-          { p: V( 0.74, -0.44, -0.50), d: V( 0.55, -0.78, -0.32), w: 0.45, l: 0.70 }
-        ];
-        napeLocks.forEach((s, i) =>
-          addScalpLock(`overlapping-nape-lock-${i + 1}`, s.p, s.d, s.w, s.l, 0.22, 0.26, i % 2 ? 0.05 : -0.05)
-        );
-
         return hairGroup;
       }
 
-      const hairGroup = buildSpikyHair(headRadius);
-      hairGroup.position.y = 0.17; // align hair dome with the original head center
-      headPivot.add(hairGroup);
+      const originalCommaHair = buildSpikyHair(headRadius);
+      originalCommaHair.position.y = 0.17; originalCommaHair.visible = false; headPivot.add(originalCommaHair);
+      // Three compact, clearly masculine short hairstyles built from rounded 3D locks.
+      // All styles stay above the ears/nape and share the same brown palette.
+      const buildCustomerHairStyle = (styleIndex) => {
+        const g = new THREE.Group(); g.name = `short-hair-style-${styleIndex+1}`;
+        const hm = new THREE.MeshStandardMaterial({color:0x65412d,roughness:0.56});
+        const hs = new THREE.MeshStandardMaterial({color:0x4b2e21,roughness:0.62});
+        const hl = new THREE.MeshStandardMaterial({color:0x80563c,roughness:0.52});
+        const e = new THREE.SphereGeometry(1,20,14);
+        const addH=(mat,pos,scale,rot=[0,0,0],name='')=>{const m=new THREE.Mesh(e,mat);m.position.set(...pos);m.scale.set(...scale);m.rotation.set(...rot);m.name=name;m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+        // Close-fitting scalp cap and short rear coverage; no ponytail or long nape locks.
+        addH(hm,[0,0.205,-0.055],[0.49,0.37,0.45],[0,0,0],'short-scalp-cap');
+        addH(hs,[0,-0.055,-0.285],[0.425,0.275,0.19],[0,0,0],'short-nape-back');
+        if(styleIndex===0){
+          // Classic short layered: rounded crown with a few overlapping short fringe locks.
+          addH(hm,[0,0.445,-0.015],[0.43,0.19,0.39],[0,0,0],'classic-rounded-crown');
+          addH(hl,[-0.20,0.365,0.315],[0.235,0.105,0.12],[0,0,0.18],'classic-fringe-left');
+          addH(hm,[0.055,0.375,0.345],[0.25,0.105,0.12],[0,0,-0.08],'classic-fringe-center');
+          addH(hs,[0.245,0.335,0.30],[0.17,0.09,0.11],[0,0,-0.22],'classic-fringe-right');
+          [-1,1].forEach(side=>addH(hm,[side*0.435,0.035,-0.015],[0.085,0.205,0.25],[0,0,side*-0.08],`classic-short-temple-${side}`));
+        } else if(styleIndex===1){
+          // Soft spiky: compact rounded spikes on the crown, tightly tapered sides.
+          addH(hm,[0,0.43,-0.04],[0.43,0.19,0.39],[0,0,0],'spiky-crown-base');
+          for(let i=0;i<5;i++){
+            const x=(i-2)*0.15, y=0.55+(i%2)*0.045, z=0.12-(Math.abs(i-2)*0.035);
+            addH(i%2?hl:hm,[x,y,z],[0.115,0.19,0.12],[0,0,(i-2)*-0.20],`short-soft-spike-${i+1}`);
+          }
+          addH(hl,[-0.19,0.34,0.32],[0.22,0.085,0.11],[0,0,0.16],'spiky-short-fringe-left');
+          addH(hm,[0.15,0.33,0.33],[0.22,0.08,0.11],[0,0,-0.16],'spiky-short-fringe-right');
+          [-1,1].forEach(side=>addH(hs,[side*0.435,0.025,-0.015],[0.075,0.17,0.22],[0,0,side*-0.06],`spiky-taper-${side}`));
+        } else {
+          // Side swept: compact top with a short diagonal fringe, clean cropped sides.
+          addH(hm,[0,0.43,-0.04],[0.44,0.18,0.39],[0,0,0],'swept-crown');
+          addH(hl,[-0.12,0.385,0.32],[0.30,0.10,0.13],[0,0,0.20],'side-swept-main-lock');
+          addH(hm,[0.13,0.355,0.34],[0.24,0.085,0.12],[0,0,-0.20],'side-swept-short-lock');
+          addH(hs,[0.29,0.30,0.285],[0.13,0.07,0.09],[0,0,-0.32],'side-swept-tip');
+          [-1,1].forEach(side=>addH(hm,[side*0.435,0.025,-0.025],[0.07,0.16,0.22],[0,0,side*-0.04],`swept-cropped-side-${side}`));
+        }
+        return g;
+      };
+      const hairStyles=[0,1,2].map(buildCustomerHairStyle);
+      hairStyles.forEach((hg,idx)=>{hg.position.y=0.17;hg.visible=idx===0;headPivot.add(hg);});
 
 
       // No hand-held jacket prop: the Shop Owner's hands are free for stock handling.
       const jacketProp = null;
 
+      const baseUniformNames = new Set(['oatmeal-knit-sweater','ribbed-knit-collar','forest-green-apron','apron-front-pocket','apron-pocket-top','apron-back-strap-left','apron-back-strap-right','apron-front-strap-left','apron-front-strap-right','apron-strap-button','small-white-pocket-patch','yellow-measuring-tape','second-yellow-pocket-tool','owner-badge','left-knit-sleeve','right-knit-sleeve','ribbed-cuff','knit-stitch']);
+      const baseUniformNodes=[];
+      [torsoPivot,leftArm,rightArm].forEach(parent=>parent.children.forEach(child=>{if(baseUniformNames.has(child.name)){child.visible=false;baseUniformNodes.push(child);}}));
       group.userData = {
         leftLeg, rightLeg, leftArm, rightArm,
         body: bodyPivot, torsoPivot, headPivot, jacketProp,
+        hairStyles, originalCommaHair, outfitStyles, baseUniformNodes,
         walkPhase: 0, idlePhase: Math.random() * Math.PI * 2,
         vel: new THREE.Vector3(), speed: 0, restockPhase: 0,
         actionMode: null, actionBlend: 0, carryBox: null
       };
       return group;
+    }
+
+    function applyPlayerAppearance(character, hairStyle=0, outfit='tshirt') {
+      if(!character || !character.userData) return;
+      const ud=character.userData, idx=Math.max(0,Math.min(2,Number(hairStyle)||0));
+      if(ud.hairStyles) ud.hairStyles.forEach((h,i)=>h.visible=i===idx);
+      if(ud.originalCommaHair) ud.originalCommaHair.visible=false;
+      if(ud.baseUniformNodes) ud.baseUniformNodes.forEach(n=>n.visible=false);
+      const chosen=ud.outfitStyles && ud.outfitStyles[outfit] ? outfit : 'tshirt';
+      if(ud.outfitStyles) Object.entries(ud.outfitStyles).forEach(([key,parts])=>{parts.bodyGroup.visible=key===chosen;parts.sleeveGroups.forEach(g=>g.visible=key===chosen);});
+      ud.activeHairStyle=idx; ud.activeOutfit=chosen;
     }
 
     function createCharacter(shirtColor = 0xf5f0e6, hairColor = 0x3b2618, pantsColor = 0x6b4c35, skinColor = 0xfde2cf, variant = 'owner') {
@@ -5581,6 +5675,44 @@
         : 'OFF · Normal weapon unlocks active.';
     }
 
+    function updateGameModeButton() {
+      const button = document.getElementById('btn-game-mode');
+      const label = document.getElementById('game-mode-label');
+      const icon = document.getElementById('game-mode-icon');
+      if (!button) return;
+      const zombie = gameMode === 'zombie';
+      if (label) label.textContent = zombie ? 'Zombie Mode' : 'Shop Mode';
+      if (icon) icon.textContent = zombie ? '🧟' : '🛍️';
+      button.className = zombie
+        ? 'glass-panel rounded-xl px-3 py-2 text-indigo-800 bg-indigo-100/90 border border-indigo-300 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition'
+        : 'glass-panel rounded-xl px-3 py-2 text-emerald-800 bg-emerald-50/90 border border-emerald-200 hover:bg-white font-bold text-xs flex items-center gap-1.5 transition';
+      button.title = zombie ? 'Switch back to Shop Mode' : 'Enter endless Zombie Mode';
+    }
+
+    function togglePlayerGameMode() {
+      if (gameMode === 'shop') {
+        gameMode = 'zombie';
+        state.dayPaused = false;
+        state.buildMode = false;
+        const rewardModal = document.getElementById('weapon-reward-modal');
+        if (rewardModal) { rewardModal.classList.add('hidden'); rewardModal.classList.remove('flex'); }
+        if (nightPhase !== 'night') beginZombieNight();
+        nightTimer = 60;
+        updateNightHUD();
+        if (player) showFloatingText(player.position, '🧟 ENDLESS ZOMBIE MODE!', '#a5b4fc');
+      } else {
+        gameMode = 'shop';
+        if (nightPhase === 'night') finishZombieNight(false);
+        state.dayTimer = 0;
+        if (player) showFloatingText(player.position, '🛍️ SHOP MODE', '#059669');
+      }
+      updateGameModeButton();
+      updateNightHUD();
+      updateAdminTimeStatus();
+      updateHUD();
+      if (window.scheduleCloudSave) window.scheduleCloudSave();
+    }
+
     function updateAdminTimeStatus() {
       const status = document.getElementById('admin-time-status');
       if (status) status.textContent = `Current game phase: ${nightPhase === 'night' ? 'ZOMBIE NIGHT' : 'DAY'}`;
@@ -5594,6 +5726,7 @@
         state.dayPaused = false;
         if (nightPhase !== 'night') beginZombieNight();
       } else {
+        gameMode = 'shop';
         if (nightPhase === 'night') {
           finishZombieNight(false);
         } else {
@@ -5926,6 +6059,8 @@
       const bar = document.getElementById('night-health-bar');
       const text = document.getElementById('night-health-text');
       if (timerEl) timerEl.textContent = `${seconds}`;
+      const nightTitle = document.querySelector('#night-shift-hud .text-indigo-200');
+      if (nightTitle) nightTitle.textContent = gameMode === 'zombie' ? '🧟 ZOMBIE MODE · ENDLESS WAVES' : '🧟 Zombie Night Shift';
       if (bar) bar.style.width = `${nightHealth}%`;
       if (text) text.textContent = `${nightHealth}/100`;
     }
@@ -6057,7 +6192,9 @@
           if (player) showFloatingText(player.position, '-10 HP', '#fb7185');
           if (nightHealth <= 0) {
             updateNightHUD();
+            if (gameMode === 'zombie') gameMode = 'shop';
             finishZombieNight(false);
+            updateGameModeButton();
             return;
           }
         }
@@ -6086,7 +6223,19 @@
         }
       }
       updateNightHUD();
-      if (nightTimer <= 0) finishZombieNight(true);
+      if (nightTimer <= 0) {
+        if (gameMode === 'zombie') {
+          nightTimer = 60;
+          updateNightHUD();
+          state.day += 1;
+          addXP(100, `Zombie Wave ${state.day - 1}`);
+          if (player) showFloatingText(player.position, '🧟 Wave survived! +100 XP', '#a5b4fc');
+          updateHUD();
+          showWeaponRewardChoices();
+        } else {
+          finishZombieNight(true);
+        }
+      }
     }
 
     function advanceDayContinuously() {
@@ -6471,6 +6620,7 @@
     }
 
     function updateHUD() {
+      if (state.playerLevel >= 20) state.locationsUnlocked = Math.max(2, state.locationsUnlocked || 1);
       renderRestockSelector();
       document.getElementById('hud-cash').textContent = state.infiniteMoney ? '∞' : `$${state.cash}`;
       document.getElementById('hud-served').textContent = `${state.served}`;
@@ -6498,6 +6648,7 @@
       if (adminBtn) adminBtn.classList.toggle('hidden', !state.isAdmin);
       updateAdminWeaponTestButton();
       updateAdminTimeStatus();
+      updateGameModeButton();
       const adminInfBtn = document.getElementById('btn-admin-infinite');
       if (adminInfBtn) {
         adminInfBtn.textContent = state.infiniteMoney ? 'ON' : 'OFF';
@@ -6949,6 +7100,7 @@
 
       player = createCharacter(0xf5f0e6, 0x3b2618, 0x6b4c35, 0xfde2cf, 'owner');
       player.position.set(0, 0, 1.5);
+      applyPlayerAppearance(player,state.playerHairStyle,state.playerOutfit);
       scene.add(player);
       createNightBlaster();
 
@@ -7217,6 +7369,8 @@
 
 
       document.getElementById('btn-build').addEventListener('click', () => setBuildMode(!state.buildMode));
+      const gameModeButton = document.getElementById('btn-game-mode');
+      if (gameModeButton) gameModeButton.addEventListener('click', togglePlayerGameMode);
       document.getElementById('btn-build-place-e').addEventListener('click', placeBuildItemWithE);
       document.getElementById('btn-build-done').addEventListener('click', () => setBuildMode(false));
       document.getElementById('btn-build-redo').addEventListener('click', redoSelectedToOriginal);
@@ -7463,10 +7617,12 @@
       window.addEventListener('pointerup', endCameraPointer);
       window.addEventListener('pointercancel', endCameraPointer);
 
-      document.getElementById('btn-play').addEventListener('click', () => {
+      function startGuestSession() {
         sfx.init();
         lofiMusic.start();
         sfx.upgrade();
+        state.isAdmin = false;
+        state.infiniteMoney = false;
         state.started = true;
         document.getElementById('start-screen').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
@@ -7474,7 +7630,8 @@
         updateHUD();
         updateNightHUD();
         spawnCustomer();
-      });
+      }
+      document.getElementById('btn-play').addEventListener('click', startGuestSession);
 
       document.getElementById('btn-sound').addEventListener('click', (e) => {
         sfx.enabled = !sfx.enabled;
@@ -7524,6 +7681,48 @@
         maleBtn.className = selectedGender === 'male' ? activeCls : idleCls;
         femaleBtn.className = selectedGender === 'female' ? activeCls : idleCls;
       };
+      let profilePreviewRenderer=null, profilePreviewScene=null, profilePreviewCamera=null, profilePreviewCharacter=null;
+      let profilePreviewFrame=0, profilePreviewAutoRotate=false, profilePreviewDragging=false, profilePreviewLastX=0, profilePreviewZoom=4.1;
+      const previewCanvas=document.getElementById('character-preview-canvas'), previewWrap=document.getElementById('character-preview-wrap');
+      const refreshCharacterChoiceButtons=()=>{
+        document.querySelectorAll('[data-hair-style]').forEach(b=>b.classList.toggle('active',Number(b.dataset.hairStyle)===state.playerHairStyle));
+        document.querySelectorAll('[data-outfit]').forEach(b=>b.classList.toggle('active',b.dataset.outfit===state.playerOutfit));
+      };
+      const updatePreviewAppearance=()=>{
+        if(window.gameAPI?.applyPlayerAppearance) window.gameAPI.applyPlayerAppearance();
+        if(profilePreviewCharacter) applyPlayerAppearance(profilePreviewCharacter,state.playerHairStyle,state.playerOutfit);
+        refreshCharacterChoiceButtons();
+      };
+      const stopProfilePreview=()=>{
+        if(profilePreviewFrame) cancelAnimationFrame(profilePreviewFrame); profilePreviewFrame=0;
+        if(profilePreviewRenderer){profilePreviewRenderer.dispose();profilePreviewRenderer=null;}
+        profilePreviewScene=null;profilePreviewCamera=null;profilePreviewCharacter=null;
+      };
+      const startProfilePreview=()=>{
+        stopProfilePreview(); if(!previewWrap||!previewCanvas||!window.THREE)return;
+        const w=Math.max(220,previewWrap.clientWidth),h=Math.max(170,previewWrap.clientHeight);
+        profilePreviewScene=new THREE.Scene();profilePreviewScene.background=new THREE.Color(0xf5f0ff);
+        profilePreviewCamera=new THREE.PerspectiveCamera(32,w/h,0.1,30);profilePreviewCamera.position.set(0,1.35,profilePreviewZoom);profilePreviewCamera.lookAt(0,1.2,0);
+        profilePreviewRenderer=new THREE.WebGLRenderer({canvas:previewCanvas,antialias:true,alpha:false});profilePreviewRenderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));profilePreviewRenderer.setSize(w,h,false);
+        if('outputColorSpace' in profilePreviewRenderer)profilePreviewRenderer.outputColorSpace=THREE.SRGBColorSpace;else profilePreviewRenderer.outputEncoding=THREE.sRGBEncoding;
+        profilePreviewScene.add(new THREE.HemisphereLight(0xffffff,0xb5a6c9,1.35));
+        const key=new THREE.DirectionalLight(0xfff4e8,1.25);key.position.set(3,5,4);profilePreviewScene.add(key);
+        const fill=new THREE.DirectionalLight(0xdce8ff,0.55);fill.position.set(-4,2,-3);profilePreviewScene.add(fill);
+        const floor=new THREE.Mesh(new THREE.CircleGeometry(1.05,40),new THREE.MeshStandardMaterial({color:0xffffff,roughness:0.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-0.02;profilePreviewScene.add(floor);
+        profilePreviewCharacter=createCharacter(0xf5f0e6,0x3b2618,0x6b4c35,0xfde2cf,'owner');profilePreviewCharacter.position.set(0,0,0);applyPlayerAppearance(profilePreviewCharacter,state.playerHairStyle,state.playerOutfit);profilePreviewScene.add(profilePreviewCharacter);
+        const render=()=>{if(!profilePreviewRenderer||!profilePreviewScene)return;if(profilePreviewAutoRotate&&!profilePreviewDragging)profilePreviewCharacter.rotation.y+=0.009;profilePreviewRenderer.render(profilePreviewScene,profilePreviewCamera);profilePreviewFrame=requestAnimationFrame(render);};render();
+      };
+      document.querySelectorAll('[data-hair-style]').forEach(btn=>btn.addEventListener('click',()=>{state.playerHairStyle=Number(btn.dataset.hairStyle);updatePreviewAppearance();if(window.scheduleCloudSave)window.scheduleCloudSave();}));
+      document.querySelectorAll('[data-outfit]').forEach(btn=>btn.addEventListener('click',()=>{state.playerOutfit=btn.dataset.outfit;updatePreviewAppearance();if(window.scheduleCloudSave)window.scheduleCloudSave();}));
+      const autoRotateBtn=document.getElementById('btn-character-auto-rotate');
+      if(autoRotateBtn)autoRotateBtn.addEventListener('click',()=>{profilePreviewAutoRotate=!profilePreviewAutoRotate;autoRotateBtn.textContent=`Auto Rotate: ${profilePreviewAutoRotate?'ON':'OFF'}`;});
+      if(previewCanvas){
+        previewCanvas.addEventListener('pointerdown',e=>{profilePreviewDragging=true;profilePreviewLastX=e.clientX;previewCanvas.setPointerCapture(e.pointerId);});
+        previewCanvas.addEventListener('pointermove',e=>{if(!profilePreviewDragging||!profilePreviewCharacter)return;profilePreviewCharacter.rotation.y+=(e.clientX-profilePreviewLastX)*0.012;profilePreviewLastX=e.clientX;});
+        const endDrag=()=>{profilePreviewDragging=false;};previewCanvas.addEventListener('pointerup',endDrag);previewCanvas.addEventListener('pointercancel',endDrag);
+        previewCanvas.addEventListener('wheel',e=>{e.preventDefault();profilePreviewZoom=Math.max(3.2,Math.min(5.4,profilePreviewZoom+e.deltaY*0.003));if(profilePreviewCamera){profilePreviewCamera.position.z=profilePreviewZoom;profilePreviewCamera.lookAt(0,1.2,0);}},{passive:false});
+      }
+
       document.getElementById('btn-profile').addEventListener('click', () => {
         const needed = getXpForLevel(state.playerLevel);
         const pct = state.playerLevel >= MAX_PLAYER_LEVEL ? 100 : Math.min(100, Math.round(((state.xp || 0) / Math.max(1, needed)) * 100));
@@ -7549,9 +7748,11 @@
         updateGenderButtons();
         renderProfileMilestones();
         document.getElementById('profile-modal').classList.remove('hidden');
+        refreshCharacterChoiceButtons();
+        requestAnimationFrame(startProfilePreview);
       });
       document.getElementById('btn-close-profile').addEventListener('click', () => {
-        document.getElementById('profile-modal').classList.add('hidden');
+        document.getElementById('profile-modal').classList.add('hidden'); stopProfilePreview();
       });
       document.getElementById('prof-gender-male').addEventListener('click', () => { selectedGender = 'male'; updateGenderButtons(); });
       document.getElementById('prof-gender-female').addEventListener('click', () => { selectedGender = 'female'; updateGenderButtons(); });
@@ -7559,6 +7760,9 @@
         state.playerName = document.getElementById('prof-name-input').value.trim() || 'Owner';
         state.shopName = document.getElementById('prof-shop-name-input').value.trim() || 'AHZ INDIE GAME';
         state.playerGender = selectedGender;
+        state.playerHairStyle = Math.max(0,Math.min(2,Number(state.playerHairStyle)||0));
+        state.playerOutfit = ['tshirt','hoodie','jacket'].includes(state.playerOutfit) ? state.playerOutfit : 'tshirt';
+        if (window.gameAPI && window.gameAPI.applyPlayerAppearance) window.gameAPI.applyPlayerAppearance();
         updateShopSignTexture(state.shopName);
         sfx.upgrade();
         updateHUD();
@@ -7648,6 +7852,11 @@
 
       window.gameAPI = {
         state, CATEGORIES, racks, stockBoxes, decorations, rebuildShelfVisuals,
+        applyPlayerAppearance: () => { if (player) applyPlayerAppearance(player,state.playerHairStyle,state.playerOutfit); },
+        // Hotel uses the exact same customer character factory and walk cycle as the boutique.
+        createHotelGuestCharacter: (seed = 0) => { const preset = CUSTOMER_PRESETS[Math.abs(Number(seed) || 0) % CUSTOMER_PRESETS.length]; return createCharacter(preset.shirt, preset.hair, preset.pants, 0xfde2cf, preset.variant); },
+        createHotelPlayerCharacter: () => { const character = createShopOwnerCharacter(); applyPlayerAppearance(character, state.playerHairStyle, state.playerOutfit); return character; },
+        animateHotelCharacter: (mesh, moving, dt) => animateWalk(mesh, moving, dt),
         getNightWeaponInventory: () => Array.isArray(state.weaponInventory) ? state.weaponInventory : [],
         unlockCategory, hireCashier, hireCashier2F, hireRestocker, updateRackVisuals, updateHUD, spawnCustomer, spawnDecoration, syncCheckoutPositions, updateShopSignTexture, applyShopSize, rebuildFloor2, applyFloorVisibility, applyFloorStyle, loadAdminFloorTest, updateAdminFloorTestButton, updateMobileControlsVisibility, toggleFloor2Built, addXP, ensureChallengesValid, trackChallengeProgress,
         clearDecorations: () => {
@@ -7703,16 +7912,17 @@
         updatePedestrians(dt);
 
         if (nightPhase === 'day') {
-          state.dayTimer += dt;
-          if (state.dayTimer >= state.dayDuration) {
-            state.dayTimer = 0;
-            beginZombieNight();
-          }
-          state.spawnTimer -= dt;
-          if (nightPhase === 'day' && state.spawnTimer <= 0) {
-            spawnCustomer();
-            const tierTrafficBoost = Math.min(1.4, (state.playerLevel || 1) * 0.015);
-            state.spawnTimer = Math.max(1.8, 5.8 - state.marketingLevel * 0.65 - tierTrafficBoost);
+          // Shop Mode stays peaceful; zombie encounters only start when the player
+          // explicitly chooses Zombie Mode (or an admin starts a test night).
+          if (gameMode === 'shop') {
+            state.dayTimer += dt;
+            if (state.dayTimer >= state.dayDuration) advanceDayContinuously();
+            state.spawnTimer -= dt;
+            if (state.spawnTimer <= 0) {
+              spawnCustomer();
+              const tierTrafficBoost = Math.min(1.4, (state.playerLevel || 1) * 0.015);
+              state.spawnTimer = Math.max(1.8, 5.8 - state.marketingLevel * 0.65 - tierTrafficBoost);
+            }
           }
         } else {
           updateZombieNight(dt);
@@ -8049,7 +8259,19 @@
         if (api.updateShopSignTexture) api.updateShopSignTexture(api.state.shopName);
       }
       if (d.playerGender === 'male' || d.playerGender === 'female') api.state.playerGender = d.playerGender;
+      if (Number.isInteger(d.playerHairStyle)) api.state.playerHairStyle = Math.max(0,Math.min(2,d.playerHairStyle));
+      if (['tshirt','hoodie','jacket'].includes(d.playerOutfit)) api.state.playerOutfit = d.playerOutfit;
+      if (api.applyPlayerAppearance) api.applyPlayerAppearance();
       if (typeof d.locationsUnlocked === 'number') api.state.locationsUnlocked = d.locationsUnlocked;
+      if (d.hotelManagement && typeof d.hotelManagement === 'object') {
+        api.state.hotelRooms = Array.isArray(d.hotelManagement.rooms) ? d.hotelManagement.rooms.slice(0, 5).map(r => ({ guest: typeof r.guest === 'string' ? r.guest : '', checkoutAt: Math.max(0, Number(r.checkoutAt) || 0) })) : api.state.hotelRooms;
+        while (api.state.hotelRooms.length < 5) api.state.hotelRooms.push({ guest: '', checkoutAt: 0 });
+        api.state.hotelGuestsServed = Math.max(0, Number(d.hotelManagement.guestsServed) || 0);
+        api.state.hotelLifetimeEarnings = Math.max(0, Number(d.hotelManagement.lifetimeEarnings) || 0);
+        api.state.hotelReceptionistHired = d.hotelManagement.receptionistHired === true;
+        api.state.hotelLoungeLevel = Math.max(0, Math.min(2, Number(d.hotelManagement.loungeLevel) || 0));
+        api.state.hotelBedLevel = Math.max(1, Math.min(6, Number(d.hotelManagement.bedLevel) || 1));
+      }
       if (Array.isArray(d.unlockedCategories)) {
         d.unlockedCategories.forEach(catId => {
           if (api.CATEGORIES[catId] && !api.CATEGORIES[catId].unlocked) api.unlockCategory(catId);
@@ -8255,7 +8477,17 @@
         playerName: api.state.playerName || 'Owner',
         shopName: api.state.shopName || 'AHZ INDIE GAME',
         playerGender: api.state.playerGender || 'male',
+        playerHairStyle: Number.isInteger(api.state.playerHairStyle) ? api.state.playerHairStyle : 0,
+        playerOutfit: ['tshirt','hoodie','jacket'].includes(api.state.playerOutfit) ? api.state.playerOutfit : 'tshirt',
         locationsUnlocked: api.state.locationsUnlocked || 1,
+        hotelManagement: {
+          rooms: Array.isArray(api.state.hotelRooms) ? api.state.hotelRooms.slice(0, 5).map(r => ({ guest: r.guest || '', checkoutAt: Math.max(0, Number(r.checkoutAt) || 0) })) : [],
+          guestsServed: api.state.hotelGuestsServed || 0,
+          lifetimeEarnings: api.state.hotelLifetimeEarnings || 0,
+          receptionistHired: api.state.hotelReceptionistHired === true,
+          loungeLevel: Math.max(0, Math.min(2, Number(api.state.hotelLoungeLevel) || 0)),
+          bedLevel: Math.max(1, Math.min(6, Number(api.state.hotelBedLevel) || 1))
+        },
         hasCashier: api.state.hasCashier,
         hasCashier2F: Boolean(api.state.hasCashier2F),
         hasRestocker: api.state.hasRestocker,
@@ -8408,6 +8640,124 @@
         }
       }
     });
+  </script>
+
+  <script>
+  (() => {
+    const GUEST_NAMES=['Mia','Oliver','Ava','Noah','Lily','Ethan','Sofia','Leo','Emma','Kai','Amelia','Lucas'];
+    let hotelTick=null,toastTimer=null,renderer=null,scene=null,camera=null,hotelFrame=0,resizeObs=null,arrivalTimer=null,receptionist=null,loungeGroup=null,autoCheckinTimer=null;
+    let player=null,desk=null,doors=[],guests=[],waitingGuests=[],queuedGuest=null,walkTarget=null,lastFrame=0,move={x:0,z:0},audioCtx=null;
+    const $=id=>document.getElementById(id); const getApi=()=>window.gameAPI||null;
+    const ROOM_X=[-4,-2,0,2,4];
+    function ensureHotelState(){const api=getApi();if(!api)return null;if(!Array.isArray(api.state.hotelRooms))api.state.hotelRooms=Array.from({length:5},()=>({guest:'',checkoutAt:0}));api.state.hotelRooms=api.state.hotelRooms.slice(0,5);while(api.state.hotelRooms.length<5)api.state.hotelRooms.push({guest:'',checkoutAt:0});if(!Number.isFinite(api.state.hotelGuestsServed))api.state.hotelGuestsServed=0;if(!Number.isFinite(api.state.hotelLifetimeEarnings))api.state.hotelLifetimeEarnings=0;if(typeof api.state.hotelReceptionistHired!=='boolean')api.state.hotelReceptionistHired=false;if(!Number.isFinite(api.state.hotelLoungeLevel))api.state.hotelLoungeLevel=0;api.state.hotelLoungeLevel=Math.max(0,Math.min(2,api.state.hotelLoungeLevel));if(!Number.isFinite(api.state.hotelBedLevel))api.state.hotelBedLevel=1;api.state.hotelBedLevel=Math.max(1,Math.min(6,api.state.hotelBedLevel));return api;}
+    function showToast(msg){const el=$('hotel-toast');if(!el)return;el.textContent=msg;clearTimeout(toastTimer);}
+    function fmt(ms){const sec=Math.max(0,Math.ceil(ms/1000));return `00:${String(sec).padStart(2,'0')}`;}
+    function mat(color,rough=.8,metal=0){return new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});}
+    function box(parent,w,h,d,x,y,z,material,cast=true){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
+    function sphere(parent,r,x,y,z,material){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,14),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
+    function makeCharacter(isPlayer=false){const api=getApi();let g=null;if(isPlayer&&api?.createHotelPlayerCharacter)g=api.createHotelPlayerCharacter();else if(!isPlayer&&api?.createHotelGuestCharacter)g=api.createHotelGuestCharacter(Math.floor(Math.random()*4));if(!g){g=new THREE.Group();const skin=mat(0xffd8bd),hair=mat(0x594033),top=mat(0xf28db5),pants=mat(0x53617d),shoe=mat(0x65452f);const body=new THREE.Group();sphere(body,.29,0,1.15,0,skin);sphere(body,.31,0,1.43,-.04,hair);box(body,.43,.55,.27,0,.65,0,top);box(body,.14,.42,.15,-.29,.68,0,top);box(body,.14,.42,.15,.29,.68,0,top);box(body,.16,.48,.17,-.12,.17,0,pants);box(body,.16,.48,.17,.12,.17,0,pants);box(body,.2,.12,.32,-.12,-.12,.06,shoe);box(body,.2,.12,.32,.12,-.12,.06,shoe);g.add(body);g.userData.body=body;}return g;}
+    function makeDoor(index,x){const frame=new THREE.Group();frame.position.set(x,0,-2.15);const doorMat=mat(0x925b3e,.48),trim=mat(0xe8c18a,.45,.15);box(frame,1.12,.14,.22,0,2.25,0,trim);box(frame,.12,2.25,.22,-.56,1.12,0,trim);box(frame,.12,2.25,.22,.56,1.12,0,trim);const pivot=new THREE.Group();pivot.position.set(-.49,.05,.08);frame.add(pivot);box(pivot,.98,2.12,.12,.49,1.06,0,doorMat);box(pivot,.06,1.9,.025,.18,1.06,.075,trim);sphere(pivot,.045,.84,1.03,.1,trim);scene.add(frame);const plaqueMat=new THREE.MeshStandardMaterial({map:makeRoomLabelTexture(101+index,'AVAILABLE'),transparent:false,roughness:.8});const plaque=new THREE.Mesh(new THREE.PlaneGeometry(1.0,.42),plaqueMat);plaque.position.set(x,2.9,-2.91);scene.add(plaque);return {group:frame,pivot,index,angle:0,target:0,plaque,plaqueMat};}
+    function makeRoomLabelTexture(number,status){const c=document.createElement('canvas');c.width=320;c.height=120;const x=c.getContext('2d');x.fillStyle=status==='OCCUPIED'?'#68439a':'#239b70';x.beginPath();x.roundRect(4,4,312,112,24);x.fill();x.fillStyle='#ffffff';x.font='bold 48px Arial';x.textAlign='center';x.textBaseline='middle';x.fillText(String(number),160,48);x.font='bold 22px Arial';x.fillText(status,160,91);return new THREE.CanvasTexture(c);}
+    function updateDoorLabels(){const api=ensureHotelState();if(!api||!doors.length)return;doors.forEach((d,i)=>{const r=api.state.hotelRooms[i],active=!!r.guest;const tex=makeRoomLabelTexture(101+i,active?'OCCUPIED':'AVAILABLE');d.plaqueMat.map?.dispose?.();d.plaqueMat.map=tex;d.plaqueMat.needsUpdate=true;});}
+    function buildLounge(level=0){if(!scene)return;if(loungeGroup)scene.remove(loungeGroup);loungeGroup=new THREE.Group();loungeGroup.position.set(3.8,0,2.0);scene.add(loungeGroup);const frame=level>=2?mat(0x8f744d,.42,.28):mat(0x44364a),seat=level===0?mat(0xb65d8a):level===1?mat(0x4c8b83):mat(0x7656a5),cushion=level===0?mat(0xe89bbd):level===1?mat(0x8ed0c1):mat(0xd7b5ff),table=level===0?mat(0x6e4a43):level===1?mat(0x96704d):mat(0xc49a55);box(loungeGroup,2.55,.42,.82,0,.32,0,seat);box(loungeGroup,2.55,.68,.2,0,.72,-.32,seat);for(let x of [-1.05,1.05]){box(loungeGroup,.22,.62,.82,x,.62,0,frame);box(loungeGroup,.18,.3,.68,x,.75,.03,cushion);}for(let x of [-.65,0,.65])box(loungeGroup,.62,.16,.58,x,.56,.1,cushion);const tableG=new THREE.Group();tableG.position.set(-1.85,0,.15);loungeGroup.add(tableG);box(tableG,1.15,.12,.72,0,.48,0,table);for(let x of [-.42,.42])for(let z of [-.24,.24])box(tableG,.07,.46,.07,x,.23,z,frame);if(level>=1){sphere(loungeGroup,.16,1.48,.55,.08,mat(0xe5bd70));box(tableG,.18,.04,.18,0,.58,0,mat(0x5f9a78));}if(level>=2){for(let x of [-.85,.85])sphere(loungeGroup,.12,x,.96,.13,mat(0xf1d18b));box(loungeGroup,2.7,.07,.9,0,.04,0,mat(0x3a2c43));} for(const x of [-2.0,2.0]){const chair=new THREE.Group();chair.position.set(x,0,1.0);loungeGroup.add(chair);box(chair,.78,.32,.72,0,.34,0,seat);box(chair,.78,.65,.18,0,.72,-.27,seat);for(const sx of [-.3,.3])box(chair,.12,.48,.68,sx,.53,.02,frame);}}
+    function createHotelScene(){const host=$('hotel-3d-scene');if(!host||!window.THREE)return;host.innerHTML='';scene=new THREE.Scene();scene.background=new THREE.Color(0x101018);scene.fog=new THREE.Fog(0x101018,18,36);const w=host.clientWidth||900,h=host.clientHeight||520;camera=new THREE.PerspectiveCamera(42,w/h,.1,100);camera.position.set(10,11,13);camera.lookAt(0,.7,-.2);renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));renderer.setSize(w,h);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;host.appendChild(renderer.domElement);
+      scene.add(new THREE.HemisphereLight(0xd9c9ff,0x292536,0.72));const sun=new THREE.DirectionalLight(0xffd9a6,0.82);sun.position.set(-5,10,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
+      const floor=box(scene,15,.22,12,0,-.16,-.1,mat(0x45404d),false);floor.receiveShadow=true;box(scene,15,.12,1.7,0,-.03,2.9,mat(0x71365e),false); // lobby runner
+      // rear corridor wall and pastel panels
+      box(scene,15,4,.3,0,2,-3.35,mat(0x302d3a));box(scene,15,.25,.4,0,3.85,-3.2,mat(0x72506f));
+      for(let i=0;i<5;i++){const x=ROOM_X[i];doors.push(makeDoor(i,x));const num=box(scene,.78,.3,.09,x,2.75,-2.0,mat(0x9c8060));num.userData.roomLabel=101+i;}
+      // reception desk, sign and monitor
+      desk=new THREE.Group();desk.position.set(-4,0,.35);scene.add(desk);box(desk,2.8,.85,1.05,0,.48,0,mat(0xf4c9d8));box(desk,2.9,.13,1.13,0,.96,0,mat(0xfff8ef));box(desk,2.35,.42,.08,0,.48,.55,mat(0xc96d9c));box(desk,.55,.4,.12,-.72,1.22,-.15,mat(0x34364b));box(desk,.7,.08,.5,-.72,1.0,-.15,mat(0x5d6076));
+      // hotel sign and warm wall lights
+      box(scene,2.5,1.25,.18,-5.8,2.8,-3.12,mat(0xd9a95e,.45,.3));box(scene,2.32,1.08,.06,-5.8,2.8,-3.0,mat(0x6f4a77));
+      for(let i=0;i<6;i++){const x=-6+i*2.4;const pot=box(scene,.48,.45,.48,x,.24,-.55,mat(0x393444));const plant=sphere(scene,.34,x, .75,-.55,mat(0x4c916d));plant.scale.set(.8,1.6,.8);}
+      // windows and lobby sofa
+      box(scene,3,2.2,.12,5.8,2.0,-3.13,mat(0x35445b));box(scene,2.8,.12,.18,5.8,2,-3.0,mat(0x74616c));buildLounge(ensureHotelState()?.state?.hotelLoungeLevel||0);
+      receptionist=makeCharacter(false);receptionist.position.set(-4,0,-.75);receptionist.scale.setScalar(.82);receptionist.rotation.y=0;receptionist.visible=!!ensureHotelState()?.state?.hotelReceptionistHired;scene.add(receptionist);player=makeCharacter(true);player.position.set(1.8,0,3.7);player.scale.setScalar(.82);scene.add(player);guests=[];waitingGuests=[];queuedGuest=null;
+      // Numbered room status plaques are attached to each door above.
+      if(resizeObs)resizeObs.disconnect();resizeObs=new ResizeObserver(()=>{if(!renderer||!camera)return;const ww=host.clientWidth,hh=host.clientHeight;if(!ww||!hh)return;renderer.setSize(ww,hh);camera.aspect=ww/hh;camera.updateProjectionMatrix();});resizeObs.observe(host);
+      bindHotelControls();lastFrame=performance.now();if(!hotelFrame)animateHotel();
+    }
+    function playDoor(open){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;if(!audioCtx)audioCtx=new C();if(audioCtx.state==='suspended')audioCtx.resume();const t=audioCtx.currentTime;const osc=audioCtx.createOscillator(),gain=audioCtx.createGain();osc.type='triangle';osc.frequency.setValueAtTime(open?240:330,t);osc.frequency.exponentialRampToValueAtTime(open?155:190,t+.22);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.055,t+.025);gain.gain.exponentialRampToValueAtTime(.0001,t+.28);osc.connect(gain);gain.connect(audioCtx.destination);osc.start(t);osc.stop(t+.3);const click=audioCtx.createOscillator(),cg=audioCtx.createGain();click.type='sine';click.frequency.value=open?620:420;cg.gain.setValueAtTime(.0001,t+.2);cg.gain.exponentialRampToValueAtTime(.025,t+.21);cg.gain.exponentialRampToValueAtTime(.0001,t+.29);click.connect(cg);cg.connect(audioCtx.destination);click.start(t+.2);click.stop(t+.3);}catch(e){}}
+    function setDoor(index,open){const d=doors[index];if(!d)return;if(open&&d.target===0)playDoor(true);if(!open&&d.target!==0)playDoor(false);d.target=open? -Math.PI/2:0;}
+    function addGuest(name,roomIndex=-1,kind='checkin'){const g=makeCharacter(false);g.scale.setScalar(.82);g.position.set(4.5,0,3.2);scene.add(g);const bag=new THREE.Group();box(bag,.3,.42,.18,0,.25,0,mat(0x8b69c8));box(bag,.2,.08,.08,0,.5,0,mat(0xd8b5ff));bag.position.set(.36,0,.05);g.add(bag);const guest={name,group:g,bag,roomIndex,kind,path:[],step:0,phase:'walking',doorTimer:0,started:false};guests.push(guest);return guest;}
+    // Guests arrive continuously, even when every room is occupied. The 20–60 second value is each guest's requested stay length.
+    function scheduleNextArrival(minMs=6500,maxMs=10000){if(arrivalTimer)return;const delay=Math.round(minMs+Math.random()*(maxMs-minMs));arrivalTimer=setTimeout(()=>{arrivalTimer=null;startQueue();scheduleNextArrival(minMs,maxMs);},delay);}
+    const loungeSeatSpots=[[2.9,2.45],[3.8,2.45],[4.7,2.45],[1.8,3.0],[5.8,3.0]];const loungeStandSpots=[[2.5,3.65],[3.5,3.8],[4.5,3.65],[5.5,3.8],[1.7,3.6],[6.0,3.5]];
+    function syncWaitingQueue(){waitingGuests=waitingGuests.filter(g=>g&&(g.phase==='waiting'||g.kind==='queue'&&g.phase==='walking'));waitingGuests.forEach((g,i)=>{const seat=i<loungeSeatSpots.length?i:-1;if(g.seatIndex!==seat){g.seatIndex=seat;const spot=seat>=0?loungeSeatSpots[seat]:loungeStandSpots[Math.min(i-loungeSeatSpots.length,loungeStandSpots.length-1)];g.waitSpot=spot;g.path=[spot];g.step=0;g.phase='walking';}});queuedGuest=waitingGuests.find(g=>g&&g.phase==='waiting')||null;updateQueueUI();}
+    function startQueue(){const api=ensureHotelState();if(!api)return;const name=GUEST_NAMES[Math.floor(Math.random()*GUEST_NAMES.length)];const guest=addGuest(name,-1,'queue');guest.staySeconds=20+Math.floor(Math.random()*41);waitingGuests.push(guest);const index=waitingGuests.length-1;guest.seatIndex=index<loungeSeatSpots.length?index:-1;const spot=guest.seatIndex>=0?loungeSeatSpots[index]:loungeStandSpots[Math.min(index-loungeSeatSpots.length,loungeStandSpots.length-1)];guest.waitSpot=spot;guest.path=[[4.8,3.7],[spot[0],spot[1]]];guest.step=0;showToast(`${name} has arrived and requests a ${guest.staySeconds}-second stay. ${api.state.hotelRooms.some(r=>!r.guest)?'Walk to reception to check in.':'All rooms are occupied; guest is waiting in the lounge.'}`);updateQueueUI();}
+    function updateQueueUI(){const el=$('hotel-guest-queue');if(el){const count=waitingGuests.length;el.textContent=count?(count===1?`${waitingGuests[0].name} waiting · ${waitingGuests[0].staySeconds}s requested stay`:`${count} guests waiting in lounge`):'No guests waiting';}const hint=$('hotel-nearby-hint');if(hint&&player)hint.textContent=nearDesk()?(queuedGuest?`Guest waiting · ${queuedGuest.staySeconds}s stay — tap Check In`:'No guest waiting'):'Walk to the reception desk';}
+    function tryAutoCheckin(){const api=ensureHotelState();if(!api?.state?.hotelReceptionistHired||!queuedGuest||autoCheckinTimer)return;const idx=api.state.hotelRooms.findIndex(r=>!r.guest||(r.checkoutAt>0&&r.checkoutAt<=Date.now()));if(idx<0)return;autoCheckinTimer=setTimeout(()=>{autoCheckinTimer=null;if(queuedGuest)interact(true);},1200);}
+    function nearDesk(){if(!player)return false;return Math.hypot(player.position.x+3.0,player.position.z-1.65)<1.65;}
+    function interact(automatic=false){if(!automatic&&!nearDesk()){showToast('Walk closer to the reception desk first.');return;}syncWaitingQueue();if(!queuedGuest)return;const api=ensureHotelState();const idx=api.state.hotelRooms.findIndex(r=>!r.guest||(r.checkoutAt>0&&r.checkoutAt<=Date.now()));if(idx<0){showToast('All rooms are occupied. Guests will keep waiting in the lounge.');return;}const guest=queuedGuest;waitingGuests=waitingGuests.filter(g=>g!==guest);queuedGuest=null;clearTimeout(autoCheckinTimer);guest.kind='checkin';guest.roomIndex=idx;const room=api.state.hotelRooms[idx];room.guest=guest.name;room.checkoutAt=0;room.staySeconds=guest.staySeconds|| (20+Math.floor(Math.random()*41));guest.path=[[0,1.0],[ROOM_X[idx],.5],[ROOM_X[idx],-1.35]];guest.step=0;guest.phase='walking';syncWaitingQueue();showToast(`${automatic?'Receptionist checked in':'Room'} ${101+idx} assigned to ${guest.name} · ${room.staySeconds}s stay.`);renderHotelStats();updateDoorLabels();if(window.scheduleCloudSave)window.scheduleCloudSave();tryAutoCheckin();}
+    function hireHotelCashier(){const api=ensureHotelState();if(!api)return;if(api.state.hotelReceptionistHired){showToast('Hotel receptionist already hired.');return;}if((api.state.cash||0)<2500){showToast('You need $2,500 to hire a hotel receptionist.');return;}api.state.cash-=2500;api.state.hotelReceptionistHired=true;if(receptionist)receptionist.visible=true;if(api.updateHUD)api.updateHUD();if(window.scheduleCloudSave)window.scheduleCloudSave();renderHotelUpgrades();showToast('Hotel receptionist hired! Waiting guests will now be checked in automatically.');tryAutoCheckin();}
+    function upgradeHotelLounge(){const api=ensureHotelState();if(!api)return;const level=api.state.hotelLoungeLevel||0;if(level>=2){showToast('Your guest lounge is already at maximum level.');return;}const cost=level===0?1200:3000;if((api.state.cash||0)<cost){showToast(`You need $${cost} for this lounge upgrade.`);return;}api.state.cash-=cost;api.state.hotelLoungeLevel=level+1;buildLounge(api.state.hotelLoungeLevel);if(api.updateHUD)api.updateHUD();if(window.scheduleCloudSave)window.scheduleCloudSave();renderHotelUpgrades();showToast(level===0?'Comfort Lounge installed! Sofa and coffee table upgraded.':'Luxury Lounge installed! Premium seating unlocked.');}
+    const HOTEL_BEDS=[{name:'Standard Bed',cost:0,tip:0},{name:'Premium Bed',cost:900,tip:10},{name:'Queen Bed',cost:1800,tip:20},{name:'Premium Queen Bed',cost:3200,tip:35},{name:'King Bed',cost:5200,tip:55},{name:'Premium King Bed',cost:8000,tip:80}];
+    function upgradeHotelBed(){const api=ensureHotelState();if(!api)return;const level=api.state.hotelBedLevel||1;if(level>=6){showToast('Premium King Bed is already unlocked.');return;}const next=HOTEL_BEDS[level];if((api.state.cash||0)<next.cost){showToast(`You need $${next.cost} for ${next.name}.`);return;}api.state.cash-=next.cost;api.state.hotelBedLevel=level+1;if(api.updateHUD)api.updateHUD();if(window.scheduleCloudSave)window.scheduleCloudSave();renderHotelUpgrades();showToast(`${next.name} installed! Guest tips can now reach +$${next.tip} per checkout.`);}
+    function renderHotelUpgrades(){const api=ensureHotelState();if(!api)return;const hired=api.state.hotelReceptionistHired,level=api.state.hotelLoungeLevel||0,bedLevel=api.state.hotelBedLevel||1,bed=HOTEL_BEDS[bedLevel-1],nextBed=HOTEL_BEDS[bedLevel];const cashier=$('hotel-cashier-status'),hire=$('btn-hire-hotel-cashier'),lounge=$('hotel-lounge-status'),up=$('btn-upgrade-hotel-lounge');if(cashier)cashier.textContent=hired?'Hired · automatic check-in active':'Not hired';if(hire){hire.disabled=hired;hire.textContent=hired?'HIRED ✓':'HIRE · $2,500';hire.classList.toggle('opacity-50',hired);}if(lounge)lounge.textContent=['Basic lounge · Tier 0','Comfort lounge · Tier 1','Luxury lounge · Tier 2'][level];if(up){up.disabled=level>=2;up.textContent=level>=2?'MAX LEVEL ✓':`UPGRADE · $${level===0?1200:3000}`;up.classList.toggle('opacity-50',level>=2);}const bs=$('hotel-bed-status'),bn=$('hotel-bed-next'),bu=$('btn-upgrade-hotel-bed');if(bs)bs.textContent=`Level ${bedLevel} · ${bed.name} · Tips up to +$${bed.tip}`;if(bn)bn.textContent=nextBed?`Next: ${nextBed.name} · $${nextBed.cost}`:'Maximum bed quality reached';if(bu){bu.disabled=!nextBed;bu.textContent=nextBed?`UPGRADE · $${nextBed.cost}`:'MAX LEVEL ✓';bu.classList.toggle('opacity-50',!nextBed);}}
+    function bindHotelControls(){
+      const b=$('btn-hotel-interact');if(b)b.onclick=interact;
+      const base=$('hotel-joystick-base'),knob=$('hotel-joystick-knob');let pointerId=null;
+      const resetStick=()=>{pointerId=null;move={x:0,z:0};if(base)base.classList.remove('active');if(knob)knob.style.transform='translate3d(0,0,0)';};
+      const updateStick=(clientX,clientY)=>{if(!base)return;const r=base.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=clientX-cx,dy=clientY-cy;const max=Math.max(24,r.width*.32),dist=Math.hypot(dx,dy);if(dist>max){dx=dx/dist*max;dy=dy/dist*max;}move={x:dx/max,z:dy/max};if(knob)knob.style.transform=`translate3d(${dx}px,${dy}px,0)`;};
+      if(base&&!base.dataset.bound){base.dataset.bound='1';base.addEventListener('pointerdown',e=>{if(pointerId!==null)return;e.preventDefault();e.stopPropagation();pointerId=e.pointerId;base.classList.add('active');try{base.setPointerCapture(pointerId);}catch(_){}updateStick(e.clientX,e.clientY);});base.addEventListener('pointermove',e=>{if(e.pointerId!==pointerId)return;e.preventDefault();e.stopPropagation();updateStick(e.clientX,e.clientY);});['pointerup','pointercancel','lostpointercapture'].forEach(name=>base.addEventListener(name,e=>{if(pointerId===null||e.pointerId===pointerId){e.preventDefault?.();resetStick();}}));}
+      // Keep keyboard support on desktop and correct lowercase Arrow-key matching.
+    }
+    function movePlayer(dt){if(!player)return;let x=move.x,z=move.z;if(Math.abs(x)+Math.abs(z)<.001){if(keysDown.has('arrowleft')||keysDown.has('a'))x=-1;if(keysDown.has('arrowright')||keysDown.has('d'))x=1;if(keysDown.has('arrowup')||keysDown.has('w'))z=-1;if(keysDown.has('arrowdown')||keysDown.has('s'))z=1;}const len=Math.hypot(x,z)||1;x/=len;z/=len;const moving=Math.abs(x)+Math.abs(z)>.001;if(moving){player.position.x=Math.max(-6.5,Math.min(6.5,player.position.x+x*3.6*dt));player.position.z=Math.max(0,Math.min(4.5,player.position.z+z*3.6*dt));player.rotation.y=Math.atan2(x,z);if(getApi()?.animateHotelCharacter)getApi().animateHotelCharacter(player,true,dt);else if(player.userData.body)player.userData.body.position.y=1.15+Math.sin(performance.now()*.012)*.035;}else if(getApi()?.animateHotelCharacter)getApi().animateHotelCharacter(player,false,dt);else if(player.userData.body){player.userData.body.position.y+=(1.15-player.userData.body.position.y)*Math.min(1,dt*8);}const wrap=$('hotel-interact-wrap');if(wrap)wrap.classList.toggle('hidden',!(nearDesk()&&queuedGuest));const hint=$('hotel-nearby-hint');if(hint)hint.textContent=nearDesk()?'Guest waiting in lounge — tap Check In':'Walk to the reception desk';}
+    const keysDown=new Set();function bindKeys(){if(window.__ahzHotelKeysBound)return;window.__ahzHotelKeysBound=true;window.addEventListener('keydown',e=>{if(!$('hotel-modal')||$('hotel-modal').classList.contains('hidden'))return;const key=e.key.toLowerCase();keysDown.add(key);if([' ','enter','arrowup','arrowdown','arrowleft','arrowright'].includes(key))e.preventDefault();if((key===' '||key==='enter')&&nearDesk()&&queuedGuest)interact();});window.addEventListener('keyup',e=>keysDown.delete(e.key.toLowerCase()));window.addEventListener('blur',()=>keysDown.clear());document.addEventListener('visibilitychange',()=>{if(document.hidden){keysDown.clear();move={x:0,z:0};}});}
+    function advanceGuest(g,dt){
+      if(g.phase==='walking'){
+        const target=g.path[g.step];
+        if(!target){if(getApi()?.animateHotelCharacter)getApi().animateHotelCharacter(g.group,false,dt);return;}
+        const dx=target[0]-g.group.position.x,dz=target[1]-g.group.position.z,dist=Math.hypot(dx,dz);
+        if(dist<.13){
+          if(getApi()?.animateHotelCharacter)getApi().animateHotelCharacter(g.group,false,dt);
+          g.step++;
+          if(g.kind==='checkout'&&g.step===1)setDoor(g.roomIndex,false);
+          if(g.step>=g.path.length){
+            if(g.kind==='queue'){g.phase='waiting';syncWaitingQueue();tryAutoCheckin();}
+            else if(g.kind==='checkin'){g.phase='opening';g.doorTimer=0;setDoor(g.roomIndex,true);}
+            else if(g.kind==='inside'){
+              setDoor(g.roomIndex,false);
+              const api=ensureHotelState();
+              if(api){const room=api.state.hotelRooms[g.roomIndex];room.staySeconds=room.staySeconds||g.staySeconds||40;room.checkoutAt=Date.now()+room.staySeconds*1000;if(window.scheduleCloudSave)window.scheduleCloudSave();}
+              scene.remove(g.group);guests=guests.filter(x=>x!==g);renderHotelStats();
+            }else if(g.kind==='checkout'){
+              g.phase='closing';g.doorTimer=0;setDoor(g.roomIndex,false);finishCheckout(g);
+            }
+          }
+        }else{
+          const speed=2.0;
+          g.group.position.x+=dx/dist*speed*dt;g.group.position.z+=dz/dist*speed*dt;
+          g.group.rotation.y=Math.atan2(dx,dz);
+          if(getApi()?.animateHotelCharacter)getApi().animateHotelCharacter(g.group,true,dt);
+        }
+      }else if(g.phase==='opening'){
+        if(getApi()?.animateHotelCharacter)getApi().animateHotelCharacter(g.group,false,dt);
+        g.doorTimer+=dt;
+        if(g.doorTimer>.65){g.path=[[ROOM_X[g.roomIndex],-2.55]];g.step=0;g.kind='inside';g.phase='walking';}
+      }else if(getApi()?.animateHotelCharacter){
+        getApi().animateHotelCharacter(g.group,false,dt);
+        if(g.phase==='waiting'&&g.seatIndex>=0){
+          const ud=g.group.userData||{},a=Math.min(1,dt*5);
+          if(ud.leftLeg)ud.leftLeg.rotation.x+=(-0.72-ud.leftLeg.rotation.x)*a;
+          if(ud.rightLeg)ud.rightLeg.rotation.x+=(-0.72-ud.rightLeg.rotation.x)*a;
+          if(ud.leftArm)ud.leftArm.rotation.x+=(0.22-ud.leftArm.rotation.x)*a;
+          if(ud.rightArm)ud.rightArm.rotation.x+=(0.22-ud.rightArm.rotation.x)*a;
+          if(ud.body){ud.body.position.y+=(-0.045-ud.body.position.y)*a;ud.body.rotation.x+=(0.08-ud.body.rotation.x)*a;}
+        }
+      }
+    }
+    function finishCheckout(g){const api=ensureHotelState();if(!api)return;const idx=g.roomIndex;const room=api.state.hotelRooms[idx];room.guest='';room.checkoutAt=0;room.staySeconds=0;const bed=HOTEL_BEDS[(api.state.hotelBedLevel||1)-1]||HOTEL_BEDS[0];const tip=bed.tip?Math.round(bed.tip*(0.65+Math.random()*0.7)):0;const payout=150+tip;api.state.cash=(api.state.cash||0)+payout;api.state.hotelGuestsServed=(api.state.hotelGuestsServed||0)+1;api.state.hotelLifetimeEarnings=(api.state.hotelLifetimeEarnings||0)+payout;if(api.addXP)api.addXP(60,`Hotel guest ${g.name} checked out`);scene.remove(g.group);guests=guests.filter(x=>x!==g);if(api.sfx?.cash)api.sfx.cash();if(api.updateHUD)api.updateHUD();showToast(`${g.name} checked out! +$150${tip?` + $${tip} tip`:''} and +60 XP`);renderHotelStats();if(window.scheduleCloudSave)window.scheduleCloudSave();tryAutoCheckin();}
+    function processCheckouts(){const api=ensureHotelState();if(!api||!scene)return;const now=Date.now();api.state.hotelRooms.forEach((room,index)=>{if(room.guest&&room.checkoutAt>0&&room.checkoutAt<=now&&!guests.some(g=>g.roomIndex===index&&g.kind==='checkout')){const g=addGuest(room.guest,index,'checkout');g.group.position.set(ROOM_X[index],0,-2.65);g.path=[[ROOM_X[index],-1.35],[0,.7],[3.8,3.2]];g.step=0;g.phase='walking';setDoor(index,true);room.checkoutAt=now+1800;}});if(!$('hotel-modal').classList.contains('hidden')){renderHotelStats();updateDoorLabels();tryAutoCheckin();}}
+    function renderHotelStats(){const api=ensureHotelState();if(!api)return;const now=Date.now(),rooms=api.state.hotelRooms,occupied=rooms.filter(r=>r.guest&&(!r.checkoutAt||r.checkoutAt>now)).length;const board=$('hotel-checkout-board');if(board){const active=rooms.map((r,i)=>r.guest?`${r.guest} · R${101+i} · ${fmt(r.checkoutAt-now)}`:null).filter(Boolean);board.textContent=active.length?active.join('  |  '):'No guests checked in';}$('hotel-room-summary').textContent=`${occupied} / ${rooms.length}`;$('hotel-guests-served').textContent=String(api.state.hotelGuestsServed||0);$('hotel-total-earnings').textContent=`$${api.state.hotelLifetimeEarnings||0}`;}
+    function refreshUnlockCard(){const api=getApi();if(!api)return;const unlocked=api.state.playerLevel>=20;const btn=$('btn-open-hotel'),badge=$('hotel-unlock-badge'),copy=$('hotel-unlock-copy');if(btn){btn.disabled=!unlocked;btn.textContent=unlocked?'🏨 Open Hotel Management':'🔒 Unlocks at Level 20';}if(badge){badge.textContent=unlocked?'✓ UNLOCKED':'🔒 LOCKED';badge.className='text-[10px] font-extrabold px-2 py-1 rounded-full '+(unlocked?'bg-emerald-100 text-emerald-700':'bg-stone-200 text-stone-600');}if(copy)copy.textContent=unlocked?'Your second business location is ready!':'Reach Player Level 20 to unlock your hotel.';}
+    function animateHotel(){hotelFrame=requestAnimationFrame(animateHotel);if(!renderer||!scene||!camera)return;const now=performance.now(),dt=Math.min(.05,(now-lastFrame)/1000||.016);lastFrame=now;if(!$('hotel-modal').classList.contains('hidden')){movePlayer(dt);guests.slice().forEach(g=>advanceGuest(g,dt));doors.forEach(d=>{d.angle+=(d.target-d.angle)*Math.min(1,dt*7);d.pivot.rotation.y=d.angle;});}renderer.render(scene,camera);}
+    function openHotel(){const api=ensureHotelState();if(!api)return;if(api.state.playerLevel<20){showToast('Reach Level 20 to unlock AHZ Hotel.');return;}api.state.locationsUnlocked=Math.max(2,Number(api.state.locationsUnlocked)||1);if(window.scheduleCloudSave)window.scheduleCloudSave();const mainCanvas=$('game-canvas');if(mainCanvas)mainCanvas.style.visibility='hidden';$('hud')?.classList.add('hidden');$('location-select-modal')?.classList.add('hidden');$('hotel-modal').classList.remove('hidden');api.state.hotelRooms.forEach(r=>{if(r.guest&&r.checkoutAt<=0)r.checkoutAt=Date.now()+(r.staySeconds||40)*1000;});if(!renderer)createHotelScene();else{const host=$('hotel-3d-scene');renderer.setSize(host.clientWidth,host.clientHeight);}renderHotelStats();updateDoorLabels();if(!hotelTick)hotelTick=setInterval(processCheckouts,500);if(!arrivalTimer)scheduleNextArrival(2500,4500);}
+    function closeHotel(){$('hotel-modal').classList.add('hidden');move={x:0,z:0};keysDown.clear();const mainCanvas=$('game-canvas');if(mainCanvas)mainCanvas.style.visibility='visible';const api=getApi();if(api?.state?.started)$('hud')?.classList.remove('hidden');}
+    function init(){if(!getApi()){setTimeout(init,100);return;}ensureHotelState();refreshUnlockCard();bindKeys();$('btn-open-hotel')?.addEventListener('click',openHotel);$('btn-locations')?.addEventListener('click',()=>{$('location-select-modal')?.classList.remove('hidden');const api=getApi();const copy=$('location-hotel-lock-copy');if(copy)copy.textContent=(api.state.playerLevel>=20)?'Unlocked — your hotel is ready.':'Unlocks at Player Level 20.';});$('btn-close-locations')?.addEventListener('click',()=> $('location-select-modal')?.classList.add('hidden'));$('btn-location-hotel')?.addEventListener('click',()=>{const api=getApi();if(api.state.playerLevel<20){const copy=$('location-hotel-lock-copy');if(copy)copy.textContent='🔒 Reach Level 20 to unlock this location.';return;}openHotel();});$('btn-location-boutique')?.addEventListener('click',()=>{$('location-select-modal')?.classList.add('hidden');closeHotel();});$('btn-close-hotel')?.addEventListener('click',closeHotel);$('btn-hotel-upgrades')?.addEventListener('click',()=>{$('hotel-upgrades-panel')?.classList.remove('hidden');renderHotelUpgrades();});$('btn-close-hotel-upgrades')?.addEventListener('click',()=>$('hotel-upgrades-panel')?.classList.add('hidden'));$('btn-hire-hotel-cashier')?.addEventListener('click',hireHotelCashier);$('btn-upgrade-hotel-lounge')?.addEventListener('click',upgradeHotelLounge);$('btn-upgrade-hotel-bed')?.addEventListener('click',upgradeHotelBed);$('hotel-modal')?.addEventListener('click',e=>{if(e.target===$('hotel-modal'))closeHotel();});$('btn-profile')?.addEventListener('click',()=>setTimeout(refreshUnlockCard,50));setInterval(()=>{refreshUnlockCard();processCheckouts();},1000);}
+    if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+  })();
   </script>
 
   <!-- Service Worker Registration for PWA Installability -->
